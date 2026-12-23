@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>Andrey Krisanov - ruby</title>
+    <link>https://akrisanov.com</link>
+    <description>Staff Software Engineer writing about AI infrastructure, ML systems, distributed systems, GPU infrastructure, and production LLM serving.</description>
+    <generator>Zola</generator>
+    <language>en</language>
+    <atom:link href="https://akrisanov.com/tags/ruby/rss.xml" rel="self" type="application/rss+xml" />
+    
+    <lastBuildDate>Mon, 21 Aug 2017 00:00:00 +0000</lastBuildDate>
+    
+
+    
+    <item>
+      <title>Seven Steps to Maintain Your Gemfile</title>
+      <pubDate>Mon, 21 Aug 2017 00:00:00 +0000</pubDate>
+      <dc:creator>Andrey Krisanov</dc:creator>
+      <link>https://akrisanov.com/seven-steps-to-maintain-your-gemfile/</link>
+      <guid>https://akrisanov.com/seven-steps-to-maintain-your-gemfile/</guid>
+      <description xml:base="https://akrisanov.com/seven-steps-to-maintain-your-gemfile/"><![CDATA[
+        <p>Published: 2017-08-21</p>
+        
+        
+          <p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that
+the application or library depends on. You just have to define them in the Gemfile and execute a proper
+command for installing or updating your libraries. Sounds easy, right? But you, of course, know
+that this is not 100% true for big projects or for projects where the team does releases frequently.</p>
+<p>In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and
+versions are not properly set, and so on and so forth. Have you ever had a problem with running <code>bundle update</code>
+and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem
+was released? I have this issue almost every time I start working
+on an application which is already in active development or, even worse, has been abandoned for a while.</p>
+<p>In this guide, I would like to share with you some steps for preventing such issues in
+Gemfile-based applications. Most likely, Rails projects.</p>
+        
+      ]]></description>
+    </item>
+    
+  </channel>
+</rss>

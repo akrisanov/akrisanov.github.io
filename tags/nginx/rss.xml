@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>Andrey Krisanov - nginx</title>
+    <link>https://akrisanov.com</link>
+    <description>Staff Software Engineer writing about AI infrastructure, ML systems, distributed systems, GPU infrastructure, and production LLM serving.</description>
+    <generator>Zola</generator>
+    <language>en</language>
+    <atom:link href="https://akrisanov.com/tags/nginx/rss.xml" rel="self" type="application/rss+xml" />
+    
+    <lastBuildDate>Fri, 01 Mar 2019 00:00:00 +0000</lastBuildDate>
+    
+
+    
+    <item>
+      <title>Let&#39;s Encrypt, Ruby on Rails 5.2, Content Security Policy and Nginx</title>
+      <pubDate>Fri, 01 Mar 2019 00:00:00 +0000</pubDate>
+      <dc:creator>Andrey Krisanov</dc:creator>
+      <link>https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/</link>
+      <guid>https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/</guid>
+      <description xml:base="https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/"><![CDATA[
+        <p>Published: 2019-03-01</p>
+        
+        
+          <p>The story of how I spent more hours fighting with Content Security Policy configs than migrating
+a Rails application to DigitalOcean.</p>
+<p><em>TL;DR: Check your <code>/etc/letsencrypt/options-ssl-nginx.conf</code> file</em>
+<em>and make sure you don't have CSP or other security headers conflicting with Rails headers in there.</em></p>
+        
+      ]]></description>
+    </item>
+    
+  </channel>
+</rss>

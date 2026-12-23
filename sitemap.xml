@@ -44,6 +44,10 @@
     <lastmod>2026-07-26</lastmod>
   </url>
   <url>
+    <loc>https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/</loc>
+    <lastmod>2019-03-01</lastmod>
+  </url>
+  <url>
     <loc>https://akrisanov.com/macos-apple-silicon-cpp-setup/</loc>
     <lastmod>2026-05-19</lastmod>
   </url>
@@ -54,6 +58,10 @@
   <url>
     <loc>https://akrisanov.com/planning-llm-inference-capacity/</loc>
     <lastmod>2026-07-29</lastmod>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/seven-steps-to-maintain-your-gemfile/</loc>
+    <lastmod>2017-08-21</lastmod>
   </url>
   <url>
     <loc>https://akrisanov.com/shelf/</loc>
@@ -81,6 +89,9 @@
     <loc>https://akrisanov.com/tags/audio/</loc>
   </url>
   <url>
+    <loc>https://akrisanov.com/tags/best-practices/</loc>
+  </url>
+  <url>
     <loc>https://akrisanov.com/tags/blockchain/</loc>
   </url>
   <url>
@@ -88,6 +99,9 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/capacity-planning/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/certbot/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/cheat-sheet/</loc>
@@ -103,6 +117,9 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/cpp/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/csp/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/dependency-management/</loc>
@@ -136,6 +153,9 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/gateway-api/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/gemfile/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/github-actions/</loc>
@@ -174,6 +194,9 @@
     <loc>https://akrisanov.com/tags/ldap/</loc>
   </url>
   <url>
+    <loc>https://akrisanov.com/tags/lets-encrypt/</loc>
+  </url>
+  <url>
     <loc>https://akrisanov.com/tags/linux/</loc>
   </url>
   <url>
@@ -196,6 +219,9 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/multi-arch/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/nginx/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/nuget/</loc>
@@ -226,6 +252,12 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/python/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/ruby-on-rails/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/ruby/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/security/</loc>
