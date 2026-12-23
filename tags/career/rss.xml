@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>Andrey Krisanov - career</title>
+    <link>https://akrisanov.com</link>
+    <description>Staff Software Engineer writing about AI infrastructure, ML systems, distributed systems, GPU infrastructure, and production LLM serving.</description>
+    <generator>Zola</generator>
+    <language>en</language>
+    <atom:link href="https://akrisanov.com/tags/career/rss.xml" rel="self" type="application/rss+xml" />
+    
+    <lastBuildDate>Tue, 31 Jul 2018 00:00:00 +0000</lastBuildDate>
+    
+
+    
+    <item>
+      <title>The Three C&#39;s Rule of Career Development</title>
+      <pubDate>Tue, 31 Jul 2018 00:00:00 +0000</pubDate>
+      <dc:creator>Andrey Krisanov</dc:creator>
+      <link>https://akrisanov.com/the-three-cs-rule-of-career-development/</link>
+      <guid>https://akrisanov.com/the-three-cs-rule-of-career-development/</guid>
+      <description xml:base="https://akrisanov.com/the-three-cs-rule-of-career-development/"><![CDATA[
+        <p>Published: 2017-04-02</p>
+        <p>Updated: 2018-07-31</p>
+        
+          <p>After working for more than 7 years as a software engineer, I really started to appreciate the
+three C's rule of career development. Any job must have at least two of the three C's:</p>
+<ol>
+<li><strong>Contacts</strong>, which will help you find your next engagement.</li>
+<li><strong>Content</strong>, i.e., an exciting project that will improve your skills and be challenging to work on.</li>
+<li><strong>Cash</strong>, i.e., a rate of pay that will make you smile rather than make you resent your employer or
+worry about money in the middle of the month.</li>
+</ol>
+<p>People ask me questions like "I got an interesting opportunity from company X. Should I change my job?",
+"Should I move to another country?", and so on. My advice is to look at the rules above and your new
+opportunity, and really think.</p>
+<p>You should learn at every job. Then you don't have much to lose. But after a while,
+<strong>when you're not learning anymore, you should pack your bags and leave</strong>. The only reason people stick
+to jobs where they don't learn anything is money or a promise that they will earn a promotion in the
+next year. The truth is that the promotion might never come, and you will end up wasting your time.</p>
+<p>Don't waste your time.</p>
+
+        
+      ]]></description>
+    </item>
+    
+  </channel>
+</rss>

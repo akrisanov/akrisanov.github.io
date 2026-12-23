@@ -101,6 +101,9 @@
     <loc>https://akrisanov.com/tags/capacity-planning/</loc>
   </url>
   <url>
+    <loc>https://akrisanov.com/tags/career/</loc>
+  </url>
+  <url>
     <loc>https://akrisanov.com/tags/certbot/</loc>
   </url>
   <url>
@@ -177,6 +180,9 @@
   </url>
   <url>
     <loc>https://akrisanov.com/tags/incident-response/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/tags/job/</loc>
   </url>
   <url>
     <loc>https://akrisanov.com/tags/k3s/</loc>
@@ -288,6 +294,10 @@
   </url>
   <url>
     <loc>https://akrisanov.com/talks/</loc>
+  </url>
+  <url>
+    <loc>https://akrisanov.com/the-three-cs-rule-of-career-development/</loc>
+    <lastmod>2018-07-31</lastmod>
   </url>
   <url>
     <loc>https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/</loc>
