@@ -19,7 +19,7 @@ jobs:
       - name: Install Zola
         uses: taiki-e/install-action@v2
         with:
-          tool: zola@0.23.4
+          tool: zola@0.23.6
 
       - name: Install ImageMagick
         run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
@@ -28,7 +28,7 @@ jobs:
         run: bash scripts/build-site.sh
 
       - name: Deploy
-        uses: shalzz/zola-deploy-action@v0.23.4
+        uses: shalzz/zola-deploy-action@v0.23.6
         env:
           PAGES_BRANCH: gh-pages
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
