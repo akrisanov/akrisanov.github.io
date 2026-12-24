@@ -323,7 +323,7 @@ summary:focus-visible {
 }
 
 .flag {
-  padding: var(--marginTop) 0 46px;
+  padding: var(--marginTop) 0 36px;
 }
 
 .content {
@@ -339,7 +339,7 @@ summary:focus-visible {
   }
 
   .flag {
-    padding: 24px 0 36px;
+    padding-top: 24px;
   }
 }
 
@@ -355,6 +355,7 @@ summary:focus-visible {
 .site-name,
 .site-name:visited {
   display: flex;
+  justify-self: start;
   align-items: center;
   position: relative;
   color: var(--headingsColor);
@@ -372,7 +373,7 @@ summary:focus-visible {
 }
 
 .blog-description {
-  grid-column: 1 / -1;
+  grid-column: 1;
   font-size: 15px;
   line-height: 22px;
   color: var(--mutedColor);
@@ -395,6 +396,37 @@ summary:focus-visible {
 
 .header-nav {
   justify-self: end;
+}
+
+.header-home {
+  grid-template-columns: 1fr auto;
+}
+
+.header-home .theme-switch {
+  grid-area: 1 / 2;
+}
+
+.header-home .header-nav a[href="/rss.xml"] {
+  margin-inline-start: auto;
+}
+
+@media screen and (min-width: 640px) {
+  .header-home .userpic {
+    /* Center the portrait against the name and subtitle together. */
+    top: 3px;
+  }
+
+  .header-home .header-nav {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    margin-top: 10px;
+    column-gap: 20px;
+    font-size: 15px;
+  }
+
+  .header-home .header-nav a[href="/about/"] {
+    margin-inline-start: 12px;
+  }
 }
 
 .theme-switch {
@@ -462,7 +494,6 @@ summary:focus-visible {
   }
 
   .userpic {
-    top: 2px;
     right: calc(100% + 14px);
   }
 }
@@ -477,8 +508,8 @@ summary:focus-visible {
   .theme-switch { grid-area: 1 / 2; }
 
   .site-name {
-    justify-self: start;
     gap: 12px;
+    font-size: clamp(18px, 5.6vw, var(--blogTitleFontSize));
   }
 
   .userpic {
@@ -487,8 +518,8 @@ summary:focus-visible {
 
   .header-nav {
     grid-column: 1 / -1;
-    justify-self: start;
-    gap: 6px clamp(8px, 3.5vw, 14px);
+    justify-self: stretch;
+    column-gap: clamp(6px, 15vw - 43px, 14px);
     margin-top: 10px;
   }
 
@@ -497,7 +528,7 @@ summary:focus-visible {
   }
 
   .blog-description {
-    grid-row: 2;
+    grid-area: 2 / 1 / 3 / -1;
     margin-top: 6px;
   }
 
