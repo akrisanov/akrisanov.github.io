@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark;
+  --selectionColor: #4a465b;
+  --backgroundColor: #211f1c;
+  --foregroundColor: #f3eadc;
+  --mutedColor: #bcb3a8;
+  --thinRuleColor: rgb(243 234 220 / 20%);
+  --nestedRuleColor: rgb(243 234 220 / 10%);
+  --headingsUnderlineColor: rgb(243 234 220 / 32%);
+
+  --linkColor: #9ec7e2;
+  --linkColorVisited: #c6b4db;
+  --hoverColor: #ff897f;
+
+  --inlineCodeBackgroundColor: rgb(243 234 220 / 7%);
+  --inlineCodeColor: #bfdaea;
+  --scopeNoteBackgroundColor: rgb(158 199 226 / 8%);
+  --tableHeaderBackgroundColor: #37332d;
+  --warningColor: #f5c27b;
+  --warningBackgroundColor: rgb(245 194 123 / 9%);
+  --dangerColor: #ff9a91;
+  --dangerBackgroundColor: rgb(255 154 145 / 9%);
+  --modalBackdropColor: rgb(12 10 8 / 82%);
+
+  --diagramPrimaryBackgroundColor: #283840;
+  --diagramPrimaryBorderColor: #7598ac;
+  --diagramSecondaryBackgroundColor: #43362a;
+  --diagramSecondaryBorderColor: #bc9867;
+  --diagramLineColor: #c7bca9;
+  --diagramClusterBackgroundColor: #2a2824;
+  --diagramClusterBorderColor: #71685b;
+}

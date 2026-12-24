@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=UTF-8><meta content="width=device-width,initial-scale=1" name=viewport><title>
       Understand How Services Run and Operate in Production
-    </title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ rel=canonical><meta content=article property=og:type><meta content="Understand How Services Run and Operate in Production" property=og:title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." property=og:description><meta content=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Social preview for Understand How Services Run and Operate in Production" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Understand How Services Run and Operate in Production" name=twitter:title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." name=twitter:description><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png name=twitter:image><meta content="Social preview for Understand How Services Run and Operate in Production" name=twitter:image:alt><meta content=2023-09-06 property=article:published_time><meta content=2023-09-06 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=software-engineering property=article:tag><meta content=production property=article:tag><meta content=devops property=article:tag><meta content=platform-engineering property=article:tag><script type=application/ld+json>
+    </title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ rel=canonical><link href="https://akrisanov.com/css/article.css?h=bfaeb373d7bd4e8c2e8c" rel=stylesheet><script src="https://akrisanov.com/js/article.js?h=5efabfbf4de5159e74d0" defer></script><script src="https://akrisanov.com/js/reading.js?h=a243a1b89429c91aa70e" defer></script><meta content=article property=og:type><meta content="Understand How Services Run and Operate in Production" property=og:title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." property=og:description><meta content=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Andrey Krisanov — Understand How Services Run and Operate in Production" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Understand How Services Run and Operate in Production" name=twitter:title><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." name=twitter:description><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png name=twitter:image><meta content="Andrey Krisanov — Understand How Services Run and Operate in Production" name=twitter:image:alt><meta content=2023-09-06 property=article:published_time><meta content=2023-09-06 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=software-engineering property=article:tag><meta content=production property=article:tag><meta content=devops property=article:tag><meta content=platform-engineering property=article:tag><script type=application/ld+json>
       {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -42,12 +42,46 @@
           "url": "https://akrisanov.com/"
         }
       }
-    </script><link rel="shortcut icon" href=/favicon.ico type=image/x-icon><link href=/favicon-180.png rel=icon sizes=32x32 type=image/png><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=daad63351529487649d6" rel=stylesheet><script>if (!/Mac/.test(navigator.platform))
-        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><div class=title><div class=title-inner><div class=logo><a aria-label="Andrey Krisanov" href=/> <img alt="Andrey Krisanov" class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> </a></div><div class=title-text><h1><a href=/>Andrey Krisanov</a></h1><div class=blog-description><p>Notes on software, systems, and things I learn along the way</div><nav aria-label=Navigation class=header-nav><a class=header-nav-link href=/about/>About</a><a class=header-nav-link href=/talks/>Talks</a><a class=header-nav-link href=/shelf/>Shelf</a><a class=header-nav-link href=/files/andrey-krisanov-resume.pdf>Résumé</a><a class=header-nav-link href=https://github.com/akrisanov rel=me>GitHub</a><a class=header-nav-link href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></div></div></div></div></header><main class=content><article class="e2-note e2-note-single" id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ itemprop=url><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><header class=note-header><h1 class=note-title itemprop=headline>Understand How Services Run and Operate in Production</h1><p class=note-description itemprop=description>Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate.<div class=note-meta><time class=note-date datetime=2023-09-06 itemprop=datePublished> September 6, 2023 </time><span class="note-date note-date-separator">•</span><span class=note-reading-time>2 min read</span><meta content=2023-09-06 itemprop=dateModified></div><span class=note-tags-inline> <a class=tag href=https://akrisanov.com/tags/software-engineering/>#software-engineering</a> <a class=tag href=https://akrisanov.com/tags/production/>#production</a> <a class=tag href=https://akrisanov.com/tags/devops/>#devops</a> <a class=tag href=https://akrisanov.com/tags/platform-engineering/>#platform-engineering</a> </span></header><div class="e2-text note-body" itemprop=articleBody><p>Over the past few years, I have interviewed dozens of software engineers who could not explain how the services they developed ran in production. Infrastructure or platform teams often manage deployment, but that division of responsibility does not remove the need to understand a service's runtime behavior.</p><span id=continue-reading></span><p>A typical conversation goes like this:<blockquote aria-label="Interview transcript" class=dialogue><p class=q><strong>Interviewer:</strong> How do you ship your service to production?<p class=a><strong>Candidate:</strong> We build Docker images and run containers.<p class=q><strong>Interviewer:</strong> What are the resource requirements for a container?<p class=a><strong>Candidate:</strong> I don't know the details. The DevOps team handles that.<p class=q><strong>Interviewer:</strong> Which application server does the Python service use?<p class=a><strong>Candidate:</strong> Application server? Do you mean WSGI?<p class=q><strong>Interviewer:</strong> Yes, the thing that handles web requests and runs your Python code.<p class=a><strong>Candidate:</strong> Let me check the repository. It uses Gunicorn.<p class=q><strong>Interviewer:</strong> Can you estimate how many requests the application can handle?<p class=a><strong>Candidate:</strong> No. We don't run load tests.<p class=q><strong>Interviewer:</strong> Can you make a rough estimate?<p class=a><strong>Candidate:</strong> No.<p class=q><strong>Interviewer:</strong> What happens at the process and thread level when the application server handles a request?<p class=a><strong>Candidate:</strong> I can't explain it.</blockquote><p>Not knowing a configuration value from memory is reasonable. Being unable to explain the runtime model or how the team measures capacity is a problem. For synchronous and asynchronous services, the chosen <a rel="noopener external" href=https://docs.gunicorn.org/en/stable/design.html#server-model target=_blank>Gunicorn server model</a> affects concurrency, resource allocation, and throughput.<p>Platform and SRE teams can manage the infrastructure, but engineers still need to understand the processes and threads that execute their code, the CPU and memory those processes require, and the service's approximate capacity.</div></article><aside aria-label="About the author" class=article-author><p>I’m Andrey Krisanov. I write about software, systems, and what I learn while building them. <a href=/about/>More about me →</a></aside><nav class=note-navigation><div class=note-navigation-utilities><a href=/>All articles</a><a href=#article-top>Back to top ↑</a></div><div class=note-navigation-adjacent><a class=nav-older href=https://akrisanov.com/choosing-kafka/> <span class=note-navigation-direction>Older <span class=note-navigation-shortcut><i class=nav-modifier></i>↓</span></span> <span class=note-navigation-title>Choosing Apache Kafka for a New Project</span> </a><a class=nav-newer href=https://akrisanov.com/custom-user-ldap-filter-in-keycloak/> <span class=note-navigation-direction>Newer <span class=note-navigation-shortcut><i class=nav-modifier></i>↑</span></span> <span class=note-navigation-title>Synchronize Active Directory Users with a Keycloak LDAP Filter</span> </a></div></nav><script>(function () {
+    </script><link sizes="16x16 32x32 48x48" href=/favicon.ico rel=icon><link href=/favicon.svg rel=icon sizes=any type=image/svg+xml><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=aa38880503a469d90352" rel=stylesheet><style media="screen and (prefers-color-scheme: dark)" id=dark-palette>:root{color-scheme:dark;--selectionColor:#4a465b;--backgroundColor:#211f1c;--foregroundColor:#f3eadc;--mutedColor:#bcb3a8;--thinRuleColor:#f3eadc33;--nestedRuleColor:#f3eadc1a;--headingsUnderlineColor:#f3eadc52;--linkColor:#9ec7e2;--linkColorVisited:#c6b4db;--hoverColor:#ff897f;--inlineCodeBackgroundColor:#f3eadc12;--inlineCodeColor:#bfdaea;--scopeNoteBackgroundColor:#9ec7e214;--tableHeaderBackgroundColor:#37332d;--warningColor:#f5c27b;--warningBackgroundColor:#f5c27b17;--dangerColor:#ff9a91;--dangerBackgroundColor:#ff9a9117;--modalBackdropColor:#0c0a08d1;--diagramPrimaryBackgroundColor:#283840;--diagramPrimaryBorderColor:#7598ac;--diagramSecondaryBackgroundColor:#43362a;--diagramSecondaryBorderColor:#bc9867;--diagramLineColor:#c7bca9;--diagramClusterBackgroundColor:#2a2824;--diagramClusterBorderColor:#71685b}</style><link href="https://akrisanov.com/css/print.css?h=6fc0439abe7adbd33630" media=print rel=stylesheet><script>// The stylesheet media query follows system changes even without JavaScript.
+(() => {
+  const palette = document.getElementById("dark-palette");
+  const system = palette.media;
+  const key = "color-theme";
+  let choice;
+
+  function apply(value) {
+    choice = value === "dark" || value === "light" ? value : "system";
+    palette.media = choice === "system" ? system : choice === "dark" ? "screen" : "not all";
+    document.documentElement.dataset.theme = choice;
+  }
+
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+  apply(stored);
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("theme");
+    select.value = choice;
+    select.addEventListener("change", () => {
+      apply(select.value);
+      try {
+        if (choice === "system") localStorage.removeItem(key);
+        else localStorage.setItem(key, choice);
+      } catch { /* The selection still applies to this page. */ }
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== key && event.key !== null) return;
+      apply(event.newValue);
+      select.value = choice;
+    });
+  });
+})();
+
+      if (!/Mac/.test(navigator.platform))
+        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><a class=site-name href=/> <img alt class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> Andrey Krisanov </a><nav aria-label=Navigation class=header-nav><a href=/archive/>Archive</a><a href=/topics/>Topics</a><a href=/about/>About</a><a href=/talks/>Talks</a><a href=/shelf/>Shelf</a><a href=/rss.xml>RSS</a></nav><label title="Color theme" class=theme-switch><svg viewbox="0 0 24 24" aria-hidden=true fill=none height=18 stroke=currentColor stroke-width=1.8 width=18><g class=system><circle cx=12 cy=12 r=9 /><path d="M12 3a9 9 0 0 0 0 18Z" fill=currentColor /></g><g class=light><circle cx=12 cy=12 r=4.5 /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z" class=dark /></svg> <select aria-label="Color theme" id=theme><option value=system>System<option value=light>Light<option value=dark>Dark</select></label><p class=blog-description>Notes on software, systems, and things I learn along the way</div></header><main class=content><article class="e2-note e2-note-single" data-kind=note id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/understand-how-services-are-run-and-operate-in-production/ itemprop=url><meta content="Software engineers should understand the runtime model, resource requirements, and capacity of the services they operate." itemprop=description><meta content=https://akrisanov.com/images/social-understand-how-services-are-run-and-operate-in-production.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><div><div class=note-main><header class=note-header><div class=note-meta><span class=note-publication> <time class=note-date datetime=2023-09-06 itemprop=datePublished>September 6, 2023</time> <span aria-hidden=true class=note-date-separator>·</span> <span class=note-reading-time>2 min read</span> </span><meta content=2023-09-06 itemprop=dateModified></div><h1 class=note-title itemprop=headline>Understand How Services Run and Operate in Production</h1></header><div class="e2-text note-body" itemprop=articleBody><p>Over the past few years, I have interviewed dozens of software engineers who could not explain how the services they developed ran in production. Infrastructure or platform teams often manage deployment, but that division of responsibility does not remove the need to understand a service’s runtime behavior.</p><span id=continue-reading></span><p>A typical conversation goes like this:<blockquote aria-label="Interview transcript" class=dialogue><p class=q><strong>Interviewer:</strong> How do you ship your service to production?<p class=a><strong>Candidate:</strong> We build Docker images and run containers.<p class=q><strong>Interviewer:</strong> What are the resource requirements for a container?<p class=a><strong>Candidate:</strong> I don't know the details. The DevOps team handles that.<p class=q><strong>Interviewer:</strong> Which application server does the Python service use?<p class=a><strong>Candidate:</strong> Application server? Do you mean WSGI?<p class=q><strong>Interviewer:</strong> Yes, the thing that handles web requests and runs your Python code.<p class=a><strong>Candidate:</strong> Let me check the repository. It uses Gunicorn.<p class=q><strong>Interviewer:</strong> Can you estimate how many requests the application can handle?<p class=a><strong>Candidate:</strong> No. We don't run load tests.<p class=q><strong>Interviewer:</strong> Can you make a rough estimate?<p class=a><strong>Candidate:</strong> No.<p class=q><strong>Interviewer:</strong> What happens at the process and thread level when the application server handles a request?<p class=a><strong>Candidate:</strong> I can't explain it.</blockquote><p>Not knowing a configuration value from memory is reasonable. Being unable to explain the runtime model or how the team measures capacity is a problem. For synchronous and asynchronous services, the chosen <a rel="noopener external" href=https://docs.gunicorn.org/en/stable/design.html#server-model target=_blank>Gunicorn server model</a> affects concurrency, resource allocation, and throughput.<p>Platform and SRE teams can manage the infrastructure, but engineers still need to understand the processes and threads that execute their code, the CPU and memory those processes require, and the service’s approximate capacity.</div></div></div></article><div class=reading-end><hr aria-hidden=true><aside aria-labelledby=related-writing class=related-writing><h2 id=related-writing>Read next</h2><h3><a href=https://akrisanov.com/planning-llm-inference-capacity/>How to Plan LLM Inference Capacity for a Shared Platform</a></h3><p>For a concrete sizing exercise, see how workload traces and latency targets translate into a GPU budget.<ul class=writing-list role=list><li><a href=https://akrisanov.com/it-is-not-dns/>My “It’s Not DNS” Story</a><li><a href=https://akrisanov.com/the-three-cs-rule-of-career-development/>The Three C’s Rule of Career Development</a></ul></aside><div class=article-topics><nav aria-label="Article topics"><a href=/topics/>Topics</a><a href=/topics/#platform-engineering>Platform engineering</a><a href=/topics/#career>Career</a></nav><details class=article-tags><summary>Tags</summary> <div class=note-tags-inline><a href=https://akrisanov.com/tags/software-engineering/ rel=tag>software-engineering</a><a href=https://akrisanov.com/tags/production/ rel=tag>production</a><a href=https://akrisanov.com/tags/devops/ rel=tag>devops</a><a href=https://akrisanov.com/tags/platform-engineering/ rel=tag>platform-engineering</a></div></details></div><nav aria-label="Article navigation" class=note-navigation><a aria-label="Older — Choosing Apache Kafka for a New Project" title="Choosing Apache Kafka for a New Project" aria-keyshortcuts=Alt+ArrowDown class=nav-older href=https://akrisanov.com/choosing-kafka/>Older<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↓</span></a><a aria-label="Newer — Synchronize Active Directory Users with a Keycloak LDAP Filter" title="Synchronize Active Directory Users with a Keycloak LDAP Filter" aria-keyshortcuts=Alt+ArrowUp class=nav-newer href=https://akrisanov.com/custom-user-ldap-filter-in-keycloak/>Newer<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↑</span></a><a href=/archive/>Archive</a><a href=#article-top>Back to top ↑</a></nav></div><script>(function () {
     var older = document.querySelector(".nav-older");
     var newer = document.querySelector(".nav-newer");
     document.addEventListener("keydown", function (e) {
-      if (!e.altKey) return;
+      if (!e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowDown" && older) {
         e.preventDefault();
         location.href = older.href;
@@ -57,7 +91,7 @@
         location.href = newer.href;
       }
     });
-  })();</script></main><footer class=footer><span class=footer-copy> © Andrey Krisanov, 2026 </span><span class=footer-engine> Engine 🦀 <a rel="noopener noreferrer" href=https://www.getzola.org/ target=_blank>Zola</a> <a class=footer-rss href=https://akrisanov.com/rss.xml title=RSS> <svg viewbox="0 0 10 10" aria-hidden=true fill=currentColor height=10 width=10><circle cx=2 cy=8 r=1.5 /><path d="M1 4.5a4.5 4.5 0 014.5 4.5h1.5A6 6 0 001 3z"/><path d="M1 1a8 8 0 018 8h1.5A9.5 9.5 0 001-.5z"/></svg> RSS </a> </span></footer></div><script type=module>const mermaidBlocks = Array.from(
+  })();</script></main><footer class=footer><span>© Andrey Krisanov, 2026</span><nav aria-label="Author links"><a href=/files/andrey-krisanov-resume.pdf>Résumé</a><a href=https://github.com/akrisanov rel=me>GitHub</a><a href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></footer></div><dialog aria-labelledby=figure-title class=figure-dialog><form class=figure-dialog-header method=dialog><span id=figure-title></span><button class=figure-zoom type=button>Zoom in</button><button autofocus class=figure-dialog-close>Close</button></form><div class=figure-dialog-viewport></div></dialog><script type=module>const mermaidBlocks = Array.from(
     document.querySelectorAll('pre > code[data-lang="mermaid"]'),
   );
 
@@ -78,6 +112,8 @@
       const expand = document.createElement("button");
       expand.className = "mermaid-expand";
       expand.type = "button";
+      expand.disabled = true;
+      expand.setAttribute("aria-haspopup", "dialog");
       expand.textContent = "Open large";
       expand.setAttribute("aria-label", "Open a larger view of this diagram");
       toolbar.append(expand);
@@ -96,8 +132,8 @@
       return diagram;
     });
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeStyles = getComputedStyle(document.documentElement);
+    const dark = themeStyles.colorScheme === "dark";
     const themeColor = (name) => themeStyles.getPropertyValue(name).trim();
     const background = themeColor("--backgroundColor");
     const foreground = themeColor("--foregroundColor");
@@ -148,71 +184,12 @@
     await mermaid.run({ nodes: diagrams });
     diagrams.forEach((diagram) => {
       const svg = diagram.querySelector("svg");
+      if (svg) diagram.closest("figure").querySelector(".mermaid-expand").disabled = false;
       const viewBox = svg?.viewBox?.baseVal;
       if (viewBox?.width && viewBox.width / viewBox.height > 1.4) {
         diagram.classList.add("is-wide");
       }
     });
 
-    const dialog = document.createElement("dialog");
-    dialog.className = "mermaid-dialog";
-    dialog.innerHTML = `
-      <div class="mermaid-dialog-header">
-        <span>Diagram</span>
-        <button type="button" class="mermaid-dialog-close" aria-label="Close diagram">Close</button>
-      </div>
-      <div class="mermaid-dialog-viewport"></div>
-    `;
-    document.body.append(dialog);
-
-    const dialogViewport = dialog.querySelector(".mermaid-dialog-viewport");
-    const dialogClose = dialog.querySelector(".mermaid-dialog-close");
-    let activeDiagram = null;
-    let activeButton = null;
-    let diagramPlaceholder = null;
-
-    function closeDiagram() {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        restoreDiagram();
-      }
-    }
-
-    function restoreDiagram() {
-      if (!activeDiagram || !diagramPlaceholder) return;
-      activeDiagram.classList.remove("is-expanded");
-      diagramPlaceholder.replaceWith(activeDiagram);
-      activeButton?.focus();
-      activeDiagram = null;
-      activeButton = null;
-      diagramPlaceholder = null;
-    }
-
-    document.querySelectorAll(".mermaid-expand").forEach((button) => {
-      button.addEventListener("click", () => {
-        activeDiagram = button
-          .closest(".mermaid-figure")
-          .querySelector(".mermaid");
-        activeButton = button;
-        diagramPlaceholder = document.createComment("mermaid diagram");
-        activeDiagram.before(diagramPlaceholder);
-        activeDiagram.classList.add("is-expanded");
-        dialogViewport.append(activeDiagram);
-        if (typeof dialog.showModal === "function") {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
-        dialogClose.focus();
-      });
-    });
-
-    dialogClose.addEventListener("click", closeDiagram);
-    dialog.addEventListener("close", restoreDiagram);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) closeDiagram();
-    });
     document.dispatchEvent(new Event("article:layoutchange"));
   }</script>

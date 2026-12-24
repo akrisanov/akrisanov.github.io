@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=UTF-8><meta content="width=device-width,initial-scale=1" name=viewport><title>
       Seven Steps to Maintain Your Gemfile
-    </title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ rel=canonical><meta content=article property=og:type><meta content="Seven Steps to Maintain Your Gemfile" property=og:title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." property=og:description><meta content=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Social preview for Seven Steps to Maintain Your Gemfile" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Seven Steps to Maintain Your Gemfile" name=twitter:title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." name=twitter:description><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png name=twitter:image><meta content="Social preview for Seven Steps to Maintain Your Gemfile" name=twitter:image:alt><meta content=2017-08-21 property=article:published_time><meta content=2017-08-21 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=ruby property=article:tag><meta content=gemfile property=article:tag><meta content=best-practices property=article:tag><script type=application/ld+json>
+    </title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ rel=canonical><link href="https://akrisanov.com/css/article.css?h=bfaeb373d7bd4e8c2e8c" rel=stylesheet><script src="https://akrisanov.com/js/article.js?h=5efabfbf4de5159e74d0" defer></script><script src="https://akrisanov.com/js/reading.js?h=a243a1b89429c91aa70e" defer></script><meta content=article property=og:type><meta content="Seven Steps to Maintain Your Gemfile" property=og:title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." property=og:description><meta content=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Andrey Krisanov — Seven Steps to Maintain Your Gemfile" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Seven Steps to Maintain Your Gemfile" name=twitter:title><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." name=twitter:description><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png name=twitter:image><meta content="Andrey Krisanov — Seven Steps to Maintain Your Gemfile" name=twitter:image:alt><meta content=2017-08-21 property=article:published_time><meta content=2017-08-21 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=ruby property=article:tag><meta content=gemfile property=article:tag><meta content=best-practices property=article:tag><script type=application/ld+json>
       {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -42,34 +42,68 @@
           "url": "https://akrisanov.com/"
         }
       }
-    </script><link rel="shortcut icon" href=/favicon.ico type=image/x-icon><link href=/favicon-180.png rel=icon sizes=32x32 type=image/png><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=daad63351529487649d6" rel=stylesheet><script>if (!/Mac/.test(navigator.platform))
-        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><div class=title><div class=title-inner><div class=logo><a aria-label="Andrey Krisanov" href=/> <img alt="Andrey Krisanov" class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> </a></div><div class=title-text><h1><a href=/>Andrey Krisanov</a></h1><div class=blog-description><p>Notes on software, systems, and things I learn along the way</div><nav aria-label=Navigation class=header-nav><a class=header-nav-link href=/about/>About</a><a class=header-nav-link href=/talks/>Talks</a><a class=header-nav-link href=/shelf/>Shelf</a><a class=header-nav-link href=/files/andrey-krisanov-resume.pdf>Résumé</a><a class=header-nav-link href=https://github.com/akrisanov rel=me>GitHub</a><a class=header-nav-link href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></div></div></div></div></header><main class=content><article class="e2-note e2-note-single" id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ itemprop=url><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><div class=note-layout><div class=note-main><header class=note-header><h1 class=note-title itemprop=headline>Seven Steps to Maintain Your Gemfile</h1><p class=note-description itemprop=description>Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable.<div class=note-meta><time class=note-date datetime=2017-08-21 itemprop=datePublished> August 21, 2017 </time><span class="note-date note-date-separator">•</span><span class=note-reading-time>4 min read</span><meta content=2017-08-21 itemprop=dateModified></div><span class=note-tags-inline> <a class=tag href=https://akrisanov.com/tags/ruby/>#ruby</a> <a class=tag href=https://akrisanov.com/tags/gemfile/>#gemfile</a> <a class=tag href=https://akrisanov.com/tags/best-practices/>#best-practices</a> </span></header><details class=note-toc-mobile><summary class=note-toc-mobile-summary>On this page</summary> <div class=note-toc-mobile-panel><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-2-be-aware-of-language-vulnerabilities> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 2: Be aware of language vulnerabilities</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-3-check-for-vulnerable-versions-in-dependencies> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 3: Check for vulnerable versions in dependencies</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-4-do-a-licensing-audit> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 4: Do a licensing audit</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-5-upgrade-gems-carefully> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 5: Upgrade gems carefully</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-6-take-care-of-gemfile-readability> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 6: Take care of Gemfile readability</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-7-think-more-when-you-introduce-a-new-gem> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 7: Think more when you introduce a new gem</span> </a></ul></nav></div></details><div class="e2-text note-body" itemprop=articleBody><p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that the application or library depends on. You just have to define them in the Gemfile and execute a proper command for installing or updating your libraries. Sounds easy, right? But you, of course, know that this is not 100% true for big projects or for projects where the team does releases frequently.<p>In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and versions are not properly set, and so on and so forth. Have you ever had a problem with running <code>bundle update</code> and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem was released? I have this issue almost every time I start working on an application which is already in active development or, even worse, has been abandoned for a while.<p>In this guide, I would like to share with you some steps for preventing such issues in Gemfile-based applications. Most likely, Rails projects.</p><span id=continue-reading></span><h2 id=step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team</h2><p>Create <code>.ruby-version</code> and <code>.ruby-gemset</code> files for <code>RVM</code> with a specific version of Ruby and a gemset name. Commit them to the revision control system. Use the same version on the continuous integration server and in all environments. This action will stop your team members from introducing incompatible and old dependencies.<h2 id=step-2-be-aware-of-language-vulnerabilities>Step 2: Be aware of language vulnerabilities</h2><p>Make checking <a rel="noopener external" href=https://www.ruby-lang.org/en/security/ target=_blank>the Ruby security page</a> a part of your maintenance process. Subscribe to the mailing list and immediately update Ruby when new vulnerabilities are fixed.<h2 id=step-3-check-for-vulnerable-versions-in-dependencies>Step 3: Check for vulnerable versions in dependencies</h2><p><a rel="noopener external" href=https://github.com/rubysec/bundler-audit target=_blank>Bundler Audit</a> solves this problem for you. Just execute <code>bundle-audit</code> and make sure that you get the following message: <strong>No vulnerabilities found</strong>.<p>Otherwise, all warnings must be fixed. Usually, this involves 2 major things:<ul><li>upgrading the vulnerable gem to the teeny version. You can find a bit more about Ruby versioning policy <a rel="noopener external" href=https://www.ruby-lang.org/en/news/2013/12/21/ruby-version-policy-changes-with-2-1-0/ target=_blank>here</a>.<li>replacing <code>http://</code> or <code>git://</code> in the repository URL with secure <code>https://</code>.</ul><p><code>bundle-audit</code> could run on the continuous integration server and fail your build or test run in case of existing vulnerabilities.<h2 id=step-4-do-a-licensing-audit>Step 4: Do a licensing audit</h2><p>Living in the age of open-source software gives us the luxury of using tons of existing libraries and being productive and focused on solving business problems. But most developers don't think about legal aspects when they introduce a new gem or a package. And this could cost the company a large amount of money.<p>Just remember:<blockquote><p>Unlicensed code is copyrighted code that you do not have the permission to use.</blockquote><p>Recently, I found a very useful gem <em>(hah, a gem for solving issues with gems)</em> called <code>license_finder</code>. The tool is maintained by Pivotal and checks all dependencies for licenses. It works with Python, Node, Go, and Java as well.<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=shellscript><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>$</span><span style=color:light-dark(#40a02b,#a6e3a1)> gem</span><span style=color:light-dark(#40a02b,#a6e3a1)> install</span><span style=color:light-dark(#40a02b,#a6e3a1)> license_finder</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>$</span><span style=color:light-dark(#40a02b,#a6e3a1)> license_finder</span></span>
-<span class=giallo-l><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>Dependencies</span><span style=color:light-dark(#40a02b,#a6e3a1)> that</span><span style=color:light-dark(#40a02b,#a6e3a1)> need</span><span style=color:light-dark(#40a02b,#a6e3a1)> approval:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>bundler,</span><span style=color:light-dark(#40a02b,#a6e3a1)> 1.12.5,</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>minitest,</span><span style=color:light-dark(#40a02b,#a6e3a1)> 5.10.2,</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>rake,</span><span style=color:light-dark(#40a02b,#a6e3a1)> 12.0.0,</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>simplecov,</span><span style=color:light-dark(#40a02b,#a6e3a1)> 0.13.0,</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>simplecov-html,</span><span style=color:light-dark(#40a02b,#a6e3a1)> 0.10.1,</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span></span></code></pre><p>Specify the whitelist of allowed licenses and run <code>license_finder</code> again to approve dependencies:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=shellscript><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>$</span><span style=color:light-dark(#40a02b,#a6e3a1)> license_finder</span><span style=color:light-dark(#40a02b,#a6e3a1)> whitelist</span><span style=color:light-dark(#40a02b,#a6e3a1)> add</span><span style=color:light-dark(#40a02b,#a6e3a1)> MIT</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>$</span><span style=color:light-dark(#40a02b,#a6e3a1)> license_finder........................................</span></span></code></pre><h2 id=step-5-upgrade-gems-carefully>Step 5: Upgrade gems carefully</h2><p>The basic rule is that you shouldn't try to upgrade to major versions without reading the <code>CHANGELOG</code> and being sure that there are no breaking API changes.<p>Go to <a rel="noopener external" href=https://rubygems.org/ target=_blank>RubyGems</a> and check how old the dependency is. Even if you wouldn't use the new API or features of the gem, upgrade it for the future.<p>If another dependency conflicts with the new version, try to upgrade that dependency as well. Make notes if the process doesn't succeed.<p>And lastly, try to use annotations to let people know about maintainability without looking on the Internet. I know it's too verbose, but it can be helpful. Some examples from my Gemfile:<ul><li><code>May 2017</code> – release month.<li><code>May 2016 &lt;- TODO: upgrade to 0.9+</code> – release month and the possibility of upgrading the gem.<li><code># FIXME: upgrade to > 3.4.4 breaks permitted params: undefined method "wrap"</code> – makes the team aware of upgrade issues.<li><code># NOTE: Gem "config" must be placed before "aws-sdk" and "typeform"</code> – notes the problem with loading dependencies.</ul><h2 id=step-6-take-care-of-gemfile-readability>Step 6: Take care of Gemfile readability</h2><p>Use consistent formatting, group dependencies with blocks instead of single-line definitions, and split all dependencies into sections:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=ruby><span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic># Background jobs, queue ---------------------------</span></span>
+    </script><link sizes="16x16 32x32 48x48" href=/favicon.ico rel=icon><link href=/favicon.svg rel=icon sizes=any type=image/svg+xml><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=aa38880503a469d90352" rel=stylesheet><style media="screen and (prefers-color-scheme: dark)" id=dark-palette>:root{color-scheme:dark;--selectionColor:#4a465b;--backgroundColor:#211f1c;--foregroundColor:#f3eadc;--mutedColor:#bcb3a8;--thinRuleColor:#f3eadc33;--nestedRuleColor:#f3eadc1a;--headingsUnderlineColor:#f3eadc52;--linkColor:#9ec7e2;--linkColorVisited:#c6b4db;--hoverColor:#ff897f;--inlineCodeBackgroundColor:#f3eadc12;--inlineCodeColor:#bfdaea;--scopeNoteBackgroundColor:#9ec7e214;--tableHeaderBackgroundColor:#37332d;--warningColor:#f5c27b;--warningBackgroundColor:#f5c27b17;--dangerColor:#ff9a91;--dangerBackgroundColor:#ff9a9117;--modalBackdropColor:#0c0a08d1;--diagramPrimaryBackgroundColor:#283840;--diagramPrimaryBorderColor:#7598ac;--diagramSecondaryBackgroundColor:#43362a;--diagramSecondaryBorderColor:#bc9867;--diagramLineColor:#c7bca9;--diagramClusterBackgroundColor:#2a2824;--diagramClusterBorderColor:#71685b}</style><link href="https://akrisanov.com/css/print.css?h=6fc0439abe7adbd33630" media=print rel=stylesheet><script>// The stylesheet media query follows system changes even without JavaScript.
+(() => {
+  const palette = document.getElementById("dark-palette");
+  const system = palette.media;
+  const key = "color-theme";
+  let choice;
+
+  function apply(value) {
+    choice = value === "dark" || value === "light" ? value : "system";
+    palette.media = choice === "system" ? system : choice === "dark" ? "screen" : "not all";
+    document.documentElement.dataset.theme = choice;
+  }
+
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+  apply(stored);
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("theme");
+    select.value = choice;
+    select.addEventListener("change", () => {
+      apply(select.value);
+      try {
+        if (choice === "system") localStorage.removeItem(key);
+        else localStorage.setItem(key, choice);
+      } catch { /* The selection still applies to this page. */ }
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== key && event.key !== null) return;
+      apply(event.newValue);
+      select.value = choice;
+    });
+  });
+})();
+
+      if (!/Mac/.test(navigator.platform))
+        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><a class=site-name href=/> <img alt class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> Andrey Krisanov </a><nav aria-label=Navigation class=header-nav><a href=/archive/>Archive</a><a href=/topics/>Topics</a><a href=/about/>About</a><a href=/talks/>Talks</a><a href=/shelf/>Shelf</a><a href=/rss.xml>RSS</a></nav><label title="Color theme" class=theme-switch><svg viewbox="0 0 24 24" aria-hidden=true fill=none height=18 stroke=currentColor stroke-width=1.8 width=18><g class=system><circle cx=12 cy=12 r=9 /><path d="M12 3a9 9 0 0 0 0 18Z" fill=currentColor /></g><g class=light><circle cx=12 cy=12 r=4.5 /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z" class=dark /></svg> <select aria-label="Color theme" id=theme><option value=system>System<option value=light>Light<option value=dark>Dark</select></label><p class=blog-description>Notes on software, systems, and things I learn along the way</div></header><main class=content><article class="e2-note e2-note-single" data-kind=guide id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/ itemprop=url><meta content="Seven practical steps for maintaining Ruby dependencies, auditing vulnerabilities and licenses, upgrading gems safely, and keeping Gemfiles readable." itemprop=description><meta content=https://akrisanov.com/images/social-seven-steps-to-maintain-your-gemfile.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><div class=note-layout><div class=note-main><header class=note-header><div class=note-meta><span class=guide-label> Guide </span><span class=note-publication> <time class=note-date datetime=2017-08-21 itemprop=datePublished>August 21, 2017</time> <span aria-hidden=true class=note-date-separator>·</span> <span class=note-reading-time>4 min read</span> </span><meta content=2017-08-21 itemprop=dateModified></div><h1 class=note-title itemprop=headline>Seven Steps to Maintain Your Gemfile</h1></header><details class=note-toc-mobile><summary class=note-toc-mobile-summary>In this guide<span class=note-toc-current></span></summary> <div class=note-toc-mobile-panel><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-2-be-aware-of-language-vulnerabilities> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 2: Be aware of language vulnerabilities</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-3-check-for-vulnerable-versions-in-dependencies> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 3: Check for vulnerable versions in dependencies</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-4-do-a-licensing-audit> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 4: Do a licensing audit</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-5-upgrade-gems-carefully> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 5: Upgrade gems carefully</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-6-take-care-of-gemfile-readability> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 6: Take care of Gemfile readability</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-7-think-more-when-you-introduce-a-new-gem> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 7: Think more when you introduce a new gem</span> </a></ul></nav></div></details><div class="e2-text note-body" itemprop=articleBody><p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that the application or library depends on. You just have to define them in the Gemfile and execute a proper command for installing or updating your libraries. Sounds easy, right? But you, of course, know that this is not 100% true for big projects or for projects where the team does releases frequently.<p>In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and versions are not properly set, and so on and so forth. Have you ever had a problem with running <code>bundle update</code> and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem was released? I have this issue almost every time I start working on an application which is already in active development or, even worse, has been abandoned for a while.<p>In this guide, I would like to share with you some steps for preventing such issues in Gemfile-based applications. Most likely, Rails projects.</p><span id=continue-reading></span><h2 id=step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team></a></h2><p>Create <code>.ruby-version</code> and <code>.ruby-gemset</code> files for <code>RVM</code> with a specific version of Ruby and a gemset name. Commit them to the revision control system. Use the same version on the continuous integration server and in all environments. This action will stop your team members from introducing incompatible and old dependencies.<h2 id=step-2-be-aware-of-language-vulnerabilities>Step 2: Be aware of language vulnerabilities<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-2-be-aware-of-language-vulnerabilities></a></h2><p>Make checking <a rel="noopener external" href=https://www.ruby-lang.org/en/security/ target=_blank>the Ruby security page</a> a part of your maintenance process. Subscribe to the mailing list and immediately update Ruby when new vulnerabilities are fixed.<h2 id=step-3-check-for-vulnerable-versions-in-dependencies>Step 3: Check for vulnerable versions in dependencies<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-3-check-for-vulnerable-versions-in-dependencies></a></h2><p><a rel="noopener external" href=https://github.com/rubysec/bundler-audit target=_blank>Bundler Audit</a> solves this problem for you. Just execute <code>bundle-audit</code> and make sure that you get the following message: <strong>No vulnerabilities found</strong>.<p>Otherwise, all warnings must be fixed. Usually, this involves 2 major things:<ul><li>upgrading the vulnerable gem to the teeny version. You can find a bit more about Ruby versioning policy <a rel="noopener external" href=https://www.ruby-lang.org/en/news/2013/12/21/ruby-version-policy-changes-with-2-1-0/ target=_blank>here</a>.<li>replacing <code>http://</code> or <code>git://</code> in the repository URL with secure <code>https://</code>.</ul><p><code>bundle-audit</code> could run on the continuous integration server and fail your build or test run in case of existing vulnerabilities.<h2 id=step-4-do-a-licensing-audit>Step 4: Do a licensing audit<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-4-do-a-licensing-audit></a></h2><p>Living in the age of open-source software gives us the luxury of using tons of existing libraries and being productive and focused on solving business problems. But most developers don’t think about legal aspects when they introduce a new gem or a package. And this could cost the company a large amount of money.<p>Just remember:<blockquote><p>Unlicensed code is copyrighted code that you do not have the permission to use.</blockquote><p>Recently, I found a very useful gem <em>(hah, a gem for solving issues with gems)</em> called <code>license_finder</code>. The tool is maintained by Pivotal and checks all dependencies for licenses. It works with Python, Node, Go, and Java as well.<pre class="giallo z-code"><code data-lang=shellscript><span class=giallo-l><span class=z-1>$</span><span class=z-2> gem install license_finder</span></span>
+<span class=giallo-l><span class=z-1>$</span><span class=z-2> license_finder</span></span>
+<span class=giallo-l><span class=z-1>........................................</span></span>
+<span class=giallo-l><span class=z-1>Dependencies</span><span class=z-2> that need approval:</span></span>
+<span class=giallo-l><span class=z-1>bundler,</span><span class=z-2> 1.12.5, MIT</span></span>
+<span class=giallo-l><span class=z-1>minitest,</span><span class=z-2> 5.10.2, MIT</span></span>
+<span class=giallo-l><span class=z-1>rake,</span><span class=z-2> 12.0.0, MIT</span></span>
+<span class=giallo-l><span class=z-1>simplecov,</span><span class=z-2> 0.13.0, MIT</span></span>
+<span class=giallo-l><span class=z-1>simplecov-html,</span><span class=z-2> 0.10.1, MIT</span></span>
+<span class=giallo-l><span class=z-1>....</span></span></code></pre><p>Specify the whitelist of allowed licenses and run <code>license_finder</code> again to approve dependencies:<pre class="giallo z-code"><code data-lang=shellscript><span class=giallo-l><span class=z-1>$</span><span class=z-2> license_finder whitelist add MIT</span></span>
+<span class=giallo-l><span class=z-1>$</span><span class=z-2> license_finder........................................</span></span></code></pre><h2 id=step-5-upgrade-gems-carefully>Step 5: Upgrade gems carefully<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-5-upgrade-gems-carefully></a></h2><p>The basic rule is that you shouldn’t try to upgrade to major versions without reading the <code>CHANGELOG</code> and being sure that there are no breaking API changes.<p>Go to <a rel="noopener external" href=https://rubygems.org/ target=_blank>RubyGems</a> and check how old the dependency is. Even if you wouldn’t use the new API or features of the gem, upgrade it for the future.<p>If another dependency conflicts with the new version, try to upgrade that dependency as well. Make notes if the process doesn’t succeed.<p>And lastly, try to use annotations to let people know about maintainability without looking on the Internet. I know it’s too verbose, but it can be helpful. Some examples from my Gemfile:<ul><li><code>May 2017</code> – release month.<li><code>May 2016 &lt;- TODO: upgrade to 0.9+</code> – release month and the possibility of upgrading the gem.<li><code># FIXME: upgrade to > 3.4.4 breaks permitted params: undefined method "wrap"</code> – makes the team aware of upgrade issues.<li><code># NOTE: Gem "config" must be placed before "aws-sdk" and "typeform"</code> – notes the problem with loading dependencies.</ul><h2 id=step-6-take-care-of-gemfile-readability>Step 6: Take care of Gemfile readability<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-6-take-care-of-gemfile-readability></a></h2><p>Use consistent formatting, group dependencies with blocks instead of single-line definitions, and split all dependencies into sections:<pre class="giallo z-code"><code data-lang=ruby><span class=giallo-l><span class="z-6 z-i">## Background jobs, queue ---------------------------</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>daemons</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>                   "</span><span style=color:light-dark(#40a02b,#a6e3a1)>1.2.4</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Aug 2016</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>delayed_job</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>               "</span><span style=color:light-dark(#40a02b,#a6e3a1)>4.1.3</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> May 2017</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>delayed_job_active_record</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)> "</span><span style=color:light-dark(#40a02b,#a6e3a1)>4.1.2</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> May 2017</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>delayed_job_web</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>           "</span><span style=color:light-dark(#40a02b,#a6e3a1)>1.4</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>   #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> May 2017</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>stomp</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>                     "</span><span style=color:light-dark(#40a02b,#a6e3a1)>1.4.4</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Jun 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"daemons"</span><span>,</span><span class=z-2>                   "1.2.4"</span><span class="z-6 z-i"> # Aug 2016</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"delayed_job"</span><span>,</span><span class=z-2>               "4.1.3"</span><span class="z-6 z-i"> # May 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"delayed_job_active_record"</span><span>,</span><span class=z-2> "4.1.2"</span><span class="z-6 z-i"> # May 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"delayed_job_web"</span><span>,</span><span class=z-2>           "1.4"</span><span class="z-6 z-i">   # May 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"stomp"</span><span>,</span><span class=z-2>                     "1.4.4"</span><span class="z-6 z-i"> # Jun 2017</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic># Logs, metrics -----------------------------------</span></span>
+<span class=giallo-l><span class="z-6 z-i">## Logs, metrics -----------------------------------</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>grape_logging</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>  "</span><span style=color:light-dark(#40a02b,#a6e3a1)>1.5.0</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>  #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> May 2017</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>lograge</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)>        "</span><span style=color:light-dark(#40a02b,#a6e3a1)>0.5.1</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>  #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> May 2017</span></span>
-<span class=giallo-l><span>gem </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>logstash-event</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2)>,</span><span style=color:light-dark(#40a02b,#a6e3a1)> "</span><span style=color:light-dark(#40a02b,#a6e3a1)>1.2.02</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Sep 2013</span></span></code></pre><p>Just follow it. Don't put new gems in random places in the file. Find your own way of organizing dependencies and just follow it.<h2 id=step-7-think-more-when-you-introduce-a-new-gem>Step 7: Think more when you introduce a new gem</h2><p>Ask yourself a question: do you really need a new gem for solving the problem? Maybe you can use the Ruby standard library, a Rails feature, or an existing gem instead. Yes, it can cost you a bit more time, but it won't bloat your dependencies.</div></div><aside aria-label="Table of contents" class="note-toc note-toc-desktop"><div class=note-toc-card><div class=note-toc-title>On this page</div><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-2-be-aware-of-language-vulnerabilities> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 2: Be aware of language vulnerabilities</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-3-check-for-vulnerable-versions-in-dependencies> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 3: Check for vulnerable versions in dependencies</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-4-do-a-licensing-audit> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 4: Do a licensing audit</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-5-upgrade-gems-carefully> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 5: Upgrade gems carefully</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-6-take-care-of-gemfile-readability> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 6: Take care of Gemfile readability</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-7-think-more-when-you-introduce-a-new-gem> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 7: Think more when you introduce a new gem</span> </a></ul></nav></div></aside></div></article><aside aria-label="About the author" class=article-author><p>I’m Andrey Krisanov. I write about software, systems, and what I learn while building them. <a href=/about/>More about me →</a></aside><nav class=note-navigation><div class=note-navigation-utilities><a href=/>All articles</a><a href=#article-top>Back to top ↑</a></div><div class=note-navigation-adjacent><a class=nav-older href=https://akrisanov.com/the-three-cs-rule-of-career-development/> <span class=note-navigation-direction>Older <span class=note-navigation-shortcut><i class=nav-modifier></i>↓</span></span> <span class=note-navigation-title>The Three C's Rule of Career Development</span> </a><a class=nav-newer href=https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/> <span class=note-navigation-direction>Newer <span class=note-navigation-shortcut><i class=nav-modifier></i>↑</span></span> <span class=note-navigation-title>Let's Encrypt, Ruby on Rails 5.2, Content Security Policy and Nginx</span> </a></div></nav><script>(function () {
+<span class=giallo-l><span>gem </span><span class=z-2>"grape_logging"</span><span>,</span><span class=z-2>  "1.5.0"</span><span class="z-6 z-i">  # May 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"lograge"</span><span>,</span><span class=z-2>        "0.5.1"</span><span class="z-6 z-i">  # May 2017</span></span>
+<span class=giallo-l><span>gem </span><span class=z-2>"logstash-event"</span><span>,</span><span class=z-2> "1.2.02"</span><span class="z-6 z-i"> # Sep 2013</span></span></code></pre><p>Just follow it. Don’t put new gems in random places in the file. Find your own way of organizing dependencies and just follow it.<h2 id=step-7-think-more-when-you-introduce-a-new-gem>Step 7: Think more when you introduce a new gem<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#step-7-think-more-when-you-introduce-a-new-gem></a></h2><p>Ask yourself a question: do you really need a new gem for solving the problem? Maybe you can use the Ruby standard library, a Rails feature, or an existing gem instead. Yes, it can cost you a bit more time, but it won’t bloat your dependencies.</div></div><aside aria-label="Table of contents" class="note-toc note-toc-desktop"><div class=note-toc-card><div class=note-toc-title>In this guide</div><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 1: Use RVM or rbenv to have a uniform Ruby version across the team</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-2-be-aware-of-language-vulnerabilities> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 2: Be aware of language vulnerabilities</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-3-check-for-vulnerable-versions-in-dependencies> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 3: Check for vulnerable versions in dependencies</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-4-do-a-licensing-audit> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 4: Do a licensing audit</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-5-upgrade-gems-carefully> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 5: Upgrade gems carefully</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-6-take-care-of-gemfile-readability> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 6: Take care of Gemfile readability</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/#step-7-think-more-when-you-introduce-a-new-gem> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Step 7: Think more when you introduce a new gem</span> </a></ul></nav></div></aside></div></article><div class=reading-end><hr aria-hidden=true><aside aria-labelledby=related-writing class=related-writing><h2 id=related-writing>Read next</h2><h3><a href=https://akrisanov.com/using-github-actions-to-generate-a-lockfile-for-python-project/>Generate a Python Lockfile with GitHub Actions</a></h3><p>In Python, even the operating system can affect which dependencies end up in the lockfile.<ul class=writing-list role=list><li><a href=https://akrisanov.com/dotnet-list-vulnerable-packages/>Identifying Vulnerable Dependencies in .NET Projects</a><li><a href=https://akrisanov.com/uv/>uv: Managing Python Versions, Dependencies, Tools, and Scripts</a></ul></aside><div class=article-topics><nav aria-label="Article topics"><a href=/topics/>Topics</a><a href=/topics/#developer-tooling>Developer tooling</a></nav><details class=article-tags><summary>Tags</summary> <div class=note-tags-inline><a href=https://akrisanov.com/tags/ruby/ rel=tag>ruby</a><a href=https://akrisanov.com/tags/gemfile/ rel=tag>gemfile</a><a href=https://akrisanov.com/tags/best-practices/ rel=tag>best-practices</a></div></details></div><nav aria-label="Article navigation" class=note-navigation><a aria-label="Older — The Three C’s Rule of Career Development" title="The Three C’s Rule of Career Development" aria-keyshortcuts=Alt+ArrowDown class=nav-older href=https://akrisanov.com/the-three-cs-rule-of-career-development/>Older<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↓</span></a><a aria-label="Newer — Let’s Encrypt, Ruby on Rails 5.2, Content Security Policy and Nginx" title="Let’s Encrypt, Ruby on Rails 5.2, Content Security Policy and Nginx" aria-keyshortcuts=Alt+ArrowUp class=nav-newer href=https://akrisanov.com/let-s-encrypt-ruby-on-rails-csp-and-nginx/>Newer<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↑</span></a><a href=/archive/>Archive</a><a href=#article-top>Back to top ↑</a></nav></div><script>(function () {
     var older = document.querySelector(".nav-older");
     var newer = document.querySelector(".nav-newer");
     document.addEventListener("keydown", function (e) {
-      if (!e.altKey) return;
+      if (!e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowDown" && older) {
         e.preventDefault();
         location.href = older.href;
@@ -79,7 +113,7 @@
         location.href = newer.href;
       }
     });
-  })();</script></main><footer class=footer><span class=footer-copy> © Andrey Krisanov, 2026 </span><span class=footer-engine> Engine 🦀 <a rel="noopener noreferrer" href=https://www.getzola.org/ target=_blank>Zola</a> <a class=footer-rss href=https://akrisanov.com/rss.xml title=RSS> <svg viewbox="0 0 10 10" aria-hidden=true fill=currentColor height=10 width=10><circle cx=2 cy=8 r=1.5 /><path d="M1 4.5a4.5 4.5 0 014.5 4.5h1.5A6 6 0 001 3z"/><path d="M1 1a8 8 0 018 8h1.5A9.5 9.5 0 001-.5z"/></svg> RSS </a> </span></footer></div><script type=module>const mermaidBlocks = Array.from(
+  })();</script></main><footer class=footer><span>© Andrey Krisanov, 2026</span><nav aria-label="Author links"><a href=/files/andrey-krisanov-resume.pdf>Résumé</a><a href=https://github.com/akrisanov rel=me>GitHub</a><a href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></footer></div><dialog aria-labelledby=figure-title class=figure-dialog><form class=figure-dialog-header method=dialog><span id=figure-title></span><button class=figure-zoom type=button>Zoom in</button><button autofocus class=figure-dialog-close>Close</button></form><div class=figure-dialog-viewport></div></dialog><script type=module>const mermaidBlocks = Array.from(
     document.querySelectorAll('pre > code[data-lang="mermaid"]'),
   );
 
@@ -100,6 +134,8 @@
       const expand = document.createElement("button");
       expand.className = "mermaid-expand";
       expand.type = "button";
+      expand.disabled = true;
+      expand.setAttribute("aria-haspopup", "dialog");
       expand.textContent = "Open large";
       expand.setAttribute("aria-label", "Open a larger view of this diagram");
       toolbar.append(expand);
@@ -118,8 +154,8 @@
       return diagram;
     });
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeStyles = getComputedStyle(document.documentElement);
+    const dark = themeStyles.colorScheme === "dark";
     const themeColor = (name) => themeStyles.getPropertyValue(name).trim();
     const background = themeColor("--backgroundColor");
     const foreground = themeColor("--foregroundColor");
@@ -170,233 +206,12 @@
     await mermaid.run({ nodes: diagrams });
     diagrams.forEach((diagram) => {
       const svg = diagram.querySelector("svg");
+      if (svg) diagram.closest("figure").querySelector(".mermaid-expand").disabled = false;
       const viewBox = svg?.viewBox?.baseVal;
       if (viewBox?.width && viewBox.width / viewBox.height > 1.4) {
         diagram.classList.add("is-wide");
       }
     });
 
-    const dialog = document.createElement("dialog");
-    dialog.className = "mermaid-dialog";
-    dialog.innerHTML = `
-      <div class="mermaid-dialog-header">
-        <span>Diagram</span>
-        <button type="button" class="mermaid-dialog-close" aria-label="Close diagram">Close</button>
-      </div>
-      <div class="mermaid-dialog-viewport"></div>
-    `;
-    document.body.append(dialog);
-
-    const dialogViewport = dialog.querySelector(".mermaid-dialog-viewport");
-    const dialogClose = dialog.querySelector(".mermaid-dialog-close");
-    let activeDiagram = null;
-    let activeButton = null;
-    let diagramPlaceholder = null;
-
-    function closeDiagram() {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        restoreDiagram();
-      }
-    }
-
-    function restoreDiagram() {
-      if (!activeDiagram || !diagramPlaceholder) return;
-      activeDiagram.classList.remove("is-expanded");
-      diagramPlaceholder.replaceWith(activeDiagram);
-      activeButton?.focus();
-      activeDiagram = null;
-      activeButton = null;
-      diagramPlaceholder = null;
-    }
-
-    document.querySelectorAll(".mermaid-expand").forEach((button) => {
-      button.addEventListener("click", () => {
-        activeDiagram = button
-          .closest(".mermaid-figure")
-          .querySelector(".mermaid");
-        activeButton = button;
-        diagramPlaceholder = document.createComment("mermaid diagram");
-        activeDiagram.before(diagramPlaceholder);
-        activeDiagram.classList.add("is-expanded");
-        dialogViewport.append(activeDiagram);
-        if (typeof dialog.showModal === "function") {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
-        dialogClose.focus();
-      });
-    });
-
-    dialogClose.addEventListener("click", closeDiagram);
-    dialog.addEventListener("close", restoreDiagram);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) closeDiagram();
-    });
     document.dispatchEvent(new Event("article:layoutchange"));
-  }</script><script>(function () {
-    var tocs = Array.prototype.slice.call(
-      document.querySelectorAll("[data-note-toc]"),
-    );
-    if (!tocs.length) return;
-
-    var groups = tocs
-      .map(function (toc) {
-        var links = Array.prototype.slice.call(
-          toc.querySelectorAll("[data-toc-link]"),
-        );
-        var items = Array.prototype.slice.call(
-          toc.querySelectorAll("[data-toc-item]"),
-        );
-        var entries = links
-          .map(function (link, index) {
-            var id = decodeURIComponent(link.hash.slice(1));
-            return {
-              link: link,
-              item: items[index],
-              heading: document.getElementById(id),
-              top: 0,
-            };
-          })
-          .filter(function (entry) {
-            return entry.heading;
-          });
-        return {
-          toc: toc,
-          entries: entries,
-          activeIndex: -1,
-        };
-      })
-      .filter(function (group) {
-        return group.entries.length;
-      });
-
-    if (!groups.length) return;
-
-    var frame = null;
-
-    function measure() {
-      groups.forEach(function (group) {
-        group.entries.forEach(function (entry) {
-          var headingRect = entry.heading.getBoundingClientRect();
-          entry.top = headingRect.top + window.pageYOffset;
-        });
-      });
-    }
-
-    function keepActiveLinkVisible(group, entry) {
-      var scroller = group.toc.closest(
-        ".note-toc, .note-toc-mobile-panel",
-      );
-      if (
-        !scroller ||
-        scroller.offsetParent === null ||
-        scroller.scrollHeight <= scroller.clientHeight
-      ) {
-        return;
-      }
-
-      var linkRect = entry.link.getBoundingClientRect();
-      var scrollerRect = scroller.getBoundingClientRect();
-      var padding = 10;
-
-      if (linkRect.top < scrollerRect.top + padding) {
-        scroller.scrollTop -= scrollerRect.top + padding - linkRect.top;
-      } else if (linkRect.bottom > scrollerRect.bottom - padding) {
-        scroller.scrollTop += linkRect.bottom - scrollerRect.bottom + padding;
-      }
-    }
-
-    function update() {
-      frame = null;
-      var position =
-        window.pageYOffset +
-        Math.max(120, Math.round(window.innerHeight * 0.22));
-
-      groups.forEach(function (group) {
-        var nextActive = 0;
-
-        for (var i = 0; i < group.entries.length; i += 1) {
-          if (position >= group.entries[i].top) {
-            nextActive = i;
-          }
-        }
-
-        if (nextActive !== group.activeIndex) {
-          group.activeIndex = nextActive;
-          group.entries.forEach(function (entry, index) {
-            var isActive = index === group.activeIndex;
-            var isPast = index < group.activeIndex;
-            entry.item.classList.toggle("is-active", isActive);
-            entry.item.classList.toggle("is-past", isPast);
-            if (isActive) {
-              entry.link.setAttribute("aria-current", "location");
-            } else {
-              entry.link.removeAttribute("aria-current");
-            }
-          });
-
-          keepActiveLinkVisible(
-            group,
-            group.entries[group.activeIndex],
-          );
-        }
-      });
-    }
-
-    function schedule() {
-      if (frame !== null) return;
-      frame = window.requestAnimationFrame(update);
-    }
-
-    measure();
-    update();
-    window.addEventListener("resize", function () {
-      measure();
-      schedule();
-    });
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("load", function () {
-      measure();
-      schedule();
-    });
-    window.addEventListener("pageshow", function () {
-      measure();
-      schedule();
-    });
-    document.addEventListener("article:layoutchange", function () {
-      measure();
-      schedule();
-    });
-
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        measure();
-        schedule();
-      });
-    }
-
-    var noteMain = document.querySelector(".note-main");
-    if ("ResizeObserver" in window && noteMain) {
-      var resizeObserver = new ResizeObserver(function () {
-        measure();
-        schedule();
-      });
-      resizeObserver.observe(noteMain);
-    }
-
-    document
-      .querySelectorAll(".note-toc-mobile")
-      .forEach(function (details) {
-        details.addEventListener("toggle", function () {
-          if (!details.open) return;
-          groups.forEach(function (group) {
-            group.activeIndex = -1;
-          });
-          schedule();
-        });
-      });
-  })();</script>
+  }</script>

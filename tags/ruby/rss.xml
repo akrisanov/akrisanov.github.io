@@ -22,6 +22,7 @@
         <p>Published: 2017-08-21</p>
         
         
+        
           <p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that
 the application or library depends on. You just have to define them in the Gemfile and execute a proper
 command for installing or updating your libraries. Sounds easy, right? But you, of course, know

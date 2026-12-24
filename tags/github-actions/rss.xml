@@ -22,14 +22,15 @@
         <p>Published: 2023-10-12</p>
         
         
+        
           <p>When development and deployment use different operating systems or processor architectures, generate the Python
 lockfile in the deployment environment. GitHub Actions can run this step without requiring the same environment on
-the developer's machine.</p>
+the developer’s machine.</p>
 <p>I develop on macOS with Apple silicon, while most of my projects run on Linux. Resolved dependencies can differ
 between these environments because not every package provides wheels for every platform. The Python version can
 also affect the result.</p>
 <p>For example, <code>pip-compile</code> can produce different lockfiles on macOS, Linux, and Windows:</p>
-<pre class="giallo" style="color-scheme: light dark; color: light-dark(#4C4F69, #CDD6F4); background-color: light-dark(#EFF1F5, #1E1E2E);" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: light-dark(#1E66F5, #89B4FA);font-style: italic;">pip-compile</span><span style="color: light-dark(#40A02B, #A6E3A1);"> -</span><span style="color: light-dark(#40A02B, #A6E3A1);">-allow-unsafe</span><span style="color: light-dark(#40A02B, #A6E3A1);"> -</span><span style="color: light-dark(#40A02B, #A6E3A1);">-generate-hashes</span><span style="color: light-dark(#40A02B, #A6E3A1);"> -</span><span style="color: light-dark(#40A02B, #A6E3A1);">-no-emit-index-url</span><span style="color: light-dark(#40A02B, #A6E3A1);"> -</span><span style="color: light-dark(#40A02B, #A6E3A1);">-output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile a requirements lockfile</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip-compile</span><span class="z-8"> --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile a requirements lockfile</p>
         
       ]]></description>
     </item>

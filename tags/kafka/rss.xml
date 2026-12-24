@@ -22,9 +22,10 @@
         <p>Published: 2023-08-29</p>
         
         
+        
           <p>Apache Kafka is often proposed whenever a project needs to process events, messages, or data streams.
 The choice is not always deliberate. A conventional message broker such as ActiveMQ may be enough,
-but Kafka's popularity can influence the decision.</p>
+but Kafka’s popularity can influence the decision.</p>
 <p>If Kafka has been selected deliberately or mandated by the infrastructure team, settle the following
 points before configuring the brokers and writing producers and consumers.</p>
 <ol>
@@ -35,7 +36,7 @@ especially on critical paths. Evaluate
 </li>
 <li>
 <p><strong>Define the <a rel="noopener external" target="_blank" href="https://strimzi.io/blog/2021/12/17/kafka-segment-retention/">data retention policy</a>.</strong>
-Set the retention period from the product's business and data-protection requirements, then account
+Set the retention period from the product’s business and data-protection requirements, then account
 for the storage cost.</p>
 </li>
 <li>
@@ -50,7 +51,7 @@ Decide whether it needs
 </li>
 <li>
 <p><strong>Choose a <a rel="noopener external" target="_blank" href="https://redpanda.com/guides/kafka-tutorial/kafka-partition-strategy">partitioning strategy</a>.</strong>
-Verify that Kafka's default partitioner matches the required ordering and load distribution.</p>
+Verify that Kafka’s default partitioner matches the required ordering and load distribution.</p>
 </li>
 <li>
 <p><strong>Choose the topic cleanup policy.</strong> Keep the complete message log when every record matters. If only

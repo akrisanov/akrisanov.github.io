@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=UTF-8><meta content="width=device-width,initial-scale=1" name=viewport><title>
       Building Multi-Arch Images for Arm and x86
-    </title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/multi-arch-docker-images/ rel=canonical><meta content=article property=og:type><meta content="Building Multi-Arch Images for Arm and x86" property=og:title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." property=og:description><meta content=https://akrisanov.com/multi-arch-docker-images/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Social preview for Building Multi-Arch Images for Arm and x86" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Building Multi-Arch Images for Arm and x86" name=twitter:title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." name=twitter:description><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png name=twitter:image><meta content="Social preview for Building Multi-Arch Images for Arm and x86" name=twitter:image:alt><meta content=2023-08-10 property=article:published_time><meta content=2023-08-10 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=docker property=article:tag><meta content=containers property=article:tag><meta content=multi-arch property=article:tag><meta content=devops property=article:tag><script type=application/ld+json>
+    </title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/multi-arch-docker-images/ rel=canonical><link href="https://akrisanov.com/css/article.css?h=bfaeb373d7bd4e8c2e8c" rel=stylesheet><script src="https://akrisanov.com/js/article.js?h=5efabfbf4de5159e74d0" defer></script><script src="https://akrisanov.com/js/reading.js?h=a243a1b89429c91aa70e" defer></script><meta content=article property=og:type><meta content="Building Multi-Arch Images for Arm and x86" property=og:title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." property=og:description><meta content=https://akrisanov.com/multi-arch-docker-images/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Andrey Krisanov — Building Multi-Arch Images for Arm and x86" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Building Multi-Arch Images for Arm and x86" name=twitter:title><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." name=twitter:description><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png name=twitter:image><meta content="Andrey Krisanov — Building Multi-Arch Images for Arm and x86" name=twitter:image:alt><meta content=2023-08-10 property=article:published_time><meta content=2023-08-10 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=docker property=article:tag><meta content=containers property=article:tag><meta content=multi-arch property=article:tag><meta content=devops property=article:tag><script type=application/ld+json>
       {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -42,30 +42,64 @@
           "url": "https://akrisanov.com/"
         }
       }
-    </script><link rel="shortcut icon" href=/favicon.ico type=image/x-icon><link href=/favicon-180.png rel=icon sizes=32x32 type=image/png><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=daad63351529487649d6" rel=stylesheet><script>if (!/Mac/.test(navigator.platform))
-        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><div class=title><div class=title-inner><div class=logo><a aria-label="Andrey Krisanov" href=/> <img alt="Andrey Krisanov" class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> </a></div><div class=title-text><h1><a href=/>Andrey Krisanov</a></h1><div class=blog-description><p>Notes on software, systems, and things I learn along the way</div><nav aria-label=Navigation class=header-nav><a class=header-nav-link href=/about/>About</a><a class=header-nav-link href=/talks/>Talks</a><a class=header-nav-link href=/shelf/>Shelf</a><a class=header-nav-link href=/files/andrey-krisanov-resume.pdf>Résumé</a><a class=header-nav-link href=https://github.com/akrisanov rel=me>GitHub</a><a class=header-nav-link href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></div></div></div></div></header><main class=content><article class="e2-note e2-note-single" id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/multi-arch-docker-images/ itemprop=url><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><header class=note-header><h1 class=note-title itemprop=headline>Building Multi-Arch Images for Arm and x86</h1><p class=note-description itemprop=description>Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable.<div class=note-meta><time class=note-date datetime=2023-08-10 itemprop=datePublished> August 10, 2023 </time><span class="note-date note-date-separator">•</span><span class=note-reading-time>3 min read</span><meta content=2023-08-10 itemprop=dateModified></div><span class=note-tags-inline> <a class=tag href=https://akrisanov.com/tags/docker/>#docker</a> <a class=tag href=https://akrisanov.com/tags/containers/>#containers</a> <a class=tag href=https://akrisanov.com/tags/multi-arch/>#multi-arch</a> <a class=tag href=https://akrisanov.com/tags/devops/>#devops</a> </span></header><div class="e2-text note-body" itemprop=articleBody><p>At work, I am involved in the development of a machine learning SDK and cloud services for privacy and data protection. Like almost every company in this space, we rely heavily on Python's scientific ecosystem. Because it's quite mature and depends on native library development that started years ago, getting these packages to work on new architectures can be tedious.<p>I am one of the few developers on our team who has stuck with MacOS and have a Macbook Pro with M1 chip. There is no easy way for me to bootstrap our development environment in a matter of minutes. I have to use Conda, install specific versions of Python packages, patch some native libraries, and even create a symlink from an OS-specific package to its generic name (I'm talking to you, Tensorflow). People on the <code>x86_64</code> architecture generally won't have this problem – almost every package we use comes with a pre-built wheel for a chosen OS. Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to assemble it from sources: <code>pip install -e '.'</code><p>A few months ago we didn't even support the Arm64 architecture at a build level. This changed when I introduced a Github Action pipeline to build Python wheels for Linux <code>x86_64</code>, <code>aarch64</code>, and <code>universal</code>. Instead of manually compiling some native libraries on my machine, I moved the work to GitHub and its Linux instances. From that moment on, I could just get the package from a private PyPI registry. The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for my M1 chip. But other than that, no hard times to date.<p>Today I needed to distribute a newly created API service with the SDK inside as a Docker image. And I haven't found an easy way to define a Dockerfile that can be built and run on Apple Silicon without Conda:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=docker><span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>FROM</span><span> python:3.9-slim-buster </span><span style=color:light-dark(#8839ef,#cba6f7)>AS</span><span> base</span></span>
+    </script><link sizes="16x16 32x32 48x48" href=/favicon.ico rel=icon><link href=/favicon.svg rel=icon sizes=any type=image/svg+xml><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=aa38880503a469d90352" rel=stylesheet><style media="screen and (prefers-color-scheme: dark)" id=dark-palette>:root{color-scheme:dark;--selectionColor:#4a465b;--backgroundColor:#211f1c;--foregroundColor:#f3eadc;--mutedColor:#bcb3a8;--thinRuleColor:#f3eadc33;--nestedRuleColor:#f3eadc1a;--headingsUnderlineColor:#f3eadc52;--linkColor:#9ec7e2;--linkColorVisited:#c6b4db;--hoverColor:#ff897f;--inlineCodeBackgroundColor:#f3eadc12;--inlineCodeColor:#bfdaea;--scopeNoteBackgroundColor:#9ec7e214;--tableHeaderBackgroundColor:#37332d;--warningColor:#f5c27b;--warningBackgroundColor:#f5c27b17;--dangerColor:#ff9a91;--dangerBackgroundColor:#ff9a9117;--modalBackdropColor:#0c0a08d1;--diagramPrimaryBackgroundColor:#283840;--diagramPrimaryBorderColor:#7598ac;--diagramSecondaryBackgroundColor:#43362a;--diagramSecondaryBorderColor:#bc9867;--diagramLineColor:#c7bca9;--diagramClusterBackgroundColor:#2a2824;--diagramClusterBorderColor:#71685b}</style><link href="https://akrisanov.com/css/print.css?h=6fc0439abe7adbd33630" media=print rel=stylesheet><script>// The stylesheet media query follows system changes even without JavaScript.
+(() => {
+  const palette = document.getElementById("dark-palette");
+  const system = palette.media;
+  const key = "color-theme";
+  let choice;
+
+  function apply(value) {
+    choice = value === "dark" || value === "light" ? value : "system";
+    palette.media = choice === "system" ? system : choice === "dark" ? "screen" : "not all";
+    document.documentElement.dataset.theme = choice;
+  }
+
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+  apply(stored);
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("theme");
+    select.value = choice;
+    select.addEventListener("change", () => {
+      apply(select.value);
+      try {
+        if (choice === "system") localStorage.removeItem(key);
+        else localStorage.setItem(key, choice);
+      } catch { /* The selection still applies to this page. */ }
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== key && event.key !== null) return;
+      apply(event.newValue);
+      select.value = choice;
+    });
+  });
+})();
+
+      if (!/Mac/.test(navigator.platform))
+        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><a class=site-name href=/> <img alt class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> Andrey Krisanov </a><nav aria-label=Navigation class=header-nav><a href=/archive/>Archive</a><a href=/topics/>Topics</a><a href=/about/>About</a><a href=/talks/>Talks</a><a href=/shelf/>Shelf</a><a href=/rss.xml>RSS</a></nav><label title="Color theme" class=theme-switch><svg viewbox="0 0 24 24" aria-hidden=true fill=none height=18 stroke=currentColor stroke-width=1.8 width=18><g class=system><circle cx=12 cy=12 r=9 /><path d="M12 3a9 9 0 0 0 0 18Z" fill=currentColor /></g><g class=light><circle cx=12 cy=12 r=4.5 /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z" class=dark /></svg> <select aria-label="Color theme" id=theme><option value=system>System<option value=light>Light<option value=dark>Dark</select></label><p class=blog-description>Notes on software, systems, and things I learn along the way</div></header><main class=content><article class="e2-note e2-note-single" data-kind=article id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/multi-arch-docker-images/ itemprop=url><meta content="Build and publish multi-architecture Docker images for Arm64 and x86_64 locally when CI pipelines are unavailable." itemprop=description><meta content=https://akrisanov.com/images/social-multi-arch-docker-images.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><div><div class=note-main><header class=note-header><div class=note-meta><span class=note-publication> <time class=note-date datetime=2023-08-10 itemprop=datePublished>August 10, 2023</time> <span aria-hidden=true class=note-date-separator>·</span> <span class=note-reading-time>3 min read</span> </span><meta content=2023-08-10 itemprop=dateModified></div><h1 class=note-title itemprop=headline>Building Multi-Arch Images for Arm and x86</h1></header><div class="e2-text note-body" itemprop=articleBody><p>At work, I am involved in the development of a machine learning SDK and cloud services for privacy and data protection. Like almost every company in this space, we rely heavily on Python’s scientific ecosystem. Because it’s quite mature and depends on native library development that started years ago, getting these packages to work on new architectures can be tedious.<p>I am one of the few developers on our team who has stuck with MacOS and have a Macbook Pro with M1 chip. There is no easy way for me to bootstrap our development environment in a matter of minutes. I have to use Conda, install specific versions of Python packages, patch some native libraries, and even create a symlink from an OS-specific package to its generic name (I’m talking to you, Tensorflow). People on the <code>x86_64</code> architecture generally won’t have this problem – almost every package we use comes with a pre-built wheel for a chosen OS. Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to assemble it from sources: <code>pip install -e '.'</code><p>A few months ago we didn’t even support the Arm64 architecture at a build level. This changed when I introduced a Github Action pipeline to build Python wheels for Linux <code>x86_64</code>, <code>aarch64</code>, and <code>universal</code>. Instead of manually compiling some native libraries on my machine, I moved the work to GitHub and its Linux instances. From that moment on, I could just get the package from a private PyPI registry. The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for my M1 chip. But other than that, no hard times to date.<p>Today I needed to distribute a newly created API service with the SDK inside as a Docker image. And I haven’t found an easy way to define a Dockerfile that can be built and run on Apple Silicon without Conda:<pre class="giallo z-code"><code data-lang=docker><span class=giallo-l><span class=z-5>FROM</span><span> python:3.9-slim-buster </span><span class=z-5>AS</span><span> base</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENV</span><span> PYTHONUNBUFFERED=1</span></span>
+<span class=giallo-l><span class=z-5>ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
+<span class=giallo-l><span class=z-5>ENV</span><span> PYTHONUNBUFFERED=1</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Install Conda</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Install Conda</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt-get update && apt-get -y upgrade</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt-get install -y --no-install-recommends build-essential g++ gcc libssl-dev cmake git wget</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt-get update && apt-get -y upgrade</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt-get install -y --no-install-recommends build-essential g++ gcc libssl-dev cmake git wget</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENV</span><span> PATH=</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>/root/miniconda3/bin:${PATH}</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ARG</span><span> PATH=</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>/root/miniconda3/bin:${PATH}</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span></span>
+<span class=giallo-l><span class=z-5>ENV</span><span> PATH=</span><span class=z-2>"/root/miniconda3/bin:${PATH}"</span></span>
+<span class=giallo-l><span class=z-5>ARG</span><span> PATH=</span><span class=z-2>"/root/miniconda3/bin:${PATH}"</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> wget \</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> wget \</span></span>
 <span class=giallo-l><span>    https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-aarch64.sh \</span></span>
 <span class=giallo-l><span>    && mkdir /root/.conda \</span></span>
 <span class=giallo-l><span>    && bash Miniconda3-latest-Linux-aarch64.sh -b \</span></span>
 <span class=giallo-l><span>    && rm -f Miniconda3-latest-Linux-aarch64.sh</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Create a Conda environment and install native dependencies</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Create a Conda environment and install native dependencies</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
 <span class=giallo-l><span>    conda init bash && . /root/.bashrc && \</span></span>
 <span class=giallo-l><span>    conda update conda && \</span></span>
 <span class=giallo-l><span>    conda create -n de_agent python=3.9 && \</span></span>
@@ -75,94 +109,94 @@
 <span class=giallo-l><span>    pip install --upgrade pip setuptools wheel && \</span></span>
 <span class=giallo-l><span>    pip install h3</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Copy application files</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Copy application files</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>WORKDIR</span><span> /app</span></span>
+<span class=giallo-l><span class=z-5>WORKDIR</span><span> /app</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> app/ .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> logging.yaml .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> main.py .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> requirements.txt ./</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> app/ .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> logging.yaml .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> main.py .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> requirements.txt ./</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Install Python packages</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Install Python packages</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ARG</span><span> DE_AGENT_PYPI_TOKEN</span></span>
+<span class=giallo-l><span class=z-5>ARG</span><span> DE_AGENT_PYPI_TOKEN</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
 <span class=giallo-l><span>    . /root/.bashrc && conda activate de_agent && \</span></span>
 <span class=giallo-l><span>    pip install -r requirements.txt --extra-index-url=https://${DE_AGENT_PYPI_TOKEN}:@pypi.****.ai/pypi/ && \</span></span>
 <span class=giallo-l><span>    pip install numpy==1.23.5</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Cleanup</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Cleanup</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt -qy purge --auto-remove build-essential g++ gcc libssl-dev cmake git wget</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt autoremove && apt clean</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt -qy purge --auto-remove build-essential g++ gcc libssl-dev cmake git wget</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt autoremove && apt clean</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Create a user</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Create a user</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> groupadd -r de_agent && useradd -r -m -g de_agent de_agent</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> chown -R de_agent:de_agent /app</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> groupadd -r de_agent && useradd -r -m -g de_agent de_agent</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> chown -R de_agent:de_agent /app</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>USER</span><span> de_agent</span></span>
+<span class=giallo-l><span class=z-5>USER</span><span> de_agent</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Run the web application</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Run the web application</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>EXPOSE</span><span> 8000</span></span>
+<span class=giallo-l><span class=z-5>EXPOSE</span><span> 8000</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENTRYPOINT</span><span> [</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>PYTHONPATH=.</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>, </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>python</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>, </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>main.py</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>]</span></span></code></pre><p>As you can see, the manifest is quite verbose. It also adds the Conda binaries and related files to a release image. It is a price that must be paid.<p>Fortunately, for Linux, we don't need all of this machinery:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=docker><span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>FROM</span><span> python:3.9-slim-buster </span><span style=color:light-dark(#8839ef,#cba6f7)>AS</span><span> base</span></span>
+<span class=giallo-l><span class=z-5>ENTRYPOINT</span><span> [</span><span class=z-2>"PYTHONPATH=."</span><span>, </span><span class=z-2>"python"</span><span>, </span><span class=z-2>"main.py"</span><span>]</span></span></code></pre><p>As you can see, the manifest is quite verbose. It also adds the Conda binaries and related files to a release image. It is a price that must be paid.<p>Fortunately, for Linux, we don’t need all of this machinery:<pre class="giallo z-code"><code data-lang=docker><span class=giallo-l><span class=z-5>FROM</span><span> python:3.9-slim-buster </span><span class=z-5>AS</span><span> base</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENV</span><span> PYTHONUNBUFFERED=1</span></span>
+<span class=giallo-l><span class=z-5>ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
+<span class=giallo-l><span class=z-5>ENV</span><span> PYTHONUNBUFFERED=1</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Install system packages</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Install system packages</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt-get update && apt-get -y upgrade</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt-get install -y --no-install-recommends build-essential g++ gcc libssl-dev cmake git wget</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt-get update && apt-get -y upgrade</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt-get install -y --no-install-recommends build-essential g++ gcc libssl-dev cmake git wget</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Copy application files</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Copy application files</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>WORKDIR</span><span> /app</span></span>
+<span class=giallo-l><span class=z-5>WORKDIR</span><span> /app</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> app/ .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> logging.yaml .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> main.py .</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>COPY</span><span> requirements.txt ./</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> app/ .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> logging.yaml .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> main.py .</span></span>
+<span class=giallo-l><span class=z-5>COPY</span><span> requirements.txt ./</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Install Python dependencies</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Install Python dependencies</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ARG</span><span> DE_AGENT_PYPI_TOKEN</span></span>
+<span class=giallo-l><span class=z-5>ARG</span><span> DE_AGENT_PYPI_TOKEN</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> --mount=type=cache,target=/root/.cache \</span></span>
 <span class=giallo-l><span>    pip install -r requirements.txt --extra-index-url=https://${DE_AGENT_PYPI_TOKEN}:@pypi.****.ai/pypi/</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Cleanup</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Cleanup</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt -qy purge --auto-remove build-essential g++ gcc libssl-dev cmake git wget</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> apt autoremove && apt clean</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt -qy purge --auto-remove build-essential g++ gcc libssl-dev cmake git wget</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> apt autoremove && apt clean</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> rm -rf /var/lib/apt/lists/*</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Create a user</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Create a user</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> groupadd -r de_agent && useradd -r -m -g de_agent de_agent</span></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>RUN</span><span> chown -R de_agent:de_agent /app</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> groupadd -r de_agent && useradd -r -m -g de_agent de_agent</span></span>
+<span class=giallo-l><span class=z-5>RUN</span><span> chown -R de_agent:de_agent /app</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>USER</span><span> de_agent</span></span>
+<span class=giallo-l><span class=z-5>USER</span><span> de_agent</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic>#</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Run the web application</span></span>
+<span class=giallo-l><span class="z-6 z-i"># Run the web application</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>EXPOSE</span><span> 8000</span></span>
+<span class=giallo-l><span class=z-5>EXPOSE</span><span> 8000</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#8839ef,#cba6f7)>ENTRYPOINT</span><span> [</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>PYTHONPATH=.</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>, </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>python</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>, </span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span style=color:light-dark(#40a02b,#a6e3a1)>main.py</span><span style=color:light-dark(#40a02b,#a6e3a1)>"</span><span>]</span></span></code></pre><p>The question now is how to build Docker images for both architectures on a Mac. This is where Docker comes in. Docker Desktop officially supports <a rel="noopener external" href=https://www.docker.com/blog/multi-arch-images/ target=_blank>building multi-arch images for Arm and x86</a>. Learning this, I was able to add a few targets to my Makefile to quickly build images:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=make><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>build</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Build a Docker image for x86_64</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> docker</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> buildx</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> build</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> --platform</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> linux/amd64</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> -t</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> de-agent</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span>amd64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span>${</span><span>DE_AGENT_PYPI_TOKEN</span><span>}</span><span> -f Dockerfile.amd64 --no-cache .</span></span>
+<span class=giallo-l><span class=z-5>ENTRYPOINT</span><span> [</span><span class=z-2>"PYTHONPATH=."</span><span>, </span><span class=z-2>"python"</span><span>, </span><span class=z-2>"main.py"</span><span>]</span></span></code></pre><p>The question now is how to build Docker images for both architectures on a Mac. This is where Docker comes in. Docker Desktop officially supports <a rel="noopener external" href=https://www.docker.com/blog/multi-arch-images/ target=_blank>building multi-arch images for Arm and x86</a>. Learning this, I was able to add a few targets to my Makefile to quickly build images:<pre class="giallo z-code"><code data-lang=make><span class=giallo-l><span class=z-1>build</span><span>:</span><span class="z-6 z-i"> # Build a Docker image for x86_64</span></span>
+<span class=giallo-l><span class=z-1> docker buildx build --platform linux/amd64 -t de-agent</span><span>:amd64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class=z-5>${</span><span class=z-1>DE_AGENT_PYPI_TOKEN</span><span class=z-5>}</span><span> -f Dockerfile.amd64 --no-cache .</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>build-arm</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> #</span><span style=color:light-dark(#7c7f93,#9399b2);font-style:italic> Build a Docker image for arm64</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> docker</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>  buildx</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> build</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> --platform</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> linux/arm64</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> -t</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> de-agent</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span>arm64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span>${</span><span>DE_AGENT_PYPI_TOKEN</span><span>}</span><span> -f Dockerfile.arm64 --no-cache .</span></span></code></pre><pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=shellscript><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>make</span><span style=color:light-dark(#40a02b,#a6e3a1)> build</span></span></code></pre><figure class=article-figure><img alt="Docker Desktop showing the locally built amd64 image" decoding=async height=198 loading=lazy src=/images/docker-arm-build.webp width=1894><figcaption class=media-caption>Docker image built for the amd64 architecture</figcaption></figure><p>One can say, it's so much hassle for doing all of this locally and a proper CI can solve such a case easily. I agree – as I've mentioned, I like shifting work out of my shoulders and giving it to some machine in the cloud. But in situations where CI is not available, creating multi-arch images can save the day. It certainly did for me.</div></article><aside aria-label="About the author" class=article-author><p>I’m Andrey Krisanov. I write about software, systems, and what I learn while building them. <a href=/about/>More about me →</a></aside><nav class=note-navigation><div class=note-navigation-utilities><a href=/>All articles</a><a href=#article-top>Back to top ↑</a></div><div class=note-navigation-adjacent><a class=nav-older href=https://akrisanov.com/crypto-wallet-vulnerability/> <span class=note-navigation-direction>Older <span class=note-navigation-shortcut><i class=nav-modifier></i>↓</span></span> <span class=note-navigation-title>Accidentally Found a Vulnerability in a Crypto Wallet and Made $1,000</span> </a><a class=nav-newer href=https://akrisanov.com/it-is-not-dns/> <span class=note-navigation-direction>Newer <span class=note-navigation-shortcut><i class=nav-modifier></i>↑</span></span> <span class=note-navigation-title>My "It's Not DNS" Story</span> </a></div></nav><script>(function () {
+<span class=giallo-l><span class=z-1>build-arm</span><span>:</span><span class="z-6 z-i"> # Build a Docker image for arm64</span></span>
+<span class=giallo-l><span class=z-1> docker  buildx build --platform linux/arm64 -t de-agent</span><span>:arm64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class=z-5>${</span><span class=z-1>DE_AGENT_PYPI_TOKEN</span><span class=z-5>}</span><span> -f Dockerfile.arm64 --no-cache .</span></span></code></pre><pre class="giallo z-code"><code data-lang=shellscript><span class=giallo-l><span class=z-1>make</span><span class=z-2> build</span></span></code></pre><figure class=article-figure><img alt="Docker Desktop showing the locally built amd64 image" decoding=async height=198 loading=lazy src=/images/docker-arm-build.webp width=1894><figcaption class=media-caption>Docker image built for the amd64 architecture</figcaption></figure><p>One can say, it’s so much hassle for doing all of this locally and a proper CI can solve such a case easily. I agree – as I’ve mentioned, I like shifting work out of my shoulders and giving it to some machine in the cloud. But in situations where CI is not available, creating multi-arch images can save the day. It certainly did for me.</div></div></div></article><div class=reading-end><hr aria-hidden=true><aside aria-labelledby=related-writing class=related-writing><h2 id=related-writing>Read next</h2><h3><a href=https://akrisanov.com/macos-apple-silicon-cpp-setup/>My Modern C++ Setup on macOS and Apple Silicon</a></h3><p>For native builds on Apple Silicon, here’s how I put LLVM, CMake, and Ninja together.<ul class=writing-list role=list><li><a href=https://akrisanov.com/using-github-actions-to-generate-a-lockfile-for-python-project/>Generate a Python Lockfile with GitHub Actions</a><li><a href=https://akrisanov.com/wsl-nvidia-gpu/>Running Kubernetes with a GPU Inside WSL2 on My RTX Laptop</a></ul></aside><div class=article-topics><nav aria-label="Article topics"><a href=/topics/>Topics</a><a href=/topics/#platform-engineering>Platform engineering</a><a href=/topics/#developer-tooling>Developer tooling</a></nav><details class=article-tags><summary>Tags</summary> <div class=note-tags-inline><a href=https://akrisanov.com/tags/docker/ rel=tag>docker</a><a href=https://akrisanov.com/tags/containers/ rel=tag>containers</a><a href=https://akrisanov.com/tags/multi-arch/ rel=tag>multi-arch</a><a href=https://akrisanov.com/tags/devops/ rel=tag>devops</a></div></details></div><nav aria-label="Article navigation" class=note-navigation><a aria-label="Older — Accidentally Found a Vulnerability in a Crypto Wallet and Made $1,000" title="Accidentally Found a Vulnerability in a Crypto Wallet and Made $1,000" aria-keyshortcuts=Alt+ArrowDown class=nav-older href=https://akrisanov.com/crypto-wallet-vulnerability/>Older<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↓</span></a><a aria-label="Newer — My “It’s Not DNS” Story" title="My “It’s Not DNS” Story" aria-keyshortcuts=Alt+ArrowUp class=nav-newer href=https://akrisanov.com/it-is-not-dns/>Newer<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↑</span></a><a href=/archive/>Archive</a><a href=#article-top>Back to top ↑</a></nav></div><script>(function () {
     var older = document.querySelector(".nav-older");
     var newer = document.querySelector(".nav-newer");
     document.addEventListener("keydown", function (e) {
-      if (!e.altKey) return;
+      if (!e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowDown" && older) {
         e.preventDefault();
         location.href = older.href;
@@ -172,7 +206,7 @@
         location.href = newer.href;
       }
     });
-  })();</script></main><footer class=footer><span class=footer-copy> © Andrey Krisanov, 2026 </span><span class=footer-engine> Engine 🦀 <a rel="noopener noreferrer" href=https://www.getzola.org/ target=_blank>Zola</a> <a class=footer-rss href=https://akrisanov.com/rss.xml title=RSS> <svg viewbox="0 0 10 10" aria-hidden=true fill=currentColor height=10 width=10><circle cx=2 cy=8 r=1.5 /><path d="M1 4.5a4.5 4.5 0 014.5 4.5h1.5A6 6 0 001 3z"/><path d="M1 1a8 8 0 018 8h1.5A9.5 9.5 0 001-.5z"/></svg> RSS </a> </span></footer></div><script type=module>const mermaidBlocks = Array.from(
+  })();</script></main><footer class=footer><span>© Andrey Krisanov, 2026</span><nav aria-label="Author links"><a href=/files/andrey-krisanov-resume.pdf>Résumé</a><a href=https://github.com/akrisanov rel=me>GitHub</a><a href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></footer></div><dialog aria-labelledby=figure-title class=figure-dialog><form class=figure-dialog-header method=dialog><span id=figure-title></span><button class=figure-zoom type=button>Zoom in</button><button autofocus class=figure-dialog-close>Close</button></form><div class=figure-dialog-viewport></div></dialog><script type=module>const mermaidBlocks = Array.from(
     document.querySelectorAll('pre > code[data-lang="mermaid"]'),
   );
 
@@ -193,6 +227,8 @@
       const expand = document.createElement("button");
       expand.className = "mermaid-expand";
       expand.type = "button";
+      expand.disabled = true;
+      expand.setAttribute("aria-haspopup", "dialog");
       expand.textContent = "Open large";
       expand.setAttribute("aria-label", "Open a larger view of this diagram");
       toolbar.append(expand);
@@ -211,8 +247,8 @@
       return diagram;
     });
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeStyles = getComputedStyle(document.documentElement);
+    const dark = themeStyles.colorScheme === "dark";
     const themeColor = (name) => themeStyles.getPropertyValue(name).trim();
     const background = themeColor("--backgroundColor");
     const foreground = themeColor("--foregroundColor");
@@ -263,71 +299,12 @@
     await mermaid.run({ nodes: diagrams });
     diagrams.forEach((diagram) => {
       const svg = diagram.querySelector("svg");
+      if (svg) diagram.closest("figure").querySelector(".mermaid-expand").disabled = false;
       const viewBox = svg?.viewBox?.baseVal;
       if (viewBox?.width && viewBox.width / viewBox.height > 1.4) {
         diagram.classList.add("is-wide");
       }
     });
 
-    const dialog = document.createElement("dialog");
-    dialog.className = "mermaid-dialog";
-    dialog.innerHTML = `
-      <div class="mermaid-dialog-header">
-        <span>Diagram</span>
-        <button type="button" class="mermaid-dialog-close" aria-label="Close diagram">Close</button>
-      </div>
-      <div class="mermaid-dialog-viewport"></div>
-    `;
-    document.body.append(dialog);
-
-    const dialogViewport = dialog.querySelector(".mermaid-dialog-viewport");
-    const dialogClose = dialog.querySelector(".mermaid-dialog-close");
-    let activeDiagram = null;
-    let activeButton = null;
-    let diagramPlaceholder = null;
-
-    function closeDiagram() {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        restoreDiagram();
-      }
-    }
-
-    function restoreDiagram() {
-      if (!activeDiagram || !diagramPlaceholder) return;
-      activeDiagram.classList.remove("is-expanded");
-      diagramPlaceholder.replaceWith(activeDiagram);
-      activeButton?.focus();
-      activeDiagram = null;
-      activeButton = null;
-      diagramPlaceholder = null;
-    }
-
-    document.querySelectorAll(".mermaid-expand").forEach((button) => {
-      button.addEventListener("click", () => {
-        activeDiagram = button
-          .closest(".mermaid-figure")
-          .querySelector(".mermaid");
-        activeButton = button;
-        diagramPlaceholder = document.createComment("mermaid diagram");
-        activeDiagram.before(diagramPlaceholder);
-        activeDiagram.classList.add("is-expanded");
-        dialogViewport.append(activeDiagram);
-        if (typeof dialog.showModal === "function") {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
-        dialogClose.focus();
-      });
-    });
-
-    dialogClose.addEventListener("click", closeDiagram);
-    dialog.addEventListener("close", restoreDiagram);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) closeDiagram();
-    });
     document.dispatchEvent(new Event("article:layoutchange"));
   }</script>

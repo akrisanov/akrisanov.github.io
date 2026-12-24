@@ -22,9 +22,10 @@
         <p>Published: 2023-09-06</p>
         
         
+        
           <p>Over the past few years, I have interviewed dozens of software engineers who could not explain how the services they
 developed ran in production. Infrastructure or platform teams often manage deployment, but that division of
-responsibility does not remove the need to understand a service's runtime behavior.</p>
+responsibility does not remove the need to understand a service’s runtime behavior.</p>
         
       ]]></description>
     </item>

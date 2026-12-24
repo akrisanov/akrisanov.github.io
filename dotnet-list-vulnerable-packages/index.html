@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=UTF-8><meta content="width=device-width,initial-scale=1" name=viewport><title>
       Identifying Vulnerable Dependencies in .NET Projects
-    </title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/dotnet-list-vulnerable-packages/ rel=canonical><meta content=article property=og:type><meta content="Identifying Vulnerable Dependencies in .NET Projects" property=og:title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." property=og:description><meta content=https://akrisanov.com/dotnet-list-vulnerable-packages/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Social preview for Identifying Vulnerable Dependencies in .NET Projects" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Identifying Vulnerable Dependencies in .NET Projects" name=twitter:title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." name=twitter:description><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png name=twitter:image><meta content="Social preview for Identifying Vulnerable Dependencies in .NET Projects" name=twitter:image:alt><meta content=2024-05-07 property=article:published_time><meta content=2024-05-07 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=dotnet property=article:tag><meta content=nuget property=article:tag><meta content=dependency-scanning property=article:tag><meta content=supply-chain-security property=article:tag><meta content=gitlab-ci property=article:tag><script type=application/ld+json>
+    </title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." name=description><meta content="Andrey Krisanov" name=author><meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name=robots><link href=https://akrisanov.com/dotnet-list-vulnerable-packages/ rel=canonical><link href="https://akrisanov.com/css/article.css?h=bfaeb373d7bd4e8c2e8c" rel=stylesheet><script src="https://akrisanov.com/js/article.js?h=5efabfbf4de5159e74d0" defer></script><script src="https://akrisanov.com/js/reading.js?h=a243a1b89429c91aa70e" defer></script><meta content=article property=og:type><meta content="Identifying Vulnerable Dependencies in .NET Projects" property=og:title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." property=og:description><meta content=https://akrisanov.com/dotnet-list-vulnerable-packages/ property=og:url><meta content="Andrey Krisanov" property=og:site_name><meta content=en_US property=og:locale><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png property=og:image><meta content=1200 property=og:image:width><meta content=630 property=og:image:height><meta content="Andrey Krisanov — Identifying Vulnerable Dependencies in .NET Projects" property=og:image:alt><meta content=summary_large_image name=twitter:card><meta content=@_akrisanov name=twitter:creator><meta content="Identifying Vulnerable Dependencies in .NET Projects" name=twitter:title><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." name=twitter:description><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png name=twitter:image><meta content="Andrey Krisanov — Identifying Vulnerable Dependencies in .NET Projects" name=twitter:image:alt><meta content=2024-05-07 property=article:published_time><meta content=2024-05-07 property=article:modified_time><meta content=https://akrisanov.com/about/ property=article:author><meta content=dotnet property=article:tag><meta content=nuget property=article:tag><meta content=dependency-scanning property=article:tag><meta content=supply-chain-security property=article:tag><meta content=gitlab-ci property=article:tag><script type=application/ld+json>
       {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
@@ -42,68 +42,102 @@
           "url": "https://akrisanov.com/"
         }
       }
-    </script><link rel="shortcut icon" href=/favicon.ico type=image/x-icon><link href=/favicon-180.png rel=icon sizes=32x32 type=image/png><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=daad63351529487649d6" rel=stylesheet><script>if (!/Mac/.test(navigator.platform))
-        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><div class=title><div class=title-inner><div class=logo><a aria-label="Andrey Krisanov" href=/> <img alt="Andrey Krisanov" class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> </a></div><div class=title-text><h1><a href=/>Andrey Krisanov</a></h1><div class=blog-description><p>Notes on software, systems, and things I learn along the way</div><nav aria-label=Navigation class=header-nav><a class=header-nav-link href=/about/>About</a><a class=header-nav-link href=/talks/>Talks</a><a class=header-nav-link href=/shelf/>Shelf</a><a class=header-nav-link href=/files/andrey-krisanov-resume.pdf>Résumé</a><a class=header-nav-link href=https://github.com/akrisanov rel=me>GitHub</a><a class=header-nav-link href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></div></div></div></div></header><main class=content><article class="e2-note e2-note-single" id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/dotnet-list-vulnerable-packages/ itemprop=url><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><header class=note-header><h1 class=note-title itemprop=headline>Identifying Vulnerable Dependencies in .NET Projects</h1><p class=note-description itemprop=description>Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found.<div class=note-meta><time class=note-date datetime=2024-05-07 itemprop=datePublished> May 7, 2024 </time><span class="note-date note-date-separator">•</span><span class=note-reading-time>2 min read</span><meta content=2024-05-07 itemprop=dateModified></div><span class=note-tags-inline> <a class=tag href=https://akrisanov.com/tags/dotnet/>#dotnet</a> <a class=tag href=https://akrisanov.com/tags/nuget/>#nuget</a> <a class=tag href=https://akrisanov.com/tags/dependency-scanning/>#dependency-scanning</a> <a class=tag href=https://akrisanov.com/tags/supply-chain-security/>#supply-chain-security</a> <a class=tag href=https://akrisanov.com/tags/gitlab-ci/>#gitlab-ci</a> </span></header><div class="e2-text note-body" itemprop=articleBody><p>At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades. The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I became the engineering manager.<p>I rely on linting, static analysis, and formatting tools in Python and Go projects, so I reviewed the equivalent tooling available for .NET. I started by scanning every NuGet package in the solution for known vulnerabilities.<p>The .NET CLI provides this check through <code>dotnet list package --vulnerable</code>. Developers can run it locally, but an automated check prevents it from being missed.</p><span id=continue-reading></span><h2 id=scan-packages-locally>Scan Packages Locally</h2><p>My first local scan produced the following result:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=shellscript><span class=giallo-l><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>Project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Calendar</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> following</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>   [</span><span>net6.0</span><span style=color:light-dark(#7c7f93,#9399b2)>]</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>   Top-level</span><span style=color:light-dark(#40a02b,#a6e3a1)> Package</span><span style=color:light-dark(#40a02b,#a6e3a1)>            Requested</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Resolved</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Severity</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Advisory</span><span style=color:light-dark(#40a02b,#a6e3a1)> URL</span></span>
-<span class=giallo-l><span style=color:light-dark(#179299,#94e2d5)>   ></span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> System.Data.SqlClient</span><span style=color:light-dark(#fe640b,#fab387)>      4.8.3</span><span style=color:light-dark(#fe640b,#fab387)>       4.8.3</span><span style=color:light-dark(#40a02b,#a6e3a1)>      Moderate</span><span style=color:light-dark(#40a02b,#a6e3a1)>   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>                                                       High</span><span style=color:light-dark(#40a02b,#a6e3a1)>       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
+    </script><link sizes="16x16 32x32 48x48" href=/favicon.ico rel=icon><link href=/favicon.svg rel=icon sizes=any type=image/svg+xml><link href=/favicon-180.png rel=apple-touch-icon sizes=180x180><link href="https://akrisanov.com/css/main.css?h=aa38880503a469d90352" rel=stylesheet><style media="screen and (prefers-color-scheme: dark)" id=dark-palette>:root{color-scheme:dark;--selectionColor:#4a465b;--backgroundColor:#211f1c;--foregroundColor:#f3eadc;--mutedColor:#bcb3a8;--thinRuleColor:#f3eadc33;--nestedRuleColor:#f3eadc1a;--headingsUnderlineColor:#f3eadc52;--linkColor:#9ec7e2;--linkColorVisited:#c6b4db;--hoverColor:#ff897f;--inlineCodeBackgroundColor:#f3eadc12;--inlineCodeColor:#bfdaea;--scopeNoteBackgroundColor:#9ec7e214;--tableHeaderBackgroundColor:#37332d;--warningColor:#f5c27b;--warningBackgroundColor:#f5c27b17;--dangerColor:#ff9a91;--dangerBackgroundColor:#ff9a9117;--modalBackdropColor:#0c0a08d1;--diagramPrimaryBackgroundColor:#283840;--diagramPrimaryBorderColor:#7598ac;--diagramSecondaryBackgroundColor:#43362a;--diagramSecondaryBorderColor:#bc9867;--diagramLineColor:#c7bca9;--diagramClusterBackgroundColor:#2a2824;--diagramClusterBorderColor:#71685b}</style><link href="https://akrisanov.com/css/print.css?h=6fc0439abe7adbd33630" media=print rel=stylesheet><script>// The stylesheet media query follows system changes even without JavaScript.
+(() => {
+  const palette = document.getElementById("dark-palette");
+  const system = palette.media;
+  const key = "color-theme";
+  let choice;
+
+  function apply(value) {
+    choice = value === "dark" || value === "light" ? value : "system";
+    palette.media = choice === "system" ? system : choice === "dark" ? "screen" : "not all";
+    document.documentElement.dataset.theme = choice;
+  }
+
+  let stored;
+  try { stored = localStorage.getItem(key); } catch { /* Storage is optional. */ }
+  apply(stored);
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.getElementById("theme");
+    select.value = choice;
+    select.addEventListener("change", () => {
+      apply(select.value);
+      try {
+        if (choice === "system") localStorage.removeItem(key);
+        else localStorage.setItem(key, choice);
+      } catch { /* The selection still applies to this page. */ }
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== key && event.key !== null) return;
+      apply(event.newValue);
+      select.value = choice;
+    });
+  });
+})();
+
+      if (!/Mac/.test(navigator.platform))
+        document.documentElement.dataset.os = "other";</script><link title="Andrey Krisanov" href=https://akrisanov.com/rss.xml rel=alternate type=application/rss+xml><body><div class=common><header class=flag><div class=header-content><a class=site-name href=/> <img alt class=userpic decoding=async fetchpriority=high height=144 src=/images/userpic-144.webp width=144> Andrey Krisanov </a><nav aria-label=Navigation class=header-nav><a href=/archive/>Archive</a><a href=/topics/>Topics</a><a href=/about/>About</a><a href=/talks/>Talks</a><a href=/shelf/>Shelf</a><a href=/rss.xml>RSS</a></nav><label title="Color theme" class=theme-switch><svg viewbox="0 0 24 24" aria-hidden=true fill=none height=18 stroke=currentColor stroke-width=1.8 width=18><g class=system><circle cx=12 cy=12 r=9 /><path d="M12 3a9 9 0 0 0 0 18Z" fill=currentColor /></g><g class=light><circle cx=12 cy=12 r=4.5 /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z" class=dark /></svg> <select aria-label="Color theme" id=theme><option value=system>System<option value=light>Light<option value=dark>Dark</select></label><p class=blog-description>Notes on software, systems, and things I learn along the way</div></header><main class=content><article class="e2-note e2-note-single" data-kind=guide id=article-top itemscope itemtype=https://schema.org/BlogPosting><meta content=https://akrisanov.com/dotnet-list-vulnerable-packages/ itemprop=url><meta content="Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found." itemprop=description><meta content=https://akrisanov.com/images/social-dotnet-list-vulnerable-packages.png itemprop=image><span itemprop=author itemscope itemtype=https://schema.org/Person> <meta content="Andrey Krisanov" itemprop=name> <meta content=https://akrisanov.com/about/ itemprop=url> </span><div class=note-layout><div class=note-main><header class=note-header><div class=note-meta><span class=guide-label> Guide <span class=guide-versions>.NET SDK 6.0</span> </span><span class=note-publication> <time class=note-date datetime=2024-05-07 itemprop=datePublished>May 7, 2024</time> <span aria-hidden=true class=note-date-separator>·</span> <span class=note-reading-time>2 min read</span> </span><meta content=2024-05-07 itemprop=dateModified></div><h1 class=note-title itemprop=headline>Identifying Vulnerable Dependencies in .NET Projects</h1></header><details class=note-toc-mobile><summary class=note-toc-mobile-summary>In this guide<span class=note-toc-current></span></summary> <div class=note-toc-mobile-panel><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#scan-packages-locally> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Scan Packages Locally</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#run-the-check-in-gitlab-ci> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Run the Check in GitLab CI</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#reference> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Reference</span> </a></ul></nav></div></details><div class="e2-text note-body" itemprop=articleBody><p>At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades. The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I became the engineering manager.<p>I rely on linting, static analysis, and formatting tools in Python and Go projects, so I reviewed the equivalent tooling available for .NET. I started by scanning every NuGet package in the solution for known vulnerabilities.<p>The .NET CLI provides this check through <code>dotnet list package --vulnerable</code>. Developers can run it locally, but an automated check prevents it from being missed.</p><span id=continue-reading></span><h2 id=scan-packages-locally>Scan Packages Locally<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#scan-packages-locally></a></h2><p>My first local scan produced the following result:<pre class="giallo z-code"><code data-lang=plain><span class=giallo-l><span>...</span></span>
+<span class=giallo-l><span>Project `X.Infrastructure.Calendar` has the following vulnerable packages</span></span>
+<span class=giallo-l><span>   [net6.0]:</span></span>
+<span class=giallo-l><span>   Top-level Package            Requested   Resolved   Severity   Advisory URL</span></span>
+<span class=giallo-l><span>   > System.Data.SqlClient      4.8.3       4.8.3      Moderate   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
+<span class=giallo-l><span>                                                       High       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>The</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Common</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> no</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> current</span><span style=color:light-dark(#40a02b,#a6e3a1)> sources.</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>Project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Currency</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> following</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>   [</span><span>net6.0</span><span style=color:light-dark(#7c7f93,#9399b2)>]</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>   Top-level</span><span style=color:light-dark(#40a02b,#a6e3a1)> Package</span><span style=color:light-dark(#40a02b,#a6e3a1)>            Requested</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Resolved</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Severity</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Advisory</span><span style=color:light-dark(#40a02b,#a6e3a1)> URL</span></span>
-<span class=giallo-l><span style=color:light-dark(#179299,#94e2d5)>   ></span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> System.Data.SqlClient</span><span style=color:light-dark(#fe640b,#fab387)>      4.8.3</span><span style=color:light-dark(#fe640b,#fab387)>       4.8.3</span><span style=color:light-dark(#40a02b,#a6e3a1)>      Moderate</span><span style=color:light-dark(#40a02b,#a6e3a1)>   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>                                                       High</span><span style=color:light-dark(#40a02b,#a6e3a1)>       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
+<span class=giallo-l><span>The given project `X.Infrastructure.Common` has no vulnerable packages given the current sources.</span></span>
+<span class=giallo-l><span>Project `X.Infrastructure.Currency` has the following vulnerable packages</span></span>
+<span class=giallo-l><span>   [net6.0]:</span></span>
+<span class=giallo-l><span>   Top-level Package            Requested   Resolved   Severity   Advisory URL</span></span>
+<span class=giallo-l><span>   > System.Data.SqlClient      4.8.3       4.8.3      Moderate   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
+<span class=giallo-l><span>                                                       High       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>Project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Locker</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> following</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>   [</span><span>net6.0</span><span style=color:light-dark(#7c7f93,#9399b2)>]</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>   Top-level</span><span style=color:light-dark(#40a02b,#a6e3a1)> Package</span><span style=color:light-dark(#40a02b,#a6e3a1)>            Requested</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Resolved</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Severity</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Advisory</span><span style=color:light-dark(#40a02b,#a6e3a1)> URL</span></span>
-<span class=giallo-l><span style=color:light-dark(#179299,#94e2d5)>   ></span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> System.Data.SqlClient</span><span style=color:light-dark(#fe640b,#fab387)>      4.8.3</span><span style=color:light-dark(#fe640b,#fab387)>       4.8.3</span><span style=color:light-dark(#40a02b,#a6e3a1)>      Moderate</span><span style=color:light-dark(#40a02b,#a6e3a1)>   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>                                                       High</span><span style=color:light-dark(#40a02b,#a6e3a1)>       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
+<span class=giallo-l><span>Project `X.Infrastructure.Locker` has the following vulnerable packages</span></span>
+<span class=giallo-l><span>   [net6.0]:</span></span>
+<span class=giallo-l><span>   Top-level Package            Requested   Resolved   Severity   Advisory URL</span></span>
+<span class=giallo-l><span>   > System.Data.SqlClient      4.8.3       4.8.3      Moderate   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
+<span class=giallo-l><span>                                                       High       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>The</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Locker.Tests.Unit</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> no</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> current</span><span style=color:light-dark(#40a02b,#a6e3a1)> sources.</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>The</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Pool</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> no</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> current</span><span style=color:light-dark(#40a02b,#a6e3a1)> sources.</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>Project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Repositories</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> following</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>   [</span><span>net6.0</span><span style=color:light-dark(#7c7f93,#9399b2)>]</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>   Top-level</span><span style=color:light-dark(#40a02b,#a6e3a1)> Package</span><span style=color:light-dark(#40a02b,#a6e3a1)>            Requested</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Resolved</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Severity</span><span style=color:light-dark(#40a02b,#a6e3a1)>   Advisory</span><span style=color:light-dark(#40a02b,#a6e3a1)> URL</span></span>
-<span class=giallo-l><span style=color:light-dark(#179299,#94e2d5)>   ></span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> System.Data.SqlClient</span><span style=color:light-dark(#fe640b,#fab387)>      4.8.3</span><span style=color:light-dark(#fe640b,#fab387)>       4.8.3</span><span style=color:light-dark(#40a02b,#a6e3a1)>      Moderate</span><span style=color:light-dark(#40a02b,#a6e3a1)>   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>                                                       High</span><span style=color:light-dark(#40a02b,#a6e3a1)>       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
+<span class=giallo-l><span>The given project `X.Infrastructure.Locker.Tests.Unit` has no vulnerable packages given the current sources.</span></span>
+<span class=giallo-l><span>The given project `X.Infrastructure.Pool` has no vulnerable packages given the current sources.</span></span>
+<span class=giallo-l><span>Project `X.Infrastructure.Repositories` has the following vulnerable packages</span></span>
+<span class=giallo-l><span>   [net6.0]:</span></span>
+<span class=giallo-l><span>   Top-level Package            Requested   Resolved   Severity   Advisory URL</span></span>
+<span class=giallo-l><span>   > System.Data.SqlClient      4.8.3       4.8.3      Moderate   https://github.com/advisories/GHSA-8g2p-5pqh-5jmc</span></span>
+<span class=giallo-l><span>                                                       High       https://github.com/advisories/GHSA-98g6-xh36-x2p7</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>The</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> project</span><span style=color:light-dark(#179299,#94e2d5)> `</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>X.Infrastructure.Rules</span><span style=color:light-dark(#179299,#94e2d5)>`</span><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic> has</span><span style=color:light-dark(#40a02b,#a6e3a1)> no</span><span style=color:light-dark(#40a02b,#a6e3a1)> vulnerable</span><span style=color:light-dark(#40a02b,#a6e3a1)> packages</span><span style=color:light-dark(#40a02b,#a6e3a1)> given</span><span style=color:light-dark(#40a02b,#a6e3a1)> the</span><span style=color:light-dark(#40a02b,#a6e3a1)> current</span><span style=color:light-dark(#40a02b,#a6e3a1)> sources.</span></span>
-<span class=giallo-l><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span><span style=color:light-dark(#d20f39,#f38ba8);font-style:italic>.</span></span></code></pre><p>Several projects use a version of <code>System.Data.SqlClient</code> affected by <a rel="noopener external" href=https://devhub.checkmarx.com/cve-details/CVE-2022-41064/ target=_blank>CVE-2022-41064</a>:<blockquote><p>.NET Framework System.Data.SqlClient versions prior to 4.8.5 and Microsoft.Data.SqlClient versions prior to 1.1.4 and 2.0.0 prior to 2.1.2 is vulnerable to Information Disclosure Vulnerability.</blockquote><p>Upgrade the package to resolve the vulnerability:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=shellscript><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa);font-style:italic>dotnet</span><span style=color:light-dark(#40a02b,#a6e3a1)> add</span><span style=color:light-dark(#40a02b,#a6e3a1)> package</span><span style=color:light-dark(#40a02b,#a6e3a1)> System.Data.SqlClient</span><span style=color:light-dark(#40a02b,#a6e3a1)> -</span><span style=color:light-dark(#40a02b,#a6e3a1)>v</span><span style=color:light-dark(#fe640b,#fab387)> 4.8.6</span></span></code></pre><h2 id=run-the-check-in-gitlab-ci>Run the Check in GitLab CI</h2><p>I added a GitLab pipeline that runs for merge requests and the <code>master</code> branch.<p>The <code>.gitlab-ci.yml</code> configuration is:<pre style="color-scheme:light dark;color:light-dark(#4c4f69,#cdd6f4);background-color:light-dark(#eff1f5,#1e1e2e)" class=giallo><code data-lang=yaml><span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>s</span><span style=color:light-dark(#1e66f5,#89b4fa)>tages</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>  -</span><span style=color:light-dark(#40a02b,#a6e3a1)> s</span><span style=color:light-dark(#40a02b,#a6e3a1)>ecurity</span></span>
+<span class=giallo-l><span>The given project `X.Infrastructure.Rules` has no vulnerable packages given the current sources.</span></span>
+<span class=giallo-l><span>...</span></span></code></pre><p>Several projects use a version of <code>System.Data.SqlClient</code> affected by <a rel="noopener external" href=https://devhub.checkmarx.com/cve-details/CVE-2022-41064/ target=_blank>CVE-2022-41064</a>:<blockquote><p>.NET Framework System.Data.SqlClient versions prior to 4.8.5 and Microsoft.Data.SqlClient versions prior to 1.1.4 and 2.0.0 prior to 2.1.2 is vulnerable to Information Disclosure Vulnerability.</blockquote><p>Upgrade the package to resolve the vulnerability:<pre class="giallo z-code"><code data-lang=shellscript><span class=giallo-l><span class=z-1>dotnet</span><span class=z-2> add package System.Data.SqlClient</span><span class=z-8> -v</span><span class=z-9> 4.8.6</span></span></code></pre><h2 id=run-the-check-in-gitlab-ci>Run the Check in GitLab CI<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#run-the-check-in-gitlab-ci></a></h2><p>I added a GitLab pipeline that runs for merge requests and the <code>master</code> branch.<p>The <code>.gitlab-ci.yml</code> configuration is:<pre class="giallo z-code"><code data-lang=yaml><span class=giallo-l><span class=z-1>stages</span><span>:</span></span>
+<span class=giallo-l><span>  -</span><span class=z-2> security</span></span>
 <span class=giallo-l></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>v</span><span style=color:light-dark(#1e66f5,#89b4fa)>ulnerable-dependencies</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  s</span><span style=color:light-dark(#1e66f5,#89b4fa)>tage</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#40a02b,#a6e3a1)> s</span><span style=color:light-dark(#40a02b,#a6e3a1)>ecurity</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  i</span><span style=color:light-dark(#1e66f5,#89b4fa)>mage</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#40a02b,#a6e3a1)> m</span><span style=color:light-dark(#40a02b,#a6e3a1)>cr.microsoft.com/dotnet/sdk:6.0-bullseye-slim</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  b</span><span style=color:light-dark(#1e66f5,#89b4fa)>efore_script</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#40a02b,#a6e3a1)> d</span><span style=color:light-dark(#40a02b,#a6e3a1)>otnet restore</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  s</span><span style=color:light-dark(#1e66f5,#89b4fa)>cript</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#40a02b,#a6e3a1)> d</span><span style=color:light-dark(#40a02b,#a6e3a1)>otnet list package --vulnerable 2>&1 | tee vulnerable-packages.log</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#8839ef,#cba6f7)> ></span><span style=color:light-dark(#8839ef,#cba6f7)>-</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>      ! grep -qiw "critical\|high\|moderate\|low" vulnerable-packages.log;</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>      if [ $? -ne 0 ]; then</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>        echo "🚨 Found vulnerable packages";</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>        exit 1</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>      else</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>        exit 0</span></span>
-<span class=giallo-l><span style=color:light-dark(#40a02b,#a6e3a1)>      fi</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  a</span><span style=color:light-dark(#1e66f5,#89b4fa)>rtifacts</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>    w</span><span style=color:light-dark(#1e66f5,#89b4fa)>hen</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#40a02b,#a6e3a1)> a</span><span style=color:light-dark(#40a02b,#a6e3a1)>lways</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>    e</span><span style=color:light-dark(#1e66f5,#89b4fa)>xpire_in</span><span style=color:light-dark(#179299,#94e2d5)>:</span><span style=color:light-dark(#40a02b,#a6e3a1)> 1</span><span style=color:light-dark(#40a02b,#a6e3a1)>2h</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>    p</span><span style=color:light-dark(#1e66f5,#89b4fa)>aths</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>      -</span><span style=color:light-dark(#40a02b,#a6e3a1)> v</span><span style=color:light-dark(#40a02b,#a6e3a1)>ulnerable-packages.log</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  o</span><span style=color:light-dark(#1e66f5,#89b4fa)>nly</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#40a02b,#a6e3a1)> m</span><span style=color:light-dark(#40a02b,#a6e3a1)>aster</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#40a02b,#a6e3a1)> m</span><span style=color:light-dark(#40a02b,#a6e3a1)>erge_requests</span></span>
-<span class=giallo-l><span style=color:light-dark(#1e66f5,#89b4fa)>  t</span><span style=color:light-dark(#1e66f5,#89b4fa)>ags</span><span style=color:light-dark(#179299,#94e2d5)>:</span></span>
-<span class=giallo-l><span style=color:light-dark(#7c7f93,#9399b2)>    -</span><span style=color:light-dark(#40a02b,#a6e3a1)> d</span><span style=color:light-dark(#40a02b,#a6e3a1)>ocker</span></span></code></pre><p>The pipeline fails if any project in the solution has a vulnerable package. It stores the command output as a downloadable artifact, including each vulnerability and its severity.<h2 id=reference>Reference</h2><ul><li><a rel="noopener external" href=https://devblogs.microsoft.com/nuget/how-to-scan-nuget-packages-for-security-vulnerabilities/ target=_blank>How to Scan NuGet Packages for Security Vulnerabilities</a></ul></div></article><aside aria-label="About the author" class=article-author><p>I’m Andrey Krisanov. I write about software, systems, and what I learn while building them. <a href=/about/>More about me →</a></aside><nav class=note-navigation><div class=note-navigation-utilities><a href=/>All articles</a><a href=#article-top>Back to top ↑</a></div><div class=note-navigation-adjacent><a class=nav-older href=https://akrisanov.com/convert-flac-to-apple-lossless-with-ffmpeg/> <span class=note-navigation-direction>Older <span class=note-navigation-shortcut><i class=nav-modifier></i>↓</span></span> <span class=note-navigation-title>Convert FLAC to Apple Lossless with FFmpeg</span> </a><a class=nav-newer href=https://akrisanov.com/uv/> <span class=note-navigation-direction>Newer <span class=note-navigation-shortcut><i class=nav-modifier></i>↑</span></span> <span class=note-navigation-title>uv: Managing Python Versions, Dependencies, Tools, and Scripts</span> </a></div></nav><script>(function () {
+<span class=giallo-l><span class=z-1>vulnerable-dependencies</span><span>:</span></span>
+<span class=giallo-l><span class=z-1>  stage</span><span>:</span><span class=z-2> security</span></span>
+<span class=giallo-l><span class=z-1>  image</span><span>:</span><span class=z-2> mcr.microsoft.com/dotnet/sdk:6.0-bullseye-slim</span></span>
+<span class=giallo-l><span class=z-1>  before_script</span><span>:</span></span>
+<span class=giallo-l><span>    -</span><span class=z-2> dotnet restore</span></span>
+<span class=giallo-l><span class=z-1>  script</span><span>:</span></span>
+<span class=giallo-l><span>    -</span><span class=z-2> dotnet list package --vulnerable 2>&1 | tee vulnerable-packages.log</span></span>
+<span class=giallo-l><span>    -</span><span class=z-5> ></span><span class="z-3 z-b">-</span></span>
+<span class=giallo-l><span class=z-2>      ! grep -qiw "critical\|high\|moderate\|low" vulnerable-packages.log;</span></span>
+<span class=giallo-l><span class=z-2>      if [ $? -ne 0 ]; then</span></span>
+<span class=giallo-l><span class=z-2>        echo "🚨 Found vulnerable packages";</span></span>
+<span class=giallo-l><span class=z-2>        exit 1</span></span>
+<span class=giallo-l><span class=z-2>      else</span></span>
+<span class=giallo-l><span class=z-2>        exit 0</span></span>
+<span class=giallo-l><span class=z-2>      fi</span></span>
+<span class=giallo-l><span class=z-1>  artifacts</span><span>:</span></span>
+<span class=giallo-l><span class=z-1>    when</span><span>:</span><span class=z-2> always</span></span>
+<span class=giallo-l><span class=z-1>    expire_in</span><span>:</span><span class=z-2> 12h</span></span>
+<span class=giallo-l><span class=z-1>    paths</span><span>:</span></span>
+<span class=giallo-l><span>      -</span><span class=z-2> vulnerable-packages.log</span></span>
+<span class=giallo-l><span class=z-1>  only</span><span>:</span></span>
+<span class=giallo-l><span>    -</span><span class=z-2> master</span></span>
+<span class=giallo-l><span>    -</span><span class=z-2> merge_requests</span></span>
+<span class=giallo-l><span class=z-1>  tags</span><span>:</span></span>
+<span class=giallo-l><span>    -</span><span class=z-2> docker</span></span></code></pre><p>The pipeline fails if any project in the solution has a vulnerable package. It stores the command output as a downloadable artifact, including each vulnerability and its severity.<h2 id=reference>Reference<a aria-label="Link to this section" title="Link to this section" class=heading-link href=#reference></a></h2><ul><li><a rel="noopener external" href=https://devblogs.microsoft.com/nuget/how-to-scan-nuget-packages-for-security-vulnerabilities/ target=_blank>How to Scan NuGet Packages for Security Vulnerabilities</a></ul></div></div><aside aria-label="Table of contents" class="note-toc note-toc-desktop"><div class=note-toc-card><div class=note-toc-title>In this guide</div><nav aria-label="Table of contents" class=note-toc-nav data-note-toc><ul class="note-toc-list note-toc-list-root"><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#scan-packages-locally> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Scan Packages Locally</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#run-the-check-in-gitlab-ci> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Run the Check in GitLab CI</span> </a><li class="note-toc-item note-toc-item-depth-1" data-toc-item><a class=note-toc-link data-toc-link href=https://akrisanov.com/dotnet-list-vulnerable-packages/#reference> <span aria-hidden=true class=note-toc-marker></span> <span class=note-toc-text>Reference</span> </a></ul></nav></div></aside></div></article><div class=reading-end><hr aria-hidden=true><aside aria-labelledby=related-writing class=related-writing><h2 id=related-writing>Read next</h2><h3><a href=https://akrisanov.com/seven-steps-to-maintain-your-gemfile/>Seven Steps to Maintain Your Gemfile</a></h3><p>In Ruby projects, I pair vulnerability checks with a routine for upgrading gems.<ul class=writing-list role=list><li><a href=https://akrisanov.com/using-github-actions-to-generate-a-lockfile-for-python-project/>Generate a Python Lockfile with GitHub Actions</a><li><a href=https://akrisanov.com/crypto-wallet-vulnerability/>Accidentally Found a Vulnerability in a Crypto Wallet and Made $1,000</a></ul></aside><div class=article-topics><nav aria-label="Article topics"><a href=/topics/>Topics</a><a href=/topics/#platform-engineering>Platform engineering</a><a href=/topics/#developer-tooling>Developer tooling</a></nav><details class=article-tags><summary>Tags</summary> <div class=note-tags-inline><a href=https://akrisanov.com/tags/dotnet/ rel=tag>dotnet</a><a href=https://akrisanov.com/tags/nuget/ rel=tag>nuget</a><a href=https://akrisanov.com/tags/dependency-scanning/ rel=tag>dependency-scanning</a><a href=https://akrisanov.com/tags/supply-chain-security/ rel=tag>supply-chain-security</a><a href=https://akrisanov.com/tags/gitlab-ci/ rel=tag>gitlab-ci</a></div></details></div><nav aria-label="Article navigation" class=note-navigation><a aria-label="Older — Convert FLAC to Apple Lossless with FFmpeg" title="Convert FLAC to Apple Lossless with FFmpeg" aria-keyshortcuts=Alt+ArrowDown class=nav-older href=https://akrisanov.com/convert-flac-to-apple-lossless-with-ffmpeg/>Older<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↓</span></a><a aria-label="Newer — uv: Managing Python Versions, Dependencies, Tools, and Scripts" title="uv: Managing Python Versions, Dependencies, Tools, and Scripts" aria-keyshortcuts=Alt+ArrowUp class=nav-newer href=https://akrisanov.com/uv/>Newer<span aria-hidden=true class=note-navigation-shortcut> <i class=nav-modifier></i>↑</span></a><a href=/archive/>Archive</a><a href=#article-top>Back to top ↑</a></nav></div><script>(function () {
     var older = document.querySelector(".nav-older");
     var newer = document.querySelector(".nav-newer");
     document.addEventListener("keydown", function (e) {
-      if (!e.altKey) return;
+      if (!e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowDown" && older) {
         e.preventDefault();
         location.href = older.href;
@@ -113,7 +147,7 @@
         location.href = newer.href;
       }
     });
-  })();</script></main><footer class=footer><span class=footer-copy> © Andrey Krisanov, 2026 </span><span class=footer-engine> Engine 🦀 <a rel="noopener noreferrer" href=https://www.getzola.org/ target=_blank>Zola</a> <a class=footer-rss href=https://akrisanov.com/rss.xml title=RSS> <svg viewbox="0 0 10 10" aria-hidden=true fill=currentColor height=10 width=10><circle cx=2 cy=8 r=1.5 /><path d="M1 4.5a4.5 4.5 0 014.5 4.5h1.5A6 6 0 001 3z"/><path d="M1 1a8 8 0 018 8h1.5A9.5 9.5 0 001-.5z"/></svg> RSS </a> </span></footer></div><script type=module>const mermaidBlocks = Array.from(
+  })();</script></main><footer class=footer><span>© Andrey Krisanov, 2026</span><nav aria-label="Author links"><a href=/files/andrey-krisanov-resume.pdf>Résumé</a><a href=https://github.com/akrisanov rel=me>GitHub</a><a href=https://www.linkedin.com/in/akrisanov/ rel=me>LinkedIn</a></nav></footer></div><dialog aria-labelledby=figure-title class=figure-dialog><form class=figure-dialog-header method=dialog><span id=figure-title></span><button class=figure-zoom type=button>Zoom in</button><button autofocus class=figure-dialog-close>Close</button></form><div class=figure-dialog-viewport></div></dialog><script type=module>const mermaidBlocks = Array.from(
     document.querySelectorAll('pre > code[data-lang="mermaid"]'),
   );
 
@@ -134,6 +168,8 @@
       const expand = document.createElement("button");
       expand.className = "mermaid-expand";
       expand.type = "button";
+      expand.disabled = true;
+      expand.setAttribute("aria-haspopup", "dialog");
       expand.textContent = "Open large";
       expand.setAttribute("aria-label", "Open a larger view of this diagram");
       toolbar.append(expand);
@@ -152,8 +188,8 @@
       return diagram;
     });
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeStyles = getComputedStyle(document.documentElement);
+    const dark = themeStyles.colorScheme === "dark";
     const themeColor = (name) => themeStyles.getPropertyValue(name).trim();
     const background = themeColor("--backgroundColor");
     const foreground = themeColor("--foregroundColor");
@@ -204,71 +240,12 @@
     await mermaid.run({ nodes: diagrams });
     diagrams.forEach((diagram) => {
       const svg = diagram.querySelector("svg");
+      if (svg) diagram.closest("figure").querySelector(".mermaid-expand").disabled = false;
       const viewBox = svg?.viewBox?.baseVal;
       if (viewBox?.width && viewBox.width / viewBox.height > 1.4) {
         diagram.classList.add("is-wide");
       }
     });
 
-    const dialog = document.createElement("dialog");
-    dialog.className = "mermaid-dialog";
-    dialog.innerHTML = `
-      <div class="mermaid-dialog-header">
-        <span>Diagram</span>
-        <button type="button" class="mermaid-dialog-close" aria-label="Close diagram">Close</button>
-      </div>
-      <div class="mermaid-dialog-viewport"></div>
-    `;
-    document.body.append(dialog);
-
-    const dialogViewport = dialog.querySelector(".mermaid-dialog-viewport");
-    const dialogClose = dialog.querySelector(".mermaid-dialog-close");
-    let activeDiagram = null;
-    let activeButton = null;
-    let diagramPlaceholder = null;
-
-    function closeDiagram() {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        restoreDiagram();
-      }
-    }
-
-    function restoreDiagram() {
-      if (!activeDiagram || !diagramPlaceholder) return;
-      activeDiagram.classList.remove("is-expanded");
-      diagramPlaceholder.replaceWith(activeDiagram);
-      activeButton?.focus();
-      activeDiagram = null;
-      activeButton = null;
-      diagramPlaceholder = null;
-    }
-
-    document.querySelectorAll(".mermaid-expand").forEach((button) => {
-      button.addEventListener("click", () => {
-        activeDiagram = button
-          .closest(".mermaid-figure")
-          .querySelector(".mermaid");
-        activeButton = button;
-        diagramPlaceholder = document.createComment("mermaid diagram");
-        activeDiagram.before(diagramPlaceholder);
-        activeDiagram.classList.add("is-expanded");
-        dialogViewport.append(activeDiagram);
-        if (typeof dialog.showModal === "function") {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
-        dialogClose.focus();
-      });
-    });
-
-    dialogClose.addEventListener("click", closeDiagram);
-    dialog.addEventListener("close", restoreDiagram);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) closeDiagram();
-    });
     document.dispatchEvent(new Event("article:layoutchange"));
   }</script>

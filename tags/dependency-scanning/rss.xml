@@ -22,6 +22,7 @@
         <p>Published: 2024-05-07</p>
         
         
+        
           <p>At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades.
 The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I
 became the engineering manager.</p>
