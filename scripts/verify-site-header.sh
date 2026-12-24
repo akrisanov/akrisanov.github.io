@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly output_dir="${1:-public}"
-readonly expected_subtitle="Notes on software, systems, and things I learn along the way"
+output_dir="${1:-public}"
+readonly output_dir="${output_dir%/}"
+readonly expected_subtitle="Notes on software and AI infrastructure"
 readonly expected_navigation='href="?/archive/"?.*href="?/topics/"?.*href="?/about/"?.*href="?/talks/"?.*href="?/shelf/"?.*href="?/rss.xml"?.*href="?/files/andrey-krisanov-resume.pdf"?.*href="?https://github.com/akrisanov"?.*href="?https://www.linkedin.com/in/akrisanov/"?'
 
 if [[ ! -d "$output_dir" ]]; then
@@ -10,7 +11,7 @@ if [[ ! -d "$output_dir" ]]; then
   exit 1
 fi
 
-for index in archive topics tags; do
+for index in . archive topics tags; do
   if [[ ! -s "$output_dir/$index/index.html" ]]; then
     echo "Missing writing index: /$index/" >&2
     exit 1
@@ -32,8 +33,16 @@ while IFS= read -r -d '' page; do
     continue
   fi
 
-  if [[ "$compact_html" != *"$expected_subtitle"* ]]; then
-    echo "Missing shared site subtitle: $page" >&2
+  # Social metadata can also contain the subtitle on internal pages.
+  header="${compact_html#*<header }"
+  header="${header%%</header>*}"
+  if [[ "$page" == "$output_dir/index.html" ]]; then
+    if [[ "$header" != *header-home*blog-description*"$expected_subtitle"*header-nav* ]]; then
+      echo "Expected the homepage subtitle above the navigation: $page" >&2
+      status=1
+    fi
+  elif [[ "$header" == *header-home* || "$header" == *blog-description* ]]; then
+    echo "Expected a compact header: $page" >&2
     status=1
   fi
 
@@ -47,4 +56,4 @@ if (( status != 0 )); then
   exit "$status"
 fi
 
-echo "Verified shared subtitle and navigation in every generated HTML page."
+echo "Verified homepage and compact headers and navigation in every generated HTML page."

@@ -27,7 +27,7 @@ style = "class"
 theme = "solarized-light"
 
 [extra]
-blog_subtitle = "Notes on software, systems, and things I learn along the way"
+blog_subtitle = "Notes on software and AI infrastructure"
 home_title = "Andrey Krisanov — AI Infrastructure & ML Systems"
 author_url = "https://akrisanov.com/about/"
 github_url = "https://github.com/akrisanov"
