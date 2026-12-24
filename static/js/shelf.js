@@ -24,6 +24,8 @@
       dialog.dataset.kind = item.dataset.kind;
       cover.hidden = !itemCover;
       if (itemCover) {
+        // The user has opened the dialog. Reuse the shelf image immediately.
+        cover.loading = "eager";
         cover.src = itemCover.currentSrc || itemCover.src;
         cover.alt = `Cover of ${item.dataset.title}`;
       } else {

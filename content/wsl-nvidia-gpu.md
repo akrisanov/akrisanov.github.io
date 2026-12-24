@@ -9,7 +9,8 @@ tags = ["kubernetes", "wsl2", "nvidia", "gpu", "k3s", "ml-infrastructure"]
 
 [extra]
 keywords = "kubernetes, wsl2, nvidia, gpu, k3s, ml-infrastructure"
-toc = true
+kind = "guide"
+versions = "Windows 11 · Ubuntu 24.04"
 static_thumbnail = "/images/social-wsl-nvidia-gpu.png"
 
 +++
@@ -52,7 +53,7 @@ Continue if this command detects the GPU.
 
 WSL already provides everything via:
 
-```bash
+```text
 /usr/lib/wsl/lib/
 ```
 
@@ -110,7 +111,7 @@ ps -p 1 -o comm=
 
 It should print:
 
-```bash
+```text
 systemd
 ```
 
@@ -168,7 +169,7 @@ On my setup, the plugin started but detected no GPUs.
 
 Logs look like:
 
-```bash
+```text
 No devices found. Waiting indefinitely.
 ```
 
@@ -195,7 +196,7 @@ kubectl get node -o jsonpath='{.status.capacity.nvidia\.com/gpu}'
 
 Expected:
 
-```bash
+```text
 1
 ```
 

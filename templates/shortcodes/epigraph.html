@@ -1,0 +1,6 @@
+{% component epigraph(source="") %}
+<figure class="article-quote article-epigraph">
+  <blockquote>{{ body | markdown | safe }}</blockquote>
+  {% if source %}<figcaption class="author">{{ <prose text={source} /> }}</figcaption>{% endif %}
+</figure>
+{% endcomponent epigraph %}

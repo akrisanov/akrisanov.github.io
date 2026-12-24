@@ -25,10 +25,16 @@
 {%- endblock twitter_description %}
 
 {% block content %}
-<h1 class="page-heading">Tags</h1>
-<div class="tags-list">
-  {% for term in terms %}
-  <a href="{{ term.permalink | safe }}" class="tag">#{{ term.name | escape_xml | safe }} ({{ term.pages | length }})</a>
-  {% endfor %}
+<div class="writing-archive">
+  <h1 class="note-title">All tags</h1>
+  <nav class="archive-years" aria-label="Browse articles">
+    <a href="/topics/">By topic</a>
+    <a href="/archive/">By year</a>
+  </nav>
+  <ul class="tags-list" role="list">
+    {% for term in terms | sort(attribute="name") %}
+    <li><a href="{{ term.permalink | safe }}">{{ term.name | escape_xml | safe }}</a> <span>{{ term.pages | length }}</span></li>
+    {% endfor %}
+  </ul>
 </div>
 {% endblock content %}

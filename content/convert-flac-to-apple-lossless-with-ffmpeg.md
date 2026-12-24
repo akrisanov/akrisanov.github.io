@@ -9,7 +9,7 @@ tags = ["ffmpeg", "apple-music", "audio", "flac", "alac"]
 
 [extra]
 keywords = "ffmpeg, apple-music, audio, flac, alac, lossless"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-convert-flac-to-apple-lossless-with-ffmpeg.png"
 
 +++

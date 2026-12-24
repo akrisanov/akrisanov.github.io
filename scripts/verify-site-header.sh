@@ -3,12 +3,19 @@ set -euo pipefail
 
 readonly output_dir="${1:-public}"
 readonly expected_subtitle="Notes on software, systems, and things I learn along the way"
-readonly expected_navigation='href="?/about/"?.*href="?/talks/"?.*href="?/shelf/"?.*href="?/files/andrey-krisanov-resume.pdf"?.*href="?https://github.com/akrisanov"?.*href="?https://www.linkedin.com/in/akrisanov/"?'
+readonly expected_navigation='href="?/archive/"?.*href="?/topics/"?.*href="?/about/"?.*href="?/talks/"?.*href="?/shelf/"?.*href="?/rss.xml"?.*href="?/files/andrey-krisanov-resume.pdf"?.*href="?https://github.com/akrisanov"?.*href="?https://www.linkedin.com/in/akrisanov/"?'
 
 if [[ ! -d "$output_dir" ]]; then
   echo "Build output directory does not exist: $output_dir" >&2
   exit 1
 fi
+
+for index in archive topics tags; do
+  if [[ ! -s "$output_dir/$index/index.html" ]]; then
+    echo "Missing writing index: /$index/" >&2
+    exit 1
+  fi
+done
 
 status=0
 while IFS= read -r -d '' page; do

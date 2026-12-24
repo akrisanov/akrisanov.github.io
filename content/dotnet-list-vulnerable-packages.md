@@ -9,7 +9,8 @@ tags = ["dotnet", "nuget", "dependency-scanning", "supply-chain-security", "gitl
 
 [extra]
 keywords = "dotnet, nuget, dependency-scanning, supply-chain-security, gitlab-ci"
-toc = false
+kind = "guide"
+versions = ".NET SDK 6.0"
 static_thumbnail = "/images/social-dotnet-list-vulnerable-packages.png"
 
 +++
@@ -30,7 +31,7 @@ automated check prevents it from being missed.
 
 My first local scan produced the following result:
 
-```bash
+```text
 ...
 Project `X.Infrastructure.Calendar` has the following vulnerable packages
    [net6.0]:

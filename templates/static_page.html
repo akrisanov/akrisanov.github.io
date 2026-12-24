@@ -32,32 +32,6 @@
   {%- endif -%}
 {%- endblock og_description %}
 
-{% block og_image -%}
-  {%- if page.extra.static_thumbnail -%}
-    {{ config.base_url }}{{ page.extra.static_thumbnail }}
-  {%- elif page.static_thumbnail -%}
-    {{ config.base_url }}{{ page.static_thumbnail }}
-  {%- else -%}
-    {{ config.base_url }}/images/userpic-square.jpg
-  {%- endif -%}
-{%- endblock og_image %}
-
-{% block og_image_width -%}
-  {%- if page.extra.static_thumbnail or page.static_thumbnail -%}
-    1200
-  {%- else -%}
-    784
-  {%- endif -%}
-{%- endblock og_image_width %}
-
-{% block og_image_height -%}
-  {%- if page.extra.static_thumbnail or page.static_thumbnail -%}
-    630
-  {%- else -%}
-    784
-  {%- endif -%}
-{%- endblock og_image_height %}
-
 {% block twitter_title -%}
   {%- if page.extra.seo_title -%}
     {{ page.extra.seo_title | escape_xml | safe }}
@@ -73,32 +47,6 @@
     {{ config.description | escape_xml | safe }}
   {%- endif -%}
 {%- endblock twitter_description %}
-
-{% block twitter_image -%}
-  {%- if page.extra.static_thumbnail -%}
-    {{ config.base_url }}{{ page.extra.static_thumbnail }}
-  {%- elif page.static_thumbnail -%}
-    {{ config.base_url }}{{ page.static_thumbnail }}
-  {%- else -%}
-    {{ config.base_url }}/images/userpic-square.jpg
-  {%- endif -%}
-{%- endblock twitter_image %}
-
-{% block og_image_alt -%}
-  {%- if page.slug == "about" -%}
-    Social preview for the profile of {{ config.author | escape_xml | safe }}
-  {%- else -%}
-    Social preview for {{ page.title | escape_xml | safe }}
-  {%- endif -%}
-{%- endblock og_image_alt %}
-
-{% block twitter_image_alt -%}
-  {%- if page.slug == "about" -%}
-    Social preview for the profile of {{ config.author | escape_xml | safe }}
-  {%- else -%}
-    Social preview for {{ page.title | escape_xml | safe }}
-  {%- endif -%}
-{%- endblock twitter_image_alt %}
 
 {% block structured_data %}
 {% if page.slug == "about" %}
@@ -159,8 +107,9 @@
 
 {% block content %}
 <article class="e2-note e2-note-single">
-  <header class="note-header">
-    <h1 class="note-title">{{ page.title | escape_xml | safe }}</h1>
+  <header class="note-header page-intro">
+    <h1 class="note-title">{{ <prose text={page.title} /> }}</h1>
+    {% if page.extra.lead %}<p>{{ <prose text={page.extra.lead} /> }}</p>{% endif %}
   </header>
 
   <div class="e2-text note-body">

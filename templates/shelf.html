@@ -15,20 +15,13 @@
 {% set shelf = load_data(path="data/shelf.toml", format="toml") %}
 {% set shelves = shelf.shelves | sort(attribute="order") %}
 <article class="media-library">
-  <header class="library-intro">
-    <div class="library-kicker">
-      <span>{{ shelf.label | escape_xml | safe }}</span>
-      <span aria-hidden="true">•</span>
-      <span>Updated {{ shelf.updated | escape_xml | safe }}</span>
-    </div>
-    <h1>{{ shelf.title | escape_xml | safe }}</h1>
-    <p>{{ shelf.intro | escape_xml | safe }}</p>
+  <header class="page-intro">
+    <h1 class="note-title">{{ shelf.title | escape_xml | safe }}</h1>
+    <div class="note-meta">{{ shelf.label | escape_xml | safe }} · Updated {{ shelf.updated | escape_xml | safe }}</div>
+    <p>{{ <prose text={shelf.intro} /> }}</p>
     <nav class="shelf-index" aria-label="Shelf index">
       {% for section in shelves %}
-      <a href="#{{ section.id | escape_xml | safe }}">
-        <span>{{ section.number | escape_xml | safe }}</span>
-        {{ section.label | escape_xml | safe }}
-      </a>
+      <a href="#{{ section.id | escape_xml | safe }}">{{ section.label | escape_xml | safe }}</a>
       {% endfor %}
     </nav>
   </header>
@@ -39,11 +32,9 @@
     <section class="shelf" id="{{ section.id | escape_xml | safe }}" aria-labelledby="{{ section.id | escape_xml | safe }}-title">
       <header class="shelf-heading">
         <span class="shelf-number">{{ section.number | escape_xml | safe }}</span>
-        <div>
-          <h2 id="{{ section.id | escape_xml | safe }}-title">{{ section.label | escape_xml | safe }}</h2>
-          <p>{{ section.description | escape_xml | safe }}</p>
-        </div>
-        <span class="shelf-count">{{ items | length }} titles</span>
+        <h2 class="section-title" id="{{ section.id | escape_xml | safe }}-title">{{ section.label | escape_xml | safe }}</h2>
+        <span class="shelf-count">{{ items | length }} {% if items | length == 1 %}title{% else %}titles{% endif %}</span>
+        <p>{{ <prose text={section.description} /> }}</p>
       </header>
 
       <div class="shelf-stage">
@@ -53,12 +44,12 @@
           <button
             class="media-object media-object--{{ item.kind | escape_xml | safe }}{% if cover %} media-object--has-cover{% endif %}"
             type="button"
-            aria-label="Open notes for {{ item.title | escape_xml | safe }}"
-            data-title="{{ item.title | escape_xml | safe }}"
+            aria-label="Open notes for {{ <prose text={item.title} /> }}"
+            data-title="{{ <prose text={item.title} /> }}"
             data-creator="{{ item.creator | escape_xml | safe }}"
             data-year="{{ item.year | escape_xml | safe }}"
             data-format="{{ item.format | escape_xml | safe }}"
-            data-note="{{ item.note | escape_xml | safe }}"
+            data-note="{{ <prose text={item.note} /> }}"
             data-kind="{{ item.kind | escape_xml | safe }}"
             data-link="{{ item.link | default(value='') | escape_xml | safe }}"
             data-link-label="{{ item.link_label | default(value='') | escape_xml | safe }}"
@@ -77,7 +68,7 @@
                 decoding="async"
               >
               {% endif %}
-              <span class="spine-title">{{ item.title | escape_xml | safe }}</span>
+              <span class="spine-title">{{ <prose text={item.title} /> }}</span>
               <span class="spine-meta">{{ item.year | escape_xml | safe }}</span>
               <span class="spine-edge" aria-hidden="true"></span>
             </span>
@@ -85,8 +76,6 @@
           {% endfor %}
           {% if items | length == 0 %}
           <p class="shelf-empty">The first record is waiting to be added.</p>
-          {% else %}
-          <span class="shelf-bookend" aria-hidden="true"></span>
           {% endif %}
         </div>
       </div>
@@ -108,7 +97,6 @@
     <img
       class="media-dialog-cover"
       id="media-dialog-cover"
-      src=""
       alt=""
       width="135"
       height="198"
@@ -118,7 +106,7 @@
     >
     <div class="media-dialog-details">
       <div class="media-dialog-edition" id="media-dialog-format"></div>
-      <h2 id="media-dialog-title"></h2>
+      <h2 class="section-title" id="media-dialog-title"></h2>
       <p class="media-dialog-creator" id="media-dialog-creator"></p>
       <p class="media-dialog-note" id="media-dialog-note"></p>
       <div class="media-dialog-selection" id="media-dialog-selection" hidden>
@@ -126,8 +114,6 @@
         <p id="media-dialog-tracks" hidden></p>
       </div>
       <a class="media-dialog-link" id="media-dialog-link" href="" target="_blank" rel="noopener noreferrer" hidden></a>
-      <div class="media-dialog-rule" aria-hidden="true"></div>
-      <p class="media-dialog-hint">On the shelf because it deserves another visit.</p>
     </div>
   </div>
 </dialog>

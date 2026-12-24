@@ -1,0 +1,21 @@
+{# Plain editorial fields only. Escape after formatting. Never pass rendered HTML or code. #}
+{% component prose(text, language="en") -%}
+  {%- set value = text
+    | regex_replace(pattern="(\\p{L})'(\\p{L})", rep="$1’$2")
+    | regex_replace(pattern="(^|[ (])([0-9]+)-([0-9]+)([ ,;:)]|$)", rep="$1$2–$3$4")
+    | regex_replace(pattern="([0-9]) ([KMGT]i?B|kB|bytes?|[kMG]?Hz|[µμm]?s|seconds?|minutes?|hours?|days?|months?|years?|GPUs?|tokens?|requests?|replicas?|users?|USDT|мс|ГБ|МБ|секунд)\\b", rep="$1 $2")
+    | regex_replace(pattern=" (—|--) ", rep=" — ")
+  -%}
+  {%- if language == "ru" -%}
+    {%- set value = value
+      | regex_replace(pattern='«([^«»"]*)"([^"]+)"([^«»"]*)»', rep="«$1„$2“$3»")
+      | regex_replace(pattern='“([^“”«»]+)”', rep="«$1»")
+      | regex_replace(pattern='"([^"]+)"', rep="«$1»")
+      | regex_replace(pattern="([\\p{L}»)]) - ", rep="$1 — ")
+      | regex_replace(pattern="(?i)\\b(а|в|во|и|к|ко|о|об|с|со|у|за|из|на|не|но|от|по|до|для|без|под|над|при|про) ", rep="$1 ")
+    -%}
+  {%- else -%}
+    {%- set value = value | regex_replace(pattern='"([^"]+)"', rep="“$1”") -%}
+  {%- endif -%}
+  {{- value | escape_xml | safe -}}
+{%- endcomponent prose %}

@@ -1,0 +1,172 @@
+# Use article slugs. The index follows publication dates automatically.
+[[topics]]
+id = "ai-infrastructure"
+title = "AI infrastructure"
+posts = [
+  "planning-llm-inference-capacity",
+  "kubernetes-model-serving-in-2026",
+  "wsl-nvidia-gpu",
+]
+
+[[topics]]
+id = "llm-inference"
+title = "LLM inference"
+posts = [
+  "hidden-costs-of-litellm-health-checks",
+  "planning-llm-inference-capacity",
+  "vllm-metrics",
+  "vllm",
+]
+
+[[topics]]
+id = "platform-engineering"
+title = "Platform engineering"
+posts = [
+  "wsl-nvidia-gpu",
+  "dotnet-list-vulnerable-packages",
+  "custom-user-ldap-filter-in-keycloak",
+  "understand-how-services-are-run-and-operate-in-production",
+  "it-is-not-dns",
+  "multi-arch-docker-images",
+  "crypto-wallet-vulnerability",
+  "let-s-encrypt-ruby-on-rails-csp-and-nginx",
+]
+
+[[topics]]
+id = "distributed-systems"
+title = "Distributed systems"
+posts = [
+  "kubernetes-model-serving-in-2026",
+  "choosing-kafka",
+  "it-is-not-dns",
+]
+
+[[topics]]
+id = "developer-tooling"
+title = "Developer tooling"
+posts = [
+  "macos-apple-silicon-cpp-setup",
+  "helix-python",
+  "uv",
+  "dotnet-list-vulnerable-packages",
+  "convert-flac-to-apple-lossless-with-ffmpeg",
+  "using-github-actions-to-generate-a-lockfile-for-python-project",
+  "multi-arch-docker-images",
+  "seven-steps-to-maintain-your-gemfile",
+]
+
+[[topics]]
+id = "career"
+title = "Career"
+posts = [
+  "understand-how-services-are-run-and-operate-in-production",
+  "the-three-cs-rule-of-career-development",
+]
+
+# Follow the first four entries for the LLM reading sequence.
+# Each next link has its own introduction. Keep more in editorial order.
+
+[related.vllm]
+next = "planning-llm-inference-capacity"
+why = "How many GPUs will you need when several teams share the same model?"
+more = ["kubernetes-model-serving-in-2026", "wsl-nvidia-gpu"]
+
+[related.planning-llm-inference-capacity]
+next = "vllm-metrics"
+why = "Which metrics tell you when a replica is struggling to keep up with demand?"
+more = ["vllm", "understand-how-services-are-run-and-operate-in-production"]
+
+[related.vllm-metrics]
+next = "hidden-costs-of-litellm-health-checks"
+why = "How did an API key we used only for health checks run up a $372.59 bill?"
+more = ["planning-llm-inference-capacity", "kubernetes-model-serving-in-2026"]
+
+[related.hidden-costs-of-litellm-health-checks]
+next = "kubernetes-model-serving-in-2026"
+why = "How does a router decide which replica should handle the next request?"
+more = ["vllm-metrics", "understand-how-services-are-run-and-operate-in-production"]
+
+[related.kubernetes-model-serving-in-2026]
+next = "wsl-nvidia-gpu"
+why = "What can you test locally with k3s and a single laptop GPU?"
+more = ["vllm", "vllm-metrics"]
+
+[related.wsl-nvidia-gpu]
+next = "vllm"
+why = "When GPU memory is scarce, the way a model server stores the KV-cache matters."
+more = ["kubernetes-model-serving-in-2026", "planning-llm-inference-capacity"]
+
+[related.macos-apple-silicon-cpp-setup]
+next = "helix-python"
+why = "I also use Helix for Python. Here’s how I set up type checking and formatting with ty and Ruff."
+more = ["multi-arch-docker-images", "uv"]
+
+[related.helix-python]
+next = "uv"
+why = "With the editor configured, how do you manage Python versions and project dependencies?"
+more = ["macos-apple-silicon-cpp-setup", "using-github-actions-to-generate-a-lockfile-for-python-project"]
+
+[related.uv]
+next = "using-github-actions-to-generate-a-lockfile-for-python-project"
+why = "An earlier approach with pip-tools shows why the machine that generates a lockfile matters."
+more = ["helix-python", "seven-steps-to-maintain-your-gemfile"]
+
+[related.using-github-actions-to-generate-a-lockfile-for-python-project]
+next = "multi-arch-docker-images"
+why = "What happens when your build machine and your deployment target use different CPU architectures?"
+more = ["uv", "dotnet-list-vulnerable-packages"]
+
+[related.multi-arch-docker-images]
+next = "macos-apple-silicon-cpp-setup"
+why = "For native builds on Apple Silicon, here’s how I put LLVM, CMake, and Ninja together."
+more = ["using-github-actions-to-generate-a-lockfile-for-python-project", "wsl-nvidia-gpu"]
+
+[related.dotnet-list-vulnerable-packages]
+next = "seven-steps-to-maintain-your-gemfile"
+why = "In Ruby projects, I pair vulnerability checks with a routine for upgrading gems."
+more = ["using-github-actions-to-generate-a-lockfile-for-python-project", "crypto-wallet-vulnerability"]
+
+[related.seven-steps-to-maintain-your-gemfile]
+next = "using-github-actions-to-generate-a-lockfile-for-python-project"
+why = "In Python, even the operating system can affect which dependencies end up in the lockfile."
+more = ["dotnet-list-vulnerable-packages", "uv"]
+
+[related.convert-flac-to-apple-lossless-with-ffmpeg]
+next = "macos-apple-silicon-cpp-setup"
+why = "If you use the terminal on a Mac for development too, here’s my C++ toolchain."
+more = ["uv", "helix-python"]
+
+[related.custom-user-ldap-filter-in-keycloak]
+next = "let-s-encrypt-ruby-on-rails-csp-and-nginx"
+why = "I spent hours tracking down a security header that both Rails and Nginx were setting."
+more = ["crypto-wallet-vulnerability", "it-is-not-dns"]
+
+[related.crypto-wallet-vulnerability]
+next = "dotnet-list-vulnerable-packages"
+why = "One security check you can automate is looking for known vulnerabilities in your dependencies."
+more = ["custom-user-ldap-filter-in-keycloak", "understand-how-services-are-run-and-operate-in-production"]
+
+[related.let-s-encrypt-ruby-on-rails-csp-and-nginx]
+next = "it-is-not-dns"
+why = "A Sunday on call started with a site that worked over Wi-Fi and failed over a mobile connection."
+more = ["custom-user-ldap-filter-in-keycloak", "understand-how-services-are-run-and-operate-in-production"]
+
+[related.it-is-not-dns]
+next = "understand-how-services-are-run-and-operate-in-production"
+why = "What would you want to know about a service before taking your first on-call shift?"
+more = ["let-s-encrypt-ruby-on-rails-csp-and-nginx", "custom-user-ldap-filter-in-keycloak"]
+
+[related.understand-how-services-are-run-and-operate-in-production]
+next = "planning-llm-inference-capacity"
+why = "For a concrete sizing exercise, see how workload traces and latency targets translate into a GPU budget."
+more = ["it-is-not-dns", "the-three-cs-rule-of-career-development"]
+
+[related.choosing-kafka]
+next = "planning-llm-inference-capacity"
+why = "How do you estimate capacity when the cost of processing each request varies widely?"
+more = ["kubernetes-model-serving-in-2026", "vllm"]
+
+[related.the-three-cs-rule-of-career-development]
+next = "it-is-not-dns"
+why = "Here’s what taking a technical leadership role looked like during my first weekend on call."
+more = ["understand-how-services-are-run-and-operate-in-production", "planning-llm-inference-capacity"]

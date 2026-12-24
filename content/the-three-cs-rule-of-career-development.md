@@ -11,12 +11,12 @@ tags = ["career", "job"]
 
 [extra]
 keywords = "career development, career opportunities, contacts, content, cash"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-the-three-cs-rule-of-career-development.png"
 
 +++
 
-After working for more than 7 years as a software engineer, I really started to appreciate the
+After working for more than 7 years as a software engineer, I really started to appreciate the
 three C's rule of career development. Any job must have at least two of the three C's:
 
 1. **Contacts**, which will help you find your next engagement.

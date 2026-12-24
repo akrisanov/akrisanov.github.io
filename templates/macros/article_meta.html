@@ -1,0 +1,22 @@
+{% component article_meta(post, single=false) %}
+<div class="note-meta">
+  {% if post.extra.kind == "guide" %}
+  <span class="guide-label">
+    Guide
+    {% if post.extra.versions %}<span class="guide-versions">{{ post.extra.versions | escape_xml | safe }}</span>{% endif %}
+  </span>
+  {% endif %}
+  <span class="note-publication">
+    <time class="note-date" datetime="{{ post.date | date(format='%Y-%m-%d') }}"{% if single %} itemprop="datePublished"{% endif %}>{{ post.date | date(format="%B %-d, %Y") }}</time>
+    <span class="note-date-separator" aria-hidden="true">·</span>
+    <span class="note-reading-time">{{ post.reading_time }} min read</span>
+  </span>
+  {% if post.updated %}
+  <time class="note-date note-date-updated" datetime="{{ post.updated | date(format='%Y-%m-%d') }}"{% if single %} itemprop="dateModified"{% endif %}>
+    Updated {{ post.updated | date(format="%B %-d, %Y") }}
+  </time>
+  {% elif single %}
+  <meta itemprop="dateModified" content="{{ post.date | date(format='%Y-%m-%d') }}" />
+  {% endif %}
+</div>
+{% endcomponent article_meta %}

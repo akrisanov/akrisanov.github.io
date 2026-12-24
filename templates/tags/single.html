@@ -9,7 +9,12 @@
 
 {% block content %}
 <div class="tag-header">
-  <h1 class="page-heading">#{{ term.name | escape_xml | safe }}</h1>
+  <h1 class="note-title">#{{ term.name | escape_xml | safe }}</h1>
+  <nav class="archive-years" aria-label="Browse articles">
+    <a href="/topics/">By topic</a>
+    <a href="/tags/">All tags</a>
+    <a href="/archive/">By year</a>
+  </nav>
 </div>
 
 {% for page in term.pages %}

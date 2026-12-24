@@ -43,22 +43,23 @@
       content="{{ config.title | escape_xml | safe }}"
     />
     <meta property="og:locale" content="en_US" />
-    <meta
-      property="og:image"
-      content="{% block og_image %}{{ config.base_url }}/images/userpic-square.jpg{% endblock og_image %}"
-    />
-    <meta
-      property="og:image:width"
-      content="{% block og_image_width %}784{% endblock og_image_width %}"
-    />
-    <meta
-      property="og:image:height"
-      content="{% block og_image_height %}784{% endblock og_image_height %}"
-    />
-    <meta
-      property="og:image:alt"
-      content="{% block og_image_alt %}Portrait of {{ config.author | escape_xml | safe }}{% endblock og_image_alt %}"
-    />
+    {# One public URL per card. A crawler has no access to the reader's theme. #}
+    {% set card = "/images/social-home.png" %}
+    {% set card_title = config.extra.blog_subtitle %}
+    {% if page %}
+      {% set slug = page.relative_path | replace(from=".md", to="") | replace(from="/", to="-") %}
+      {% set card = page.extra.static_thumbnail or page.static_thumbnail or ("/images/social-" ~ slug ~ ".png") %}
+      {% set card_title = page.title %}
+    {% endif %}
+    {% if config.extra.social_preview_theme == "dark" and "/images/social-" in card %}
+      {% set card = card | replace(from=".png", to="-dark.png") %}
+    {% endif %}
+    {% set social_image = config.base_url ~ card %}
+    {% set social_alt = config.author ~ " — " ~ card_title %}
+    <meta property="og:image" content="{{ social_image | safe }}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{ social_alt | escape_xml | safe }}" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta
@@ -73,14 +74,8 @@
       name="twitter:description"
       content="{% block twitter_description %}{{ config.description | escape_xml | safe }}{% endblock twitter_description %}"
     />
-    <meta
-      name="twitter:image"
-      content="{% block twitter_image %}{{ config.base_url }}/images/userpic-square.jpg{% endblock twitter_image %}"
-    />
-    <meta
-      name="twitter:image:alt"
-      content="{% block twitter_image_alt %}Portrait of {{ config.author | escape_xml | safe }}{% endblock twitter_image_alt %}"
-    />
+    <meta name="twitter:image" content="{{ social_image | safe }}" />
+    <meta name="twitter:image:alt" content="{{ social_alt | escape_xml | safe }}" />
 
     {% block social_metadata %}{% endblock social_metadata %} {% block
     structured_data %} {% set author_id = config.extra.author_url ~ "#person" %}
@@ -129,14 +124,19 @@
     </script>
     {% endblock structured_data %}
 
-    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-180.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
     <link
       rel="stylesheet"
       href="{{ get_url(path='css/main.css', cachebust=true) }}"
     />
+    <style id="dark-palette" media="screen and (prefers-color-scheme: dark)">
+      {{ load_data(path="static/css/dark.css", format="plain") | safe }}
+    </style>
+    <link rel="stylesheet" media="print" href="{{ get_url(path='css/print.css', cachebust=true) }}" />
     <script>
+      {{ load_data(path="static/js/theme.js", format="plain") | safe }}
       if (!/Mac/.test(navigator.platform))
         document.documentElement.dataset.os = "other";
     </script>
@@ -153,109 +153,48 @@
 
   <body>
     <div class="common">
-      <header
-        class="flag{% if current_path is defined and current_path == '/' %} flag-home{% endif %}"
-      >
+      <header class="flag">
         <div class="header-content">
-          <div class="title">
-            <div class="title-inner">
-              <div class="logo">
-                <a href="/" aria-label="{{ config.title | escape_xml | safe }}">
-                  <img
-                    src="/images/userpic-144.webp"
-                    class="userpic"
-                    alt="{{ config.title | escape_xml | safe }}"
-                    width="144"
-                    height="144"
-                    decoding="async"
-                    fetchpriority="high"
-                  />
-                </a>
-              </div>
-              <div class="title-text">
-                <h1><a href="/">{{ config.title | escape_xml | safe }}</a></h1>
-                {% if config.extra.blog_subtitle %}
-                <div class="blog-description">
-                  <p>{{ config.extra.blog_subtitle | escape_xml | safe }}</p>
-                </div>
-                {% endif %}
-                <nav class="header-nav" aria-label="Navigation">
-                  <a
-                    href="/about/"
-                    class="header-nav-link{% if current_path is defined and current_path == '/about/' %} is-active{% endif %}"
-                    >About</a
-                  >
-                  <a
-                    href="/talks/"
-                    class="header-nav-link{% if current_path is defined and current_path == '/talks/' %} is-active{% endif %}"
-                    {% if current_path is defined and current_path == '/talks/' %}aria-current="page"{% endif %}
-                    >Talks</a
-                  >
-                  <a
-                    href="/shelf/"
-                    class="header-nav-link{% if current_path is defined and current_path == '/shelf/' %} is-active{% endif %}"
-                    >Shelf</a
-                  >
-                  <a
-                    href="/files/andrey-krisanov-resume.pdf"
-                    class="header-nav-link"
-                    >Résumé</a
-                  >
-                  <a
-                    href="https://github.com/akrisanov"
-                    class="header-nav-link"
-                    rel="me"
-                    >GitHub</a
-                  >
-                  <a
-                    href="https://www.linkedin.com/in/akrisanov/"
-                    class="header-nav-link"
-                    rel="me"
-                    >LinkedIn</a
-                  >
-                </nav>
-              </div>
-            </div>
-          </div>
+          <a class="site-name" href="/">
+            <img class="userpic" src="/images/userpic-144.webp" alt=""
+              width="144" height="144" decoding="async" fetchpriority="high" />
+            {{ config.title | escape_xml | safe }}
+          </a>
+          <nav class="header-nav" aria-label="Navigation">
+            <a href="/archive/" {% if current_path == '/archive/' %}aria-current="page"{% endif %}>Archive</a>
+            <a href="/topics/" {% if current_path == '/topics/' %}aria-current="page"{% endif %}>Topics</a>
+            <a href="/about/" {% if current_path == '/about/' %}aria-current="page"{% endif %}>About</a>
+            <a href="/talks/" {% if current_path == '/talks/' %}aria-current="page"{% endif %}>Talks</a>
+            <a href="/shelf/" {% if current_path == '/shelf/' %}aria-current="page"{% endif %}>Shelf</a>
+            {% if config.generate_feeds %}<a href="/rss.xml">RSS</a>{% endif %}
+          </nav>
+          <label class="theme-switch" title="Color theme">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <g class="system"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></g>
+              <g class="light"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+              <path class="dark" d="M21 15A9.5 9.5 0 0 1 9 3a9.5 9.5 0 1 0 12 12Z"/>
+            </svg>
+            <select id="theme" aria-label="Color theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          {% if config.extra.blog_subtitle %}
+          <p class="blog-description">{{ config.extra.blog_subtitle | escape_xml | safe }}</p>
+          {% endif %}
         </div>
       </header>
 
       <main class="content">{% block content %}{% endblock content %}</main>
 
       <footer class="footer">
-        <span class="footer-copy">
-          &copy; {{ config.author | escape_xml | safe }}, {{ now() |
-          date(format="%Y") }}
-        </span>
-        <span class="footer-engine">
-          Engine 🦀
-          <a
-            href="https://www.getzola.org/"
-            rel="noopener noreferrer"
-            target="_blank"
-            >Zola</a
-          >
-          {% if config.generate_feeds %}
-          <a
-            class="footer-rss"
-            href="{{ get_url(path='rss.xml') }}"
-            title="RSS"
-          >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <circle cx="2" cy="8" r="1.5" />
-              <path d="M1 4.5a4.5 4.5 0 014.5 4.5h1.5A6 6 0 001 3z" />
-              <path d="M1 1a8 8 0 018 8h1.5A9.5 9.5 0 001-.5z" />
-            </svg>
-            RSS
-          </a>
-          {% endif %}
-        </span>
+        <span>&copy; {{ config.author | escape_xml | safe }}, {{ now() | date(format="%Y") }}</span>
+        <nav aria-label="Author links">
+          <a href="/files/andrey-krisanov-resume.pdf">Résumé</a>
+          <a href="{{ config.extra.github_url | safe }}" rel="me">GitHub</a>
+          <a href="{{ config.extra.linkedin_url | safe }}" rel="me">LinkedIn</a>
+        </nav>
       </footer>
     </div>
 

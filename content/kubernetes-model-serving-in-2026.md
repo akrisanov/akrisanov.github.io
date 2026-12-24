@@ -9,7 +9,9 @@ tags = ["kubernetes", "llm-inference", "ai-infrastructure", "gpu", "gateway-api"
 
 [extra]
 selected = true
+split_title = true
 keywords = "kubernetes, model serving, llm inference, kserve, llm-d, gateway api inference extension, leaderworkerset, dynamic resource allocation, gpu scheduling"
+kind = "article"
 toc = true
 static_thumbnail = "/images/social-kubernetes-model-serving-in-2026.png"
 
@@ -50,6 +52,7 @@ before adopting a particular combination.
 The 2024 view centered on several individual improvements. By 2026, those features fit into a more explicit
 architecture:
 
+{% <reading_table layout="compare"> %}
 | Concern                | Typical approach in 2024                                | State in 2026                                                                      |
 | ---------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Model distribution     | Object storage, init containers, KServe ModelCars       | Native OCI image volumes are stable; node-local model caches remain useful         |
@@ -61,6 +64,7 @@ architecture:
 | Group scheduling       | External batch schedulers or custom operators           | Native workload-aware scheduling exists, but remains alpha                         |
 | Model metadata         | Early Kubeflow Model Registry                           | Kubeflow Hub combines registry and federated catalog capabilities                  |
 | AI traffic policy      | Product-specific gateways and middleware                | A Kubernetes AI Gateway Working Group is standardizing common patterns             |
+{% </reading_table> %}
 
 Not every layer is mature. Inference now has dedicated components for its distributed-systems requirements.
 
@@ -149,7 +153,7 @@ and established tooling, but native image volumes provide a cleaner upstream pri
 
 OCI packaging does **not** eliminate cold starts.
 
-A 100–500 GB model still has to reach the node. Startup behavior still depends on:
+A 100–500 GB model still has to reach the node. Startup behavior still depends on:
 
 - registry throughput and rate limits
 - layer structure and decompression cost

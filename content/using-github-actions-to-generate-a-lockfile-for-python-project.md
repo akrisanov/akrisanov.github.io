@@ -9,7 +9,7 @@ tags = ["python", "github-actions", "dependency-management", "pip-tools"]
 
 [extra]
 keywords = "python, github-actions, dependency-management, pip-tools"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-using-github-actions-to-generate-a-lockfile-for-python-project.png"
 
 +++

@@ -9,7 +9,7 @@ tags = ["dns", "linux", "incident-response", "troubleshooting"]
 
 [extra]
 keywords = "dns, linux, incident-response, troubleshooting"
-toc = false
+kind = "article"
 static_thumbnail = "/images/social-it-is-not-dns.png"
 
 +++
@@ -69,7 +69,7 @@ configuration on the backend virtual machines.
 
 The `/etc/resolv.conf` file contains DNS resolver configuration in the following format:
 
-```bash
+```text
 nameserver [ip]
 nameserver [ip]
 ```
@@ -86,11 +86,11 @@ I remove the first nameserver from `/etc/resolv.conf` and drop the DNS cache on 
 After a few seconds, the 504 error and the gateway timeout disappear. In the morning, we'll
 discuss the incident with the infrastructure team and senior management. Fun week ahead.
 
-<figure class="callout callout-bdc article-quote">
+<figure class="article-quote">
   <blockquote>
     <p>
-      It's not DNS<br />
-      There's no way it's DNS<br />
+      It’s not DNS<br />
+      There’s no way it’s DNS<br />
       It was DNS
     </p>
   </blockquote>

@@ -9,7 +9,7 @@ tags = ["docker", "containers", "multi-arch", "devops"]
 
 [extra]
 keywords = "docker, containers, multi-arch, devops, arm64, amd64"
-toc = false
+kind = "article"
 static_thumbnail = "/images/social-multi-arch-docker-images.png"
 
 +++

@@ -1,0 +1,5 @@
+{% component reading_table(layout="list", detail="") %}
+<div class="reading-table" data-layout="{{ layout | escape_xml | safe }}" data-detail="{{ detail | escape_xml | safe }}">
+  {{ body | markdown | safe }}
+</div>
+{% endcomponent reading_table %}

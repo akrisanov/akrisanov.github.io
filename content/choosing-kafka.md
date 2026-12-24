@@ -9,7 +9,7 @@ tags = ["kafka", "event-driven-architecture", "system-design"]
 
 [extra]
 keywords = "kafka, event-driven-architecture, system-design"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-choosing-kafka.png"
 
 +++

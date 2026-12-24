@@ -7,13 +7,24 @@
 {% block og_url %}{% endblock og_url %}
 
 {% block content %}
-<article class="e2-note e2-note-single">
-  <header class="note-header">
-    <h1 class="note-title">404</h1>
-  </header>
-  <div class="e2-text note-body">
-    <p>This page does not exist. It may have moved or never existed.</p>
-    <p><a href="/">← Back home</a></p>
+<div class="writing-archive">
+  <h1 class="note-title">404 · Page not found</h1>
+  <div class="note-summary e2-text">
+    <p>The page may have moved. You can browse my writing by year or topic.</p>
   </div>
-</article>
+  <nav class="archive-years" aria-label="Find an article">
+    <a href="/">Home</a>
+    <a href="/archive/">Archive</a>
+    <a href="/topics/">Topics</a>
+  </nav>
+  {% set writing = get_section(path="_index.md") %}
+  <section class="writing-section" aria-labelledby="latest-writing">
+    <h2 id="latest-writing">Latest writing</h2>
+    <ul class="writing-list earlier-writing" role="list">
+      {% for post in writing.pages[:3] %}
+      {{ <writing_row post={post} show_year={true} /> }}
+      {% endfor %}
+    </ul>
+  </section>
+</div>
 {% endblock content %}

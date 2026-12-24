@@ -2,13 +2,13 @@
 <article class="e2-note e2-note-list">
   <header class="note-header">
     <h2 class="note-title">
-      <a href="{{ page.permalink | safe }}">{{ page.title | escape_xml | safe }}</a>
+      <a href="{{ page.permalink | safe }}">{{ <prose text={page.title} /> }}</a>
     </h2>
   </header>
 
   {% if page.description %}
   <div class="note-summary e2-text">
-    <p>{{ page.description | escape_xml | safe }}</p>
+    <p>{{ <prose text={page.description} /> }}</p>
   </div>
   {% elif page.summary %}
   <div class="note-summary e2-text">{{ page.summary | safe }}</div>
@@ -37,7 +37,7 @@
 
     {% if page.taxonomies.tags %}
     {% set tag_count = page.taxonomies.tags | length %}
-    <div class="note-tags-inline" aria-label="Topics">
+    <div class="note-tags-inline" aria-label="Tags">
       {% for tag in page.taxonomies.tags %}
         {% if loop.index <= 3 %}
         <a
@@ -51,7 +51,7 @@
       <a
         href="{{ page.permalink | safe }}"
         class="tag-more"
-        aria-label="{% if tag_count == 4 %}1 more tag{% else %}{{ tag_count - 3 }} more tags{% endif %}; open the article to see all topics"
+        aria-label="Open the article to see all {{ tag_count }} tags"
         >+{{ tag_count - 3 }} more</a
       >
       {% endif %}

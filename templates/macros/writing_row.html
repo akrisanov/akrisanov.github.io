@@ -1,0 +1,8 @@
+{% component writing_row(post, show_year=false) %}
+<li class="writing-row">
+  <time datetime="{{ post.date | date(format='%Y-%m-%d') }}">
+    {% if show_year %}{{ post.date | date(format="%b %-d, %Y") }}{% else %}{{ post.date | date(format="%b %-d") }}{% endif %}
+  </time>
+  <a href="{{ post.permalink | safe }}">{{ <prose text={post.title} /> }}</a>
+</li>
+{% endcomponent writing_row %}

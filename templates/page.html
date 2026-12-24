@@ -1,39 +1,22 @@
 {% extends "base.html" %}
+{% block head_links %}
+<link rel="stylesheet" href="{{ get_url(path='css/article.css', cachebust=true) }}" />
+<script defer src="{{ get_url(path='js/article.js', cachebust=true) }}"></script>
+<script defer src="{{ get_url(path='js/reading.js', cachebust=true) }}"></script>
+{% endblock head_links %}
 
 {% block title %}{{ page.title | escape_xml | safe }}{% endblock title %}
 {% block description %}{{ (page.description or config.description) | escape_xml | safe }}{% endblock description %}
 {% block og_type %}article{% endblock og_type %}
 {% block og_title %}{{ page.title | escape_xml | safe }}{% endblock og_title %}
 {% block og_description %}{{ (page.description or config.description) | escape_xml | safe }}{% endblock og_description %}
-{% block og_image -%}
-  {%- if page.extra.static_thumbnail -%}
-    {{ config.base_url }}{{ page.extra.static_thumbnail }}
-  {%- elif page.static_thumbnail -%}
-    {{ config.base_url }}{{ page.static_thumbnail }}
-  {%- else -%}
-    {{ config.extra.default_social_image }}
-  {%- endif -%}
-{%- endblock og_image %}
-{% block og_image_width %}{% if page.extra.static_thumbnail or page.static_thumbnail %}1200{% else %}784{% endif %}{% endblock og_image_width %}
-{% block og_image_height %}{% if page.extra.static_thumbnail or page.static_thumbnail %}630{% else %}784{% endif %}{% endblock og_image_height %}
 {% block twitter_title %}{{ page.title | escape_xml | safe }}{% endblock twitter_title %}
 {% block twitter_description %}{{ (page.description or config.description) | escape_xml | safe }}{% endblock twitter_description %}
-{% block twitter_image -%}
-  {%- if page.extra.static_thumbnail -%}
-    {{ config.base_url }}{{ page.extra.static_thumbnail }}
-  {%- elif page.static_thumbnail -%}
-    {{ config.base_url }}{{ page.static_thumbnail }}
-  {%- else -%}
-    {{ config.extra.default_social_image }}
-  {%- endif -%}
-{%- endblock twitter_image %}
-{% block og_image_alt %}Social preview for {{ page.title | escape_xml | safe }}{% endblock og_image_alt %}
-{% block twitter_image_alt %}Social preview for {{ page.title | escape_xml | safe }}{% endblock twitter_image_alt %}
 {% block social_metadata %}
     <meta property="article:published_time" content="{{ page.date | date(format='%Y-%m-%d') }}" />
     <meta property="article:modified_time" content="{{ (page.updated or page.date) | date(format='%Y-%m-%d') }}" />
     <meta property="article:author" content="{{ config.extra.author_url }}" />
-    {% for tag in page.taxonomies.tags %}
+    {% for tag in page.taxonomies.tags or [] %}
     <meta property="article:tag" content="{{ tag | escape_xml | safe }}" />
     {% endfor %}
 {% endblock social_metadata %}
@@ -42,13 +25,6 @@
     {% set article_id = page.permalink ~ "#article" %}
     {% set website_url = config.base_url ~ "/" %}
     {% set website_id = website_url ~ "#website" %}
-    {% if page.extra.static_thumbnail %}
-      {% set social_image = config.base_url ~ page.extra.static_thumbnail %}
-    {% elif page.static_thumbnail %}
-      {% set social_image = config.base_url ~ page.static_thumbnail %}
-    {% else %}
-      {% set social_image = config.extra.default_social_image %}
-    {% endif %}
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -66,7 +42,7 @@
         "inLanguage": {{ lang | json_encode | safe }},
         "wordCount": {{ page.word_count }},
         "timeRequired": "PT{{ page.reading_time }}M",
-        "keywords": {{ page.taxonomies.tags | json_encode | safe }},
+        "keywords": {{ (page.taxonomies.tags or []) | json_encode | safe }},
         "author": {
           "@type": "Person",
           "@id": {{ author_id | json_encode | safe }},
@@ -94,13 +70,21 @@
     </script>
 {% endblock structured_data %}
 {% block content %}
+{% set catalog = load_data(path="data/topics.toml", format="toml") %}
+{% set topics = [topic for topic in catalog.topics if page.slug in topic.posts] %}
+{% set kind = page.extra.kind or "article" %}
+{% set has_toc = page.toc and (kind == "guide" or (kind == "article" and page.extra.toc)) %}
+{% set toc_label = "On this page" %}
+{% if kind == "guide" %}{% set toc_label = "In this guide" %}{% endif %}
 <article
   id="article-top"
   class="e2-note e2-note-single"
+  data-kind="{{ kind | escape_xml | safe }}"
   itemscope
   itemtype="https://schema.org/BlogPosting"
 >
   <meta itemprop="url" content="{{ page.permalink | safe }}" />
+  <meta itemprop="description" content="{{ (page.description or config.description) | escape_xml | safe }}" />
   <meta
     itemprop="image"
     content="{% if page.extra.static_thumbnail %}{{ config.base_url }}{{ page.extra.static_thumbnail }}{% elif page.static_thumbnail %}{{ config.base_url }}{{ page.static_thumbnail }}{% else %}{{ config.base_url }}/images/userpic-square.jpg{% endif %}"
@@ -110,168 +94,111 @@
     <meta itemprop="url" content="{{ config.extra.author_url | safe }}" />
   </span>
 
-  {% if page.extra.toc and page.toc %}
-  <div class="note-layout">
+  <div{% if has_toc %} class="note-layout"{% endif %}>
     <div class="note-main">
       <header class="note-header">
-        <h1 class="note-title" itemprop="headline">{{ page.title | escape_xml | safe }}</h1>
-        {% if page.description %}
-        <p class="note-description" itemprop="description">
-          {{ page.description | escape_xml | safe }}
-        </p>
-        {% endif %}
-        <div class="note-meta">
-          <time
-            class="note-date"
-            datetime="{{ page.date | date(format='%Y-%m-%d') }}"
-            itemprop="datePublished"
-          >
-            {{ page.date | date(format="%B %-d, %Y") }}
-          </time>
-          <span class="note-date note-date-separator">•</span>
-          <span class="note-reading-time">{{ page.reading_time }} min read</span>
-          {% if page.updated %}
-          <span class="note-date note-date-separator">•</span>
-          <time
-            class="note-date note-date-updated"
-            datetime="{{ page.updated | date(format='%Y-%m-%d') }}"
-          >
-            Updated {{ page.updated | date(format="%B %-d, %Y") }}
-          </time>
-          <meta
-            itemprop="dateModified"
-            content="{{ page.updated | date(format='%Y-%m-%d') }}"
-          />
-          {% else %}
-          <meta
-            itemprop="dateModified"
-            content="{{ page.date | date(format='%Y-%m-%d') }}"
-          />
-          {% endif %}
-        </div>
-        {% if page.taxonomies.tags %}
-          <span class="note-tags-inline">
-            {% for tag in page.taxonomies.tags %}
-            <a
-              href="{{ get_taxonomy_url(kind='tags', term=tag) | safe }}"
-              class="tag"
-              >#{{ tag | escape_xml | safe }}</a
-            >
-            {% endfor %}
-          </span>
+        {{ <article_meta post={page} single={true} /> }}
+        <h1 class="note-title" itemprop="headline">{{ <article_title post={page} /> }}</h1>
+        {% if page.extra.lead %}
+        <p class="note-lead">{{ <prose text={page.extra.lead} /> }}</p>
         {% endif %}
       </header>
 
+      {% if has_toc %}
       <details class="note-toc-mobile">
-        <summary class="note-toc-mobile-summary">On this page</summary>
+        <summary class="note-toc-mobile-summary">{{ toc_label }}<span class="note-toc-current"></span></summary>
         <div class="note-toc-mobile-panel">
           {{ <table_of_contents headings={page.toc} /> }}
         </div>
       </details>
+      {% endif %}
 
       <div class="e2-text note-body" itemprop="articleBody">
         {{ page.content | safe }}
       </div>
     </div>
 
+    {% if has_toc %}
     <aside class="note-toc note-toc-desktop" aria-label="Table of contents">
       <div class="note-toc-card">
-        <div class="note-toc-title">On this page</div>
+        <div class="note-toc-title">{{ toc_label }}</div>
         {{ <table_of_contents headings={page.toc} /> }}
       </div>
     </aside>
-  </div>
-  {% else %}
-  <header class="note-header">
-    <h1 class="note-title" itemprop="headline">{{ page.title | escape_xml | safe }}</h1>
-    {% if page.description %}
-    <p class="note-description" itemprop="description">{{ page.description | escape_xml | safe }}</p>
     {% endif %}
-    <div class="note-meta">
-      <time
-        class="note-date"
-        datetime="{{ page.date | date(format='%Y-%m-%d') }}"
-        itemprop="datePublished"
-      >
-        {{ page.date | date(format="%B %-d, %Y") }}
-      </time>
-      <span class="note-date note-date-separator">•</span>
-      <span class="note-reading-time">{{ page.reading_time }} min read</span>
-      {% if page.updated %}
-      <span class="note-date note-date-separator">•</span>
-      <time
-        class="note-date note-date-updated"
-        datetime="{{ page.updated | date(format='%Y-%m-%d') }}"
-      >
-        Updated {{ page.updated | date(format="%B %-d, %Y") }}
-      </time>
-      <meta
-        itemprop="dateModified"
-        content="{{ page.updated | date(format='%Y-%m-%d') }}"
-      />
-      {% else %}
-      <meta
-        itemprop="dateModified"
-        content="{{ page.date | date(format='%Y-%m-%d') }}"
-      />
-      {% endif %}
-    </div>
-    {% if page.taxonomies.tags %}
-      <span class="note-tags-inline">
-        {% for tag in page.taxonomies.tags %}
-        <a
-          href="{{ get_taxonomy_url(kind='tags', term=tag) | safe }}"
-          class="tag"
-          >#{{ tag | escape_xml | safe }}</a
-        >
-        {% endfor %}
-      </span>
-    {% endif %}
-  </header>
-
-  <div class="e2-text note-body" itemprop="articleBody">
-    {{ page.content | safe }}
   </div>
-  {% endif %}
 </article>
 
-<aside class="article-author" aria-label="About the author">
-  <p>
-    I’m Andrey Krisanov. I write about software, systems, and what I learn while building them.
-    <a href="/about/">More about me →</a>
-  </p>
-</aside>
+<div class="reading-end">
+  <hr aria-hidden="true" />
+  {% set pick = catalog.related[page.slug] %}
+  {% if pick %}
+  {% set writing = get_section(path="_index.md") %}
+  {% set posts = writing.pages | group_by(attribute="slug") %}
+  {% set has_next = pick.next and pick.next != page.slug and posts[pick.next] %}
+  {% set more = [posts[slug][0] for slug in (pick.more or []) if slug != page.slug and slug != pick.next and posts[slug]][:2] %}
+  {% if has_next or more %}
+  <aside class="related-writing" aria-labelledby="related-writing">
+    <h2 id="related-writing">Read next</h2>
+    {% if has_next %}
+    {% set next_post = posts[pick.next][0] %}
+    <h3><a href="{{ next_post.permalink | safe }}">{{ <prose text={next_post.title} /> }}</a></h3>
+    {% if pick.why %}<p>{{ <prose text={pick.why} /> }}</p>{% endif %}
+    {% endif %}
+    {% if more %}
+    <ul class="writing-list" role="list">
+      {% for post in more %}
+      <li><a href="{{ post.permalink | safe }}">{{ <prose text={post.title} /> }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </aside>
+  {% endif %}
+  {% endif %}
 
-<nav class="note-navigation">
-  <div class="note-navigation-utilities">
-    <a href="/">All articles</a>
-    <a href="#article-top">Back to top ↑</a>
-  </div>
-  <div class="note-navigation-adjacent">
-    {% if page.higher %}
-    <a href="{{ page.higher.permalink | safe }}" class="nav-older">
-      <span class="note-navigation-direction"
-        >Older <span class="note-navigation-shortcut"><i class="nav-modifier"></i>↓</span></span
-      >
-      <span class="note-navigation-title">{{ page.higher.title | escape_xml | safe }}</span>
-    </a>
-    {% endif %} {% if page.lower %}
-    <a href="{{ page.lower.permalink | safe }}" class="nav-newer">
-      <span class="note-navigation-direction"
-        >Newer <span class="note-navigation-shortcut"><i class="nav-modifier"></i>↑</span></span
-      >
-      <span class="note-navigation-title">{{ page.lower.title | escape_xml | safe }}</span>
-    </a>
+  {% if topics or page.taxonomies.tags %}
+  <div class="article-topics">
+    <nav aria-label="Article topics">
+      <a href="/topics/">Topics</a>
+      {% for topic in topics %}
+      <a href="/topics/#{{ topic.id }}">{{ topic.title }}</a>
+      {% endfor %}
+    </nav>
+    {% if page.taxonomies.tags %}
+    <details class="article-tags">
+      <summary>Tags</summary>
+      <div class="note-tags-inline">
+        {% for tag in page.taxonomies.tags %}
+        <a rel="tag" href="{{ get_taxonomy_url(kind='tags', term=tag) | safe }}">{{ tag | escape_xml | safe }}</a>
+        {% endfor %}
+      </div>
+    </details>
     {% endif %}
   </div>
-</nav>
+  {% endif %}
+
+  <nav class="note-navigation" aria-label="Article navigation">
+    {% if page.higher %}
+    <a class="nav-older" href="{{ page.higher.permalink | safe }}" aria-keyshortcuts="Alt+ArrowDown"
+      title="{{ <prose text={page.higher.title} /> }}" aria-label="Older — {{ <prose text={page.higher.title} /> }}"
+      >Older<span class="note-navigation-shortcut" aria-hidden="true"> <i class="nav-modifier"></i>↓</span></a>
+    {% endif %}
+    {% if page.lower %}
+    <a class="nav-newer" href="{{ page.lower.permalink | safe }}" aria-keyshortcuts="Alt+ArrowUp"
+      title="{{ <prose text={page.lower.title} /> }}" aria-label="Newer — {{ <prose text={page.lower.title} /> }}"
+      >Newer<span class="note-navigation-shortcut" aria-hidden="true"> <i class="nav-modifier"></i>↑</span></a>
+    {% endif %}
+    <a href="/archive/">Archive</a>
+    <a href="#article-top">Back to top ↑</a>
+  </nav>
+</div>
 
 <script>
   (function () {
     var older = document.querySelector(".nav-older");
     var newer = document.querySelector(".nav-newer");
     document.addEventListener("keydown", function (e) {
-      if (!e.altKey) return;
+      if (!e.altKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowDown" && older) {
         e.preventDefault();
         location.href = older.href;
@@ -284,6 +211,14 @@
   })();
 </script>
 {% endblock content %} {% block scripts %}
+<dialog class="figure-dialog" aria-labelledby="figure-title">
+  <form method="dialog" class="figure-dialog-header">
+    <span id="figure-title"></span>
+    <button class="figure-zoom" type="button">Zoom in</button>
+    <button class="figure-dialog-close" autofocus>Close</button>
+  </form>
+  <div class="figure-dialog-viewport"></div>
+</dialog>
 <script type="module">
   const mermaidBlocks = Array.from(
     document.querySelectorAll('pre > code[data-lang="mermaid"]'),
@@ -306,6 +241,8 @@
       const expand = document.createElement("button");
       expand.className = "mermaid-expand";
       expand.type = "button";
+      expand.disabled = true;
+      expand.setAttribute("aria-haspopup", "dialog");
       expand.textContent = "Open large";
       expand.setAttribute("aria-label", "Open a larger view of this diagram");
       toolbar.append(expand);
@@ -324,8 +261,8 @@
       return diagram;
     });
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const themeStyles = getComputedStyle(document.documentElement);
+    const dark = themeStyles.colorScheme === "dark";
     const themeColor = (name) => themeStyles.getPropertyValue(name).trim();
     const background = themeColor("--backgroundColor");
     const foreground = themeColor("--foregroundColor");
@@ -376,239 +313,14 @@
     await mermaid.run({ nodes: diagrams });
     diagrams.forEach((diagram) => {
       const svg = diagram.querySelector("svg");
+      if (svg) diagram.closest("figure").querySelector(".mermaid-expand").disabled = false;
       const viewBox = svg?.viewBox?.baseVal;
       if (viewBox?.width && viewBox.width / viewBox.height > 1.4) {
         diagram.classList.add("is-wide");
       }
     });
 
-    const dialog = document.createElement("dialog");
-    dialog.className = "mermaid-dialog";
-    dialog.innerHTML = `
-      <div class="mermaid-dialog-header">
-        <span>Diagram</span>
-        <button type="button" class="mermaid-dialog-close" aria-label="Close diagram">Close</button>
-      </div>
-      <div class="mermaid-dialog-viewport"></div>
-    `;
-    document.body.append(dialog);
-
-    const dialogViewport = dialog.querySelector(".mermaid-dialog-viewport");
-    const dialogClose = dialog.querySelector(".mermaid-dialog-close");
-    let activeDiagram = null;
-    let activeButton = null;
-    let diagramPlaceholder = null;
-
-    function closeDiagram() {
-      if (typeof dialog.close === "function") {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        restoreDiagram();
-      }
-    }
-
-    function restoreDiagram() {
-      if (!activeDiagram || !diagramPlaceholder) return;
-      activeDiagram.classList.remove("is-expanded");
-      diagramPlaceholder.replaceWith(activeDiagram);
-      activeButton?.focus();
-      activeDiagram = null;
-      activeButton = null;
-      diagramPlaceholder = null;
-    }
-
-    document.querySelectorAll(".mermaid-expand").forEach((button) => {
-      button.addEventListener("click", () => {
-        activeDiagram = button
-          .closest(".mermaid-figure")
-          .querySelector(".mermaid");
-        activeButton = button;
-        diagramPlaceholder = document.createComment("mermaid diagram");
-        activeDiagram.before(diagramPlaceholder);
-        activeDiagram.classList.add("is-expanded");
-        dialogViewport.append(activeDiagram);
-        if (typeof dialog.showModal === "function") {
-          dialog.showModal();
-        } else {
-          dialog.setAttribute("open", "");
-        }
-        dialogClose.focus();
-      });
-    });
-
-    dialogClose.addEventListener("click", closeDiagram);
-    dialog.addEventListener("close", restoreDiagram);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) closeDiagram();
-    });
     document.dispatchEvent(new Event("article:layoutchange"));
   }
 </script>
-{% if page.extra.toc and page.toc %}
-<script>
-  (function () {
-    var tocs = Array.prototype.slice.call(
-      document.querySelectorAll("[data-note-toc]"),
-    );
-    if (!tocs.length) return;
-
-    var groups = tocs
-      .map(function (toc) {
-        var links = Array.prototype.slice.call(
-          toc.querySelectorAll("[data-toc-link]"),
-        );
-        var items = Array.prototype.slice.call(
-          toc.querySelectorAll("[data-toc-item]"),
-        );
-        var entries = links
-          .map(function (link, index) {
-            var id = decodeURIComponent(link.hash.slice(1));
-            return {
-              link: link,
-              item: items[index],
-              heading: document.getElementById(id),
-              top: 0,
-            };
-          })
-          .filter(function (entry) {
-            return entry.heading;
-          });
-        return {
-          toc: toc,
-          entries: entries,
-          activeIndex: -1,
-        };
-      })
-      .filter(function (group) {
-        return group.entries.length;
-      });
-
-    if (!groups.length) return;
-
-    var frame = null;
-
-    function measure() {
-      groups.forEach(function (group) {
-        group.entries.forEach(function (entry) {
-          var headingRect = entry.heading.getBoundingClientRect();
-          entry.top = headingRect.top + window.pageYOffset;
-        });
-      });
-    }
-
-    function keepActiveLinkVisible(group, entry) {
-      var scroller = group.toc.closest(
-        ".note-toc, .note-toc-mobile-panel",
-      );
-      if (
-        !scroller ||
-        scroller.offsetParent === null ||
-        scroller.scrollHeight <= scroller.clientHeight
-      ) {
-        return;
-      }
-
-      var linkRect = entry.link.getBoundingClientRect();
-      var scrollerRect = scroller.getBoundingClientRect();
-      var padding = 10;
-
-      if (linkRect.top < scrollerRect.top + padding) {
-        scroller.scrollTop -= scrollerRect.top + padding - linkRect.top;
-      } else if (linkRect.bottom > scrollerRect.bottom - padding) {
-        scroller.scrollTop += linkRect.bottom - scrollerRect.bottom + padding;
-      }
-    }
-
-    function update() {
-      frame = null;
-      var position =
-        window.pageYOffset +
-        Math.max(120, Math.round(window.innerHeight * 0.22));
-
-      groups.forEach(function (group) {
-        var nextActive = 0;
-
-        for (var i = 0; i < group.entries.length; i += 1) {
-          if (position >= group.entries[i].top) {
-            nextActive = i;
-          }
-        }
-
-        if (nextActive !== group.activeIndex) {
-          group.activeIndex = nextActive;
-          group.entries.forEach(function (entry, index) {
-            var isActive = index === group.activeIndex;
-            var isPast = index < group.activeIndex;
-            entry.item.classList.toggle("is-active", isActive);
-            entry.item.classList.toggle("is-past", isPast);
-            if (isActive) {
-              entry.link.setAttribute("aria-current", "location");
-            } else {
-              entry.link.removeAttribute("aria-current");
-            }
-          });
-
-          keepActiveLinkVisible(
-            group,
-            group.entries[group.activeIndex],
-          );
-        }
-      });
-    }
-
-    function schedule() {
-      if (frame !== null) return;
-      frame = window.requestAnimationFrame(update);
-    }
-
-    measure();
-    update();
-    window.addEventListener("resize", function () {
-      measure();
-      schedule();
-    });
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("load", function () {
-      measure();
-      schedule();
-    });
-    window.addEventListener("pageshow", function () {
-      measure();
-      schedule();
-    });
-    document.addEventListener("article:layoutchange", function () {
-      measure();
-      schedule();
-    });
-
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        measure();
-        schedule();
-      });
-    }
-
-    var noteMain = document.querySelector(".note-main");
-    if ("ResizeObserver" in window && noteMain) {
-      var resizeObserver = new ResizeObserver(function () {
-        measure();
-        schedule();
-      });
-      resizeObserver.observe(noteMain);
-    }
-
-    document
-      .querySelectorAll(".note-toc-mobile")
-      .forEach(function (details) {
-        details.addEventListener("toggle", function () {
-          if (!details.open) return;
-          groups.forEach(function (group) {
-            group.activeIndex = -1;
-          });
-          schedule();
-        });
-      });
-  })();
-</script>
-{% endif %} {% endblock scripts %}
+{% endblock scripts %}

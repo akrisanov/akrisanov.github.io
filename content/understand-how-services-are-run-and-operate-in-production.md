@@ -9,7 +9,7 @@ tags = ["software-engineering", "production", "devops", "platform-engineering"]
 
 [extra]
 keywords = "software-engineering, production, devops, platform-engineering"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-understand-how-services-are-run-and-operate-in-production.png"
 
 +++

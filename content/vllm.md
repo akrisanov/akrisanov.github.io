@@ -8,7 +8,9 @@ draft = false
 tags = ["vllm", "llm-inference", "gpu", "performance"]
 
 [extra]
+split_title = true
 keywords = "vllm, llm-inference, gpu, performance, ai-infrastructure"
+kind = "article"
 toc = true
 static_thumbnail = "/images/social-vllm.png"
 
@@ -26,7 +28,7 @@ must live in a single contiguous block of GPU memory.
 
 The system does not know in advance how long the model’s answer will be.
 
-It therefore reserves memory for the maximum context length—say, 2048 or 4096 tokens—for every request.
+It therefore reserves memory for the maximum context length—say, 2048 or 4096 tokens—for every request.
 
 - Large chunks of VRAM are reserved but never used
 - Memory becomes fragmented
@@ -40,7 +42,7 @@ PagedAttention takes inspiration from virtual memory and paging in operating sys
 
 Instead of allocating one large contiguous region per request, it uses fixed-size blocks:
 
-1. **Split the KV-cache into fixed-size blocks.** Each request’s KV-cache is divided into blocks, such as 16 or 32 tokens per block.
+1. **Split the KV-cache into fixed-size blocks.** Each request’s KV-cache is divided into blocks, such as 16 or 32 tokens per block.
 2. **Store blocks non-contiguously.** The blocks can reside anywhere in VRAM.
 3. **Map logical to physical blocks.** A block table maps the logical token order to physical GPU memory blocks.
 4. **Allocate blocks as needed.** vLLM allocates new blocks as it generates tokens instead of reserving the maximum space up front.

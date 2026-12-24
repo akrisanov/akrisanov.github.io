@@ -1,0 +1,33 @@
+{% extends "static_page.html" %}
+
+{% block content %}
+{% set writing = get_section(path="_index.md") %}
+{% set catalog = load_data(path="data/topics.toml", format="toml") %}
+<div class="writing-archive topic-index">
+  <h1 class="note-title" id="topics">Topics</h1>
+  <nav class="topic-contents" aria-label="Browse by topic">
+    {% for topic in catalog.topics %}
+    <a href="#{{ topic.id }}">{{ topic.title }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for topic in catalog.topics %}
+  <section class="writing-section" aria-labelledby="{{ topic.id }}">
+    <h2 id="{{ topic.id }}">{{ topic.title }}</h2>
+    <ul class="writing-list earlier-writing" role="list">
+      {% for post in writing.pages %}
+      {% if post.slug in topic.posts %}
+      {{ <writing_row post={post} show_year={true} /> }}
+      {% endif %}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+
+  <nav class="archive-years" aria-label="More ways to browse">
+    <a href="/archive/">By year</a>
+    <a href="/tags/">All tags</a>
+    <a href="#topics">Back to top ↑</a>
+  </nav>
+</div>
+{% endblock content %}

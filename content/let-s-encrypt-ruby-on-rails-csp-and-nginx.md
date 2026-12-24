@@ -9,7 +9,7 @@ tags = ["lets-encrypt", "certbot", "ruby-on-rails", "csp", "nginx"]
 
 [extra]
 keywords = "let's encrypt, certbot, ruby on rails 5.2, content security policy, csp, nginx, security headers"
-toc = false
+kind = "article"
 
 static_thumbnail = "/images/social-let-s-encrypt-ruby-on-rails-csp-and-nginx.png"
 

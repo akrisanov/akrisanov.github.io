@@ -9,7 +9,7 @@ tags = ["keycloak", "ldap", "active-directory", "identity-access-management"]
 
 [extra]
 keywords = "keycloak, ldap, active-directory, identity-access-management"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-custom-user-ldap-filter-in-keycloak.png"
 
 +++

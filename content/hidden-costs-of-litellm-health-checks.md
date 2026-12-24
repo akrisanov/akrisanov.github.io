@@ -9,7 +9,9 @@ tags = ["litellm", "llm-inference", "ai-infrastructure", "observability", "cost-
 
 [extra]
 selected = true
+lead = "One API key made 63,011 requests and ran up a $372.59 bill. We used it only for health checks."
 keywords = "litellm health checks, litellm proxy, llm gateway, background health checks, health check routing, kubernetes probes, llm cost optimization"
+kind = "article"
 toc = true
 
 static_thumbnail = "/images/social-hidden-costs-of-litellm-health-checks.png"
@@ -82,7 +84,7 @@ The exact request volume needs one qualification. `health_check_interval` contro
 but with shared health checks enabled it is not necessarily the same as the upstream model-call interval.
 
 Both the incident-era and current implementations cache shared health-check results in Redis. The default shared-cache
-TTL is 300 seconds, so a background loop running every 30 seconds can reuse a cached result instead of calling every
+TTL is 300 seconds, so a background loop running every 30 seconds can reuse a cached result instead of calling every
 model on every iteration. The effective upstream request rate therefore depends on both the loop interval and whether
 shared coordination is actually working.
 
@@ -92,7 +94,7 @@ available after that wait, the pod fell back to running the model health checks 
 available and the shared-health-check feature enabled, yet slow health-check cycles could still cause several proxy
 pods to issue overlapping paid probes.
 
-We did not have enough evidence to prove that this fallback path accounted for every one of the 63,011 requests,
+We did not have enough evidence to prove that this fallback path accounted for every one of the 63,011 requests,
 but it is a plausible contributor in a multi-pod deployment and makes `use_shared_health_check: true` insufficient
 as the only cost-control measure.
 
@@ -115,11 +117,13 @@ It only bounds how many health-check requests LiteLLM runs concurrently.
 
 This is the distinction that matters:
 
+{% <reading_table> %}
 | Mechanism                  | Purpose                                         | Calls a model |
 | -------------------------- | ----------------------------------------------- | ------------- |
 | `/health/liveliness`       | Proxy liveness                                  | No            |
 | `/health/readiness`        | Proxy readiness and configured DB reachability  | No            |
 | LiteLLM model health check | Test a deployment and update model health state | Yes           |
+{% </reading_table> %}
 
 {% <key_point> %}
 A LiteLLM model health check is inference traffic.

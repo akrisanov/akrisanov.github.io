@@ -10,16 +10,21 @@ tags = ["vllm", "llm-inference", "observability", "prometheus", "grafana", "perf
 
 [extra]
 selected = true
+split_title = true
+lead = "A vLLM server can pass Kubernetes health checks while users experience slow or unstable responses."
 keywords = "vllm, llm-inference, observability, prometheus, grafana, performance"
-toc = true
+kind = "guide"
+versions = "vLLM 0.23.x (V1)"
 static_thumbnail = "/images/social-vllm-metrics.png"
 
 +++
 
-> **Version scope:** This guide targets vLLM 0.23.x and its default V1 engine. Metric names and semantics change between releases, so verify the `/metrics` output of the exact version and serving configuration you run before copying queries or alerts into production.
+Requests may wait in the scheduler, long prompts may make prefill expensive, or token streaming may become uneven.
 
-A vLLM server can pass Kubernetes health checks while users experience slow or unstable responses. Requests may wait
-in the scheduler, long prompts may make prefill expensive, or token streaming may become uneven.
+<aside class="article-scope-note" aria-label="Version scope">
+  <div class="article-scope-note-title">Version scope</div>
+  <div class="article-scope-note-body">This guide targets vLLM 0.23.x and its default V1 engine. Metric names and semantics change between releases, so verify the <code>/metrics</code> output of the exact version and serving configuration you run before copying queries or alerts into production.</div>
+</aside>
 
 This guide focuses on the metrics needed to diagnose latency, scheduler backlog, KV-cache pressure, throughput changes,
 and workload shifts during incidents and capacity reviews. The examples use Prometheus and Grafana.
@@ -192,12 +197,14 @@ Prometheus histogram quantiles are estimated from configured buckets.
 
 No single metric identifies the cause. Use combinations of signals:
 
+{% <reading_table layout="signals"> %}
 | TTFT   | Queue time | ITL    | Likely direction                                                                                                    |
 | ------ | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
 | High   | High       | Stable | Offered load exceeds capacity, or large prefills occupy the scheduler                                               |
 | High   | Low        | Stable | Prefill or the first execution step is slow; prompts may be longer or prefix-cache reuse may have fallen            |
 | Stable | Low        | High   | Decode is slow or uneven; investigate concurrency, memory bandwidth, throttling, and distributed-execution overhead |
 | High   | High       | High   | Severe saturation, preemption, infrastructure degradation, or an overloaded shared deployment                       |
+{% </reading_table> %}
 
 Treat this table as triage, not proof. Confirm the hypothesis with workload-shape metrics, preemption counters, prefix-cache metrics, GPU telemetry, and request traces.
 

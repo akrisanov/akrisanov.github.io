@@ -1,0 +1,552 @@
+/* Keep the thematic break in the document, including the RSS and print versions. */
+.note-body > hr,
+.reading-end > hr {
+  max-width: var(--articleMeasure);
+  border: 0;
+  height: auto;
+  margin: 1.25em 0;
+  text-align: center;
+  color: var(--mutedColor);
+}
+
+.note-body > hr::before,
+.reading-end > hr::before {
+  content: "⁂";
+  font: normal 1.1em/1 "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols", sans-serif;
+}
+
+.note-body .article-quote {
+  max-width: min(26em, var(--articleMeasure));
+  margin: 1.6em 0;
+  padding-inline-start: 1.25em;
+}
+
+.note-body .article-quote blockquote {
+  margin: 0;
+  font-style: italic;
+  text-wrap: pretty;
+}
+
+.note-body .article-epigraph {
+  max-width: min(23em, var(--articleMeasure));
+  margin-top: 0;
+}
+
+.note-body .article-quote > figcaption.author {
+  margin-top: 0.45em;
+  font-style: normal;
+}
+
+/* A key sentence should stand apart without resembling a warning or a heading. */
+.article-key-point {
+  max-width: var(--articleMeasure);
+  margin: 1.6em 0;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid var(--linkColor);
+  color: var(--keyPointColor);
+}
+
+.note-body .article-key-point p {
+  margin: 0;
+  font-size: 1.25em;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+.note-body .article-key-point p + p { margin-top: 0.5em; }
+
+/* Spacing is local to the reading column. Keep captions with their subject. */
+@media screen {
+  .note-body > :is(h2, h3, h4):first-child { margin-top: 0; }
+  .note-body > :is(h2, h3) + :is(h3, h4) { margin-top: 0.65em; }
+  .note-body > p:has(+ :is(ul, ol)) { margin-bottom: 0.35em; }
+  .note-body > :is(ul, ol) + p { margin-top: 1em; }
+
+  .note-body > :is(h2, h3, h4) + :is(.snippet, .reading-table, .article-figure, .mermaid-figure) {
+    margin-top: 12px;
+  }
+
+  .note-body > :is(.snippet, pre):has(+ .code-caption) { margin-bottom: 0; }
+  .note-body > :is(.snippet, pre) + .code-caption { margin: 6px 0 24px; }
+  .note-body > :is(.article-figure, .image-swap, .mermaid-figure):has(+ p) {
+    margin-bottom: 1.6em;
+  }
+  .note-body > :is(.article-figure, .image-swap) + :is(.article-figure, .image-swap) {
+    margin-top: 1.8em;
+  }
+}
+
+.article-scope-note {
+  max-width: var(--articleMeasure);
+  margin: 26px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--thinRuleColor);
+  color: var(--mutedColor);
+  font-size: 16px;
+  line-height: 24px;
+  text-wrap: pretty;
+}
+
+.article-scope-note-title {
+  display: inline;
+  margin-right: 4px;
+  color: var(--foregroundColor);
+  font-weight: bold;
+}
+
+.article-scope-note-body,
+.article-scope-note-body > p:only-child {
+  display: inline;
+}
+
+.article-decision-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 28px 0 32px;
+  padding: 14px 0;
+  border-top: 1px solid var(--thinRuleColor);
+  border-bottom: 1px solid var(--thinRuleColor);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.article-decision-guide-label {
+  flex-basis: 100%;
+  color: var(--foregroundColor);
+  font-size: var(--smallFontSize);
+  line-height: var(--smallLineHeight);
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.article-decision-guide a {
+  font-weight: bold;
+}
+
+/* Giallo's solarized-light token classes, with contrast for both paper colors. */
+.giallo { color: var(--inlineCodeColor); }
+.giallo .z-1 { color: light-dark(#1c638e, #80c4ec); }
+.giallo .z-2 { color: light-dark(#126862, #80cec3); }
+.giallo .z-3 { color: var(--inlineCodeColor); }
+.giallo .z-4 { color: light-dark(#645899, #b6b3f1); }
+.giallo .z-5 { color: light-dark(#526810, #b8ca73); }
+.giallo .z-6 { color: var(--mutedColor); }
+.giallo .z-7 { color: light-dark(#865c04, #eac16e); }
+.giallo .z-8 { color: light-dark(#a33f17, #f49873); }
+.giallo .z-9 { color: light-dark(#a33663, #ef9dbc); }
+.giallo .z-10 { color: light-dark(#ab3334, #ff938b); }
+.giallo .z-b { font-weight: bold; }
+.giallo .z-i { font-style: italic; }
+.giallo :is(.z-u, .z-us) { text-decoration: underline; }
+.giallo .z-s { text-decoration: line-through; }
+.giallo .z-us { text-decoration: underline line-through; }
+.giallo .z-hl { background: var(--thinRuleColor); }
+
+.snippet {
+  --inset: 18px;
+  max-width: var(--articleWideMeasure);
+  margin: 18px 0 24px;
+  background: var(--inlineCodeBackgroundColor);
+  border-radius: 3px;
+}
+
+.snippet-tools {
+  display: flex;
+  position: relative;
+  align-items: center;
+  padding: 3px 8px 0 var(--inset);
+  color: var(--mutedColor);
+  font: var(--smallFontSize) / var(--smallLineHeight) var(--mainFontFamily);
+  user-select: none;
+}
+
+.snippet-tools > :first-child { margin-right: auto; }
+.snippet-tools button {
+  padding: 7px 10px;
+  background: transparent;
+  color: var(--linkColor);
+  font: inherit;
+  cursor: pointer;
+  border: none;
+}
+
+.snippet-tools button[aria-pressed=true] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--foregroundColor);
+}
+
+.snippet-tools button:is(:hover, :focus-visible) { color: var(--hoverColor); }
+
+.copy-status:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  bottom: 100%;
+  padding: 3px 8px;
+  white-space: nowrap;
+  background: var(--foregroundColor);
+  color: var(--backgroundColor);
+  border-radius: 3px;
+}
+
+.e2-text .snippet pre {
+  padding: 4px var(--inset) 16px;
+  margin: 0;
+  background: none;
+}
+
+@media screen {
+  .snippet:not(.compact) pre:not(.wrapped) wbr { display: none; }
+}
+
+.e2-text .compact pre,
+.e2-text .compact pre code,
+.e2-text pre.wrapped,
+.e2-text pre.wrapped code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.snippet.compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  background: transparent;
+  margin-block: 12px 18px;
+}
+
+.compact .snippet-tools {
+  grid-area: 1 / 2;
+  padding: 0;
+}
+
+.compact .copy-code {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  color: var(--mutedColor);
+}
+
+.e2-text .compact pre {
+  grid-area: 1 / 1;
+  padding: 6px 0 6px 2em;
+}
+
+.e2-text .compact.command pre::before {
+  float: left;
+  margin-left: -1.65em;
+  content: "$";
+  color: light-dark(#a33f17, #f49873);
+  user-select: none;
+}
+
+.e2-text .plaintext pre { color: var(--foregroundColor); }
+.e2-text .compact.plaintext pre {
+  padding-left: 1em;
+  border-left: 2px solid var(--thinRuleColor);
+}
+
+@media (max-width: 639px) {
+  .snippet { --inset: 12px; }
+  .e2-text .snippet pre { font-size: 14px; line-height: 21px; }
+  .e2-text .compact pre { padding-left: 1em; }
+  .e2-text .compact.command pre { padding-left: 1.65em; }
+}
+
+@media (pointer: coarse) {
+  .snippet-tools button { min-height: 44px; min-width: 44px; }
+}
+
+/* Tables retain their original structure and headings for assistive technology. */
+.reading-table { margin: 18px 0 26px; }
+.reading-table .cell-label { display: none; }
+.reading-table table { margin: 0; }
+.reading-table :is(th, td) { overflow-wrap: anywhere; }
+.reading-table:not([data-layout=signals]) tbody td:first-child { font-weight: 600; }
+.reading-table[data-layout=signals] th { min-width: 5em; }
+.reading-table[data-layout=signals] th:nth-child(2) { min-width: 7.5em; }
+.reading-table:not([data-layout=signals]) th:first-child { width: 22%; }
+.reading-table[data-layout=questions] th:nth-child(2) { width: 32%; }
+.reading-table[data-layout=compare] th:nth-child(2) { width: 36%; }
+
+@media screen and (max-width: 639px) {
+  .reading-table.adapted table,
+  .reading-table.adapted tbody {
+    display: block;
+    overflow: visible;
+  }
+
+  .reading-table.adapted thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .reading-table.adapted tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px 14px;
+  }
+
+  .reading-table.adapted tr + tr {
+    border-top: 1px solid var(--thinRuleColor);
+    margin-top: 18px;
+    padding-top: 18px;
+  }
+
+  .reading-table.adapted tr td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font: 15px/22px var(--mainFontFamily);
+    color: var(--mutedColor);
+    text-wrap: pretty;
+  }
+
+  .reading-table.adapted .cell-label {
+    display: inline;
+    margin-right: 0.5em;
+    font-weight: 600;
+    color: var(--foregroundColor);
+  }
+
+  .reading-table.adapted td[role=rowheader] {
+    grid-column: 1 / -1;
+    color: var(--headingsColor);
+    font: bold 19px/25px var(--readingFontFamily);
+  }
+
+  .reading-table[data-layout=questions].adapted td:nth-child(2) {
+    font: var(--noteTextFontSize) / var(--noteTextLineHeight) var(--readingFontFamily);
+    color: var(--foregroundColor);
+  }
+
+  .reading-table[data-layout=compare].adapted tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reading-table[data-layout=signals].adapted tbody tr {
+    grid-template-columns: 1fr 1.4fr 1fr;
+    column-gap: 8px;
+  }
+
+  .reading-table[data-layout=signals] td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .reading-table[data-layout=compare].adapted .cell-label,
+  .reading-table[data-layout=signals].adapted td:not(:last-child) .cell-label {
+    display: block;
+    font-size: var(--smallFontSize);
+    margin: 0 0 2px;
+  }
+}
+
+/* Screenshots open at their intrinsic resolution in the shared figure viewer. */
+.article-figure .image-expand {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.article-figure img {
+  outline: 1px solid var(--imageBorderColor);
+  outline-offset: -1px;
+}
+
+.article-figure .image-expand:hover img { outline-color: var(--linkColor); }
+
+/* Align the first letter with the column, including quotes inside emphasis. */
+.note-header :is(h1, p),
+.note-body > :is(p, h2, h3, h4) {
+  hanging-punctuation: first allow-end last;
+}
+
+.note-body :is(h2, h3, h4, h5, h6)[id] {
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+.note-body .heading-link {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  width: 36px;
+  color: var(--mutedColor);
+  font: normal 18px / 1.65 var(--mainFontFamily);
+  text-align: center;
+  text-indent: 0;
+  text-decoration: none;
+  opacity: 0;
+}
+
+.heading-link::before { content: "#"; }
+.note-body :is(:hover, :target) > .heading-link,
+.note-body .heading-link:focus-visible { opacity: 1; }
+.note-body .heading-link:is(:hover, :focus-visible) { color: var(--hoverColor); }
+
+@media (hover: none), (max-width: 767px) {
+  .note-body :has(> .heading-link) { padding-right: 28px; }
+  .note-body .heading-link {
+    right: -6px;
+    opacity: 1;
+    width: 32px;
+  }
+}
+
+/* The original endnote remains the target in every layout. */
+.footnote-definition,
+.footnote-reference a {
+  scroll-margin-block: 25vh;
+}
+
+.footnote-definition:target { border-color: var(--linkColor); }
+.footnote-reference a {
+  position: relative;
+}
+
+.footnote-reference a::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
+}
+
+.footnote-reference a:is(:hover, :target, :focus-visible) {
+  color: var(--hoverColor);
+  text-decoration: underline;
+}
+
+.footnote-definition .note-back {
+  display: inline-block;
+  min-width: 28px;
+  padding: 6px 4px;
+  margin: -6px 0 -6px -4px;
+  text-decoration: none;
+  line-height: 1.4;
+}
+
+.note-body .footnote-definition > :is(ul, ol) {
+  padding-left: 1.1em;
+}
+
+.note-body .footnote-definition li { padding-left: 0; }
+
+@media screen and (min-width: 1120px) {
+  .note-main .note-body.has-sidenotes {
+    position: relative;
+    max-width: var(--articleWideMeasure);
+    min-height: var(--notes-height);
+  }
+
+  .note-body.has-sidenotes .footnote-definition {
+    position: absolute;
+    top: var(--note-top);
+    left: calc(100% + 36px);
+    width: clamp(224px, 20vw, 240px);
+    margin: 0;
+    padding-top: 8px;
+    color: var(--mutedColor);
+  }
+
+  /* Reserve the right margin for the contents when both are present. */
+  .note-layout .note-body.has-sidenotes .footnote-definition {
+    left: auto;
+    right: calc(100% + 40px);
+  }
+}
+
+/* Mermaid embeds ID-scoped colors. Keep the existing SVG and its zoom state
+   while the palette changes, including in the print preview. */
+.mermaid svg .node :is(rect, circle, ellipse, polygon, path) {
+  fill: var(--diagramPrimaryBackgroundColor) !important;
+  stroke: var(--diagramPrimaryBorderColor) !important;
+}
+.mermaid svg .cluster rect {
+  fill: var(--diagramClusterBackgroundColor) !important;
+  stroke: var(--diagramClusterBorderColor) !important;
+}
+.mermaid svg :is(text, tspan) { fill: var(--foregroundColor) !important; }
+.mermaid svg .edgeLabel rect { fill: var(--backgroundColor) !important; }
+.mermaid svg .flowchart-link { stroke: var(--diagramLineColor) !important; }
+.mermaid svg marker path {
+  stroke: var(--diagramLineColor) !important;
+  fill: var(--diagramLineColor) !important;
+}
+
+/* The reading path ends at the same measure as the body, even after a wide figure. */
+.reading-end {
+  max-width: var(--articleMeasure);
+  margin-top: 32px;
+}
+
+.related-writing {
+  font: 18px/25px var(--readingFontFamily);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.related-writing h2 {
+  scroll-margin-top: 24px;
+  color: var(--mutedColor);
+  font: 600 var(--smallFontSize) / var(--smallLineHeight) var(--mainFontFamily);
+}
+
+.related-writing h3 {
+  margin: 6px 0;
+  font: bold clamp(20px, 3vw, 23px)/1.22 var(--readingFontFamily);
+  text-wrap: balance;
+}
+
+.related-writing .writing-list {
+  margin-top: 16px;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.note-navigation {
+  margin-top: 14px;
+}
+
+.note-navigation a {
+  padding-block: 5px;
+}
+
+.note-navigation a:last-child {
+  margin-inline-start: auto;
+}
+
+.note-navigation-shortcut {
+  color: var(--mutedColor);
+  display: inline-block;
+  margin-left: 5px;
+}
+
+@media screen {
+  .common > .content {
+    margin-bottom: 16px;
+  }
+
+  .common > .footer {
+    padding-block: 14px 28px;
+    row-gap: 6px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .note-navigation .note-navigation-shortcut {
+    display: none;
+  }
+
+  .reading-end .note-navigation {
+    column-gap: 12px;
+  }
+}

@@ -54,43 +54,62 @@
 {% endblock head_links %}
 
 {% block content %}
-{% set section = get_section(path="_index.md") %}
-
 {% if paginator.current_index == 1 %}
-<section class="home-intro" aria-label="About Andrey Krisanov">
-  <p class="home-intro-about">
-    Hi, I'm Andrey. This is where I write about software, systems, and things I learn while building them.
-  </p>
-</section>
-
-<section class="home-writing-section selected-writing" aria-labelledby="selected-writing-title">
-  <h2 id="selected-writing-title" class="article-list-heading">Selected writing</h2>
-  {% for page in section.pages %}
-    {% set is_selected = page.extra.selected or false %}
-    {% if is_selected %}
-      {{ <article_card page={page} /> }}
+{% set writing = get_section(path="_index.md") %}
+{% set latest = writing.pages | first %}
+{% set selected = [post for post in writing.pages[1:] if post.extra.selected][:4] %}
+{% set selected_paths = [post.path for post in selected] %}
+{% set earlier = [post for post in paginator.pages[1:] if post.path not in selected_paths] %}
+<div class="home-writing">
+  {% if latest %}
+  <article class="latest-article" data-kind="{{ (latest.extra.kind or 'article') | escape_xml | safe }}">
+    {{ <article_meta post={latest} /> }}
+    <h1 class="note-title"><a href="{{ latest.permalink | safe }}">{{ <article_title post={latest} /> }}</a></h1>
+    {% if latest.extra.lead %}
+    <p class="note-lead">{{ <prose text={latest.extra.lead} /> }}</p>
+    {% elif latest.summary %}
+    <div class="note-summary e2-text">
+      {{ latest.summary | safe }}
+    </div>
     {% endif %}
-  {% endfor %}
-</section>
+  </article>
+  {% endif %}
 
-<section class="home-writing-section latest-writing" aria-labelledby="latest-writing-title">
-  <h2 id="latest-writing-title" class="article-list-heading">Latest writing</h2>
-  {% for page in paginator.pages %}
-    {% set is_selected = page.extra.selected or false %}
-    {% if not is_selected %}
-      {{ <article_card page={page} /> }}
-    {% endif %}
-  {% endfor %}
-</section>
+  {% if selected %}
+  <section class="writing-section" aria-labelledby="selected-writing-title">
+    <h2 id="selected-writing-title">Selected writing</h2>
+    <ul class="writing-list selected-writing" role="list">
+      {% for post in selected %}
+      <li><a href="{{ post.permalink | safe }}">{{ <prose text={post.title} /> }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if earlier %}
+  <section class="writing-section earlier-writing" aria-labelledby="earlier-writing-title">
+    <h2 id="earlier-writing-title">Earlier writing</h2>
+    <ul class="writing-list" role="list">
+      {% for post in earlier %}
+      {{ <writing_row post={post} show_year={true} /> }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {{ <writing_navigation older_url="/archive/" older_label="All articles by year" /> }}
+</div>
 {% else %}
-{% for page in paginator.pages %}
-  {{ <article_card page={page} /> }}
-{% endfor %}
-{% endif %}
+<h1 class="note-title">Earlier writing</h1>
+<ul class="writing-list earlier-writing" role="list">
+  {% for post in paginator.pages %}
+  {{ <writing_row post={post} show_year={true} /> }}
+  {% endfor %}
+</ul>
 {{ <writing_navigation
   newer_url={paginator.previous or ""}
   newer_label="Newer writing"
   older_url={paginator.next or ""}
   older_label="Earlier writing"
 /> }}
+{% endif %}
 {% endblock content %}

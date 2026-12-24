@@ -19,11 +19,12 @@ taxonomies = [{ name = "tags", feed = true }]
 [markdown]
 render_emoji = false
 external_links_target_blank = true
-smart_punctuation = false
+smart_punctuation = true
 
 [markdown.highlighting]
-light_theme = "catppuccin-latte"
-dark_theme = "catppuccin-mocha"
+# article.css maps Solarized token classes to both paper palettes.
+style = "class"
+theme = "solarized-light"
 
 [extra]
 blog_subtitle = "Notes on software, systems, and things I learn along the way"
@@ -33,6 +34,7 @@ github_url = "https://github.com/akrisanov"
 linkedin_url = "https://www.linkedin.com/in/akrisanov/"
 x_url = "https://x.com/_akrisanov"
 twitter_handle = "@_akrisanov"
+social_preview_theme = "light"
 default_social_image = "https://akrisanov.com/images/userpic-square.jpg"
 
 [link_checker]

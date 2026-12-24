@@ -9,7 +9,7 @@ tags = ["helix", "python", "developer-tooling", "lsp"]
 
 [extra]
 keywords = "helix, python, developer-tooling, lsp, ty, ruff"
-toc = false
+kind = "note"
 static_thumbnail = "/images/social-helix-python.png"
 
 +++
@@ -35,7 +35,7 @@ hx --health python
 
 In my case, the output looks like this:
 
-```shell
+```text
 Configured language servers:
   ✘ ty: 'ty' not found in $PATH
   ✘ ruff: 'ruff' not found in $PATH
@@ -80,7 +80,7 @@ hx --health python
 
 The output should now look like this:
 
-```shell
+```text
 Configured language servers:
   ✓ ty: /Users/akrisanov/.local/bin/ty
   ✓ ruff: /Users/akrisanov/.local/bin/ruff

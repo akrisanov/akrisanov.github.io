@@ -10,7 +10,7 @@ tags = ["ruby", "gemfile", "best-practices"]
 
 [extra]
 keywords = "ruby, bundler, gemfile, dependency management, bundler audit, license finder"
-toc = true
+kind = "guide"
 
 static_thumbnail = "/images/social-seven-steps-to-maintain-your-gemfile.png"
 

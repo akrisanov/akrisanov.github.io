@@ -1,0 +1,27 @@
+{% extends "static_page.html" %}
+
+{% block content %}
+{% set writing = get_section(path="_index.md") %}
+{% set by_year = writing.pages | group_by(attribute="year") %}
+{% set years = [year for year, posts in by_year] | sort | reverse %}
+<div class="writing-archive">
+  <h1 class="note-title">{{ page.title | escape_xml | safe }}</h1>
+  <nav class="archive-years" aria-label="Browse by year">
+    {% for year in years %}
+    <a href="#year-{{ year }}">{{ year }}</a>
+    {% endfor %}
+    <a href="/topics/">By topic</a>
+  </nav>
+
+  {% for year in years %}
+  <section class="writing-section" aria-labelledby="year-{{ year }}">
+    <h2 id="year-{{ year }}">{{ year }}</h2>
+    <ul class="writing-list" role="list">
+      {% for post in by_year[year] %}
+      {{ <writing_row post={post} /> }}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endblock content %}

@@ -1,0 +1,9 @@
+{# Keep one full title for links, metadata and feeds. Splitting is opt-in. #}
+{% component article_title(post) -%}
+  {%- if post.extra.split_title and ": " in post.title -%}
+    {%- set parts = post.title | split(pat=": ") -%}
+    {{- <prose text={parts[0]} /> }}<span class="note-title-separator">: </span><span class="note-subtitle">{{ <prose text={parts[1:] | join(sep=": ")} /> }}</span>
+  {%- else -%}
+    {{- <prose text={post.title} /> -}}
+  {%- endif -%}
+{%- endcomponent article_title %}

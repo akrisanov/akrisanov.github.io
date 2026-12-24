@@ -9,7 +9,8 @@ tags = ["cpp", "macos", "apple-silicon", "llvm", "cmake", "developer-tooling"]
 
 [extra]
 keywords = "cpp, macos, apple-silicon, llvm, cmake, developer-tooling"
-toc = true
+kind = "guide"
+versions = "C++20"
 static_thumbnail = "/images/social-macos-apple-silicon-cpp-setup.png"
 
 +++
@@ -93,7 +94,7 @@ rehash
 
 For a small learning project, I use this structure:
 
-```shell
+```text
 cpp-lab/
   CMakeLists.txt
   src/

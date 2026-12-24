@@ -21,6 +21,7 @@
       <description xml:base="{{ page.permalink | escape_xml | safe }}"><![CDATA[
         <p>Published: {{ page.date | date(format="%Y-%m-%d") }}</p>
         {% if page.updated %}<p>Updated: {{ page.updated | date(format="%Y-%m-%d") }}</p>{% endif %}
+        {% if page.extra.lead %}<p><em>{{ <prose text={page.extra.lead} /> }}</em></p>{% endif %}
         {% if page.summary %}
           {{ page.summary | safe }}
         {% else %}
