@@ -102,7 +102,7 @@ It only bounds how many health-check requests LiteLLM runs concurrently.</p>
 <tr><td>LiteLLM model health check</td><td>Test a deployment and update model health state</td><td>Yes</td></tr>
 </tbody></table>
 </div>
-<div class="article-key-point"><p>A LiteLLM model health check is inference traffic.
+<div class="callout callout-key-point"><p>A LiteLLM model health check is inference traffic.
 For a paid upstream API, health-check policy is also a cost-control decision.</p>
 </div>
 <h2 id="what-we-changed">What we changed<a class="heading-link" href="#what-we-changed" aria-label="Link to this section" title="Link to this section"></a>
@@ -165,15 +165,13 @@ usage view was what exposed this incident.</li>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>GET /health/shared-status</span></span></code></pre>
 <p>It reports Redis availability, lock state, cache age, and the pod that produced the cached result.
 This is useful for verifying that cross-pod coordination is actually working.</p>
-<aside class="article-scope-note" aria-label="Ecosystem snapshot">
-  <div class="article-scope-note-title">
-    Ecosystem snapshot ·
-    <time datetime="2026-08-15">August 15, 2026</time>
+<aside class="callout callout-note" aria-label="Ecosystem snapshot">
+  <div class="callout-title">
+    Ecosystem snapshot · <time datetime="2026-08-15">August 15, 2026</time>
   </div>
-  <div class="article-scope-note-body"><p>The incident occurred on LiteLLM 1.82.x. The present-day behavior and configuration in this article were verified
+  <p>The incident occurred on LiteLLM 1.82.x. The present-day behavior and configuration in this article were verified
 against LiteLLM 1.96.2 as of August 15, 2026. Health-check behavior has changed over time, so verify it against the
 version you deploy.</p>
-</div>
 </aside>
 <h2 id="sources-and-further-reading">Sources and further reading<a class="heading-link" href="#sources-and-further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
@@ -223,15 +221,13 @@ gained inference-aware extensions. KServe has introduced a separate API for gene
 has become a building block for multi-node model servers, while <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d/">llm-d</a> coordinates
 routing and distributed inference optimizations around engines such as <a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a>.</p>
 <p>These capabilities also introduce more controllers, APIs, compatibility constraints, and failure modes.</p>
-<aside class="article-scope-note" aria-label="Ecosystem snapshot">
-  <div class="article-scope-note-title">
-    Ecosystem snapshot ·
-    <time datetime="2026-07-26">July 26, 2026</time>
+<aside class="callout callout-note" aria-label="Ecosystem snapshot">
+  <div class="callout-title">
+    Ecosystem snapshot · <time datetime="2026-07-26">July 26, 2026</time>
   </div>
-  <div class="article-scope-note-body"><p>This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
+  <p>This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
 and related production model-serving projects. The ecosystem evolves quickly, so verify version compatibility
 before adopting a particular combination.</p>
-</div>
 </aside>
 <nav class="article-decision-guide" aria-label="Deployment guidance">
   <span class="article-decision-guide-label">Choose a deployment:</span>
@@ -648,7 +644,7 @@ capacity.</li>
 </ul>
 <p>Inference performance still depends on the model engine, kernels, quantization, batching, KV-cache management,
 accelerator topology, and request characteristics. Kubernetes supplies control, placement, lifecycle, and routing.</p>
-<div class="article-key-point"><p>Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
+<div class="callout callout-key-point"><p>Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
 the existing architecture has reached its limit.</p>
 </div>
 <h2 id="sources-and-further-reading">Sources and further reading<a class="heading-link" href="#sources-and-further-reading" aria-label="Link to this section" title="Link to this section"></a>

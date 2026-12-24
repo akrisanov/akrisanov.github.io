@@ -78,12 +78,13 @@ converted files to <code>alac</code>:</p>
   />
   <figcaption class="media-caption">The uploaded album</figcaption>
 </figure>
-<aside class="callout callout-warning" aria-label="Audio quality note">
-  <p>
-    The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
-    a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
-    releases you buy or rip.
-  </p>
+<aside class="callout callout-warning" aria-label="Audio quality">
+  <div class="callout-title">
+    Audio quality
+  </div>
+  <p>The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
+a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
+releases you buy or rip.</p>
 </aside>
 
         

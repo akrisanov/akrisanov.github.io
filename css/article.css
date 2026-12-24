@@ -37,23 +37,36 @@
   font-style: normal;
 }
 
-/* A key sentence should stand apart without resembling a warning or a heading. */
-.article-key-point {
+/* Keep editorial asides aligned with the reading column. */
+.callout {
+  --calloutAccent: var(--linkColor);
   max-width: var(--articleMeasure);
-  margin: 1.6em 0;
-  padding-inline-start: 1em;
-  border-inline-start: 2px solid var(--linkColor);
-  color: var(--keyPointColor);
+  margin: 28px 0;
+  padding-inline-start: var(--noteTextFontSize);
+  border-inline-start: 2px solid var(--calloutAccent);
+  font: 17px/25px var(--readingFontFamily);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-.note-body .article-key-point p {
-  margin: 0;
-  font-size: 1.25em;
-  line-height: 1.32;
+.callout-warning { --calloutAccent: var(--warningColor); }
+.callout-danger { --calloutAccent: var(--dangerColor); }
+
+.callout-title {
+  color: var(--calloutAccent);
+  font-weight: bold;
+  margin-bottom: 4px;
   text-wrap: balance;
 }
 
-.note-body .article-key-point p + p { margin-top: 0.5em; }
+.callout > :last-child { margin-bottom: 0; }
+
+.callout-key-point {
+  font-size: calc(1.25 * var(--noteTextFontSize));
+  line-height: 1.32;
+}
+
+.note-body .callout-key-point p { text-wrap: balance; }
 
 /* Spacing is local to the reading column. Keep captions with their subject. */
 @media screen {
@@ -74,29 +87,6 @@
   .note-body > :is(.article-figure, .image-swap) + :is(.article-figure, .image-swap) {
     margin-top: 1.8em;
   }
-}
-
-.article-scope-note {
-  max-width: var(--articleMeasure);
-  margin: 26px 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--thinRuleColor);
-  color: var(--mutedColor);
-  font-size: 16px;
-  line-height: 24px;
-  text-wrap: pretty;
-}
-
-.article-scope-note-title {
-  display: inline;
-  margin-right: 4px;
-  color: var(--foregroundColor);
-  font-weight: bold;
-}
-
-.article-scope-note-body,
-.article-scope-note-body > p:only-child {
-  display: inline;
 }
 
 .article-decision-guide {

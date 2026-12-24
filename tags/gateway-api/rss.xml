@@ -35,15 +35,13 @@ gained inference-aware extensions. KServe has introduced a separate API for gene
 has become a building block for multi-node model servers, while <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d/">llm-d</a> coordinates
 routing and distributed inference optimizations around engines such as <a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a>.</p>
 <p>These capabilities also introduce more controllers, APIs, compatibility constraints, and failure modes.</p>
-<aside class="article-scope-note" aria-label="Ecosystem snapshot">
-  <div class="article-scope-note-title">
-    Ecosystem snapshot ·
-    <time datetime="2026-07-26">July 26, 2026</time>
+<aside class="callout callout-note" aria-label="Ecosystem snapshot">
+  <div class="callout-title">
+    Ecosystem snapshot · <time datetime="2026-07-26">July 26, 2026</time>
   </div>
-  <div class="article-scope-note-body"><p>This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
+  <p>This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
 and related production model-serving projects. The ecosystem evolves quickly, so verify version compatibility
 before adopting a particular combination.</p>
-</div>
 </aside>
 <nav class="article-decision-guide" aria-label="Deployment guidance">
   <span class="article-decision-guide-label">Choose a deployment:</span>
@@ -460,7 +458,7 @@ capacity.</li>
 </ul>
 <p>Inference performance still depends on the model engine, kernels, quantization, batching, KV-cache management,
 accelerator topology, and request characteristics. Kubernetes supplies control, placement, lifecycle, and routing.</p>
-<div class="article-key-point"><p>Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
+<div class="callout callout-key-point"><p>Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
 the existing architecture has reached its limit.</p>
 </div>
 <h2 id="sources-and-further-reading">Sources and further reading<a class="heading-link" href="#sources-and-further-reading" aria-label="Link to this section" title="Link to this section"></a>
