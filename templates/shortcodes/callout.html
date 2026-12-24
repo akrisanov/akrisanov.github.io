@@ -1,0 +1,15 @@
+{% component callout(kind="note", title="", as_of="", scope=false) %}
+{% if kind == "key_point" %}
+<div class="callout callout-key-point">{{ body | markdown | safe }}</div>
+{% else %}
+{% set labels = {"note": "Note", "warning": "Warning", "danger": "Danger"} %}
+{% if kind not in labels %}{% set kind = "note" %}{% endif %}
+{% set label = title or labels[kind] %}
+<aside class="callout callout-{{ kind }}"{% if scope %} data-version-scope{% endif %} aria-label="{{ <prose text={label} /> }}">
+  <div class="callout-title">
+    {{ <prose text={label} /> }}{% if as_of %} · <time datetime="{{ as_of | escape_xml | safe }}">{{ as_of | date(format="%B %-d, %Y") }}</time>{% endif %}
+  </div>
+  {{ body | markdown | safe }}
+</aside>
+{% endif %}
+{% endcomponent callout %}

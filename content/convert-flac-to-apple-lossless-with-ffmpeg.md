@@ -87,10 +87,8 @@ Drag the `alac` directory into Apple Music to import the album and upload its tr
   <figcaption class="media-caption">The uploaded album</figcaption>
 </figure>
 
-<aside class="callout callout-warning" aria-label="Audio quality note">
-  <p>
-    The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
-    a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
-    releases you buy or rip.
-  </p>
-</aside>
+{% <callout title="Audio quality" kind="warning"> %}
+The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
+a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
+releases you buy or rip.
+{% </callout> %}

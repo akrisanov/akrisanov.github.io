@@ -88,9 +88,7 @@ the repository.
 You can also generate the lockfile in a Docker container. Use the same operating system, architecture, and Python
 version as the deployment target. See [Building Multi-Arch Images for Arm and x86](/multi-arch-docker-images/).
 
-<aside class="callout callout-bdc" aria-label="Alternative dependency tools">
-  <p>
-    Tools such as Poetry provide their own lockfile workflows. This GitHub Actions approach is useful for projects
-    that use pip and pip-tools.
-  </p>
-</aside>
+{% <callout title="Alternative dependency tools"> %}
+Tools such as Poetry provide their own lockfile workflows. This GitHub Actions approach is useful for projects
+that use pip and pip-tools.
+{% </callout> %}

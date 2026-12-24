@@ -125,10 +125,10 @@ This is the distinction that matters:
 | LiteLLM model health check | Test a deployment and update model health state | Yes           |
 {% </reading_table> %}
 
-{% <key_point> %}
+{% <callout kind="key_point"> %}
 A LiteLLM model health check is inference traffic.
 For a paid upstream API, health-check policy is also a cost-control decision.
-{% </key_point> %}
+{% </callout> %}
 
 ## What we changed
 
@@ -211,11 +211,11 @@ GET /health/shared-status
 It reports Redis availability, lock state, cache age, and the pod that produced the cached result.
 This is useful for verifying that cross-pod coordination is actually working.
 
-{% <scope_note as_of="August 15, 2026" datetime="2026-08-15"> %}
+{% <callout title="Ecosystem snapshot" as_of="2026-08-15"> %}
 The incident occurred on LiteLLM 1.82.x. The present-day behavior and configuration in this article were verified
 against LiteLLM 1.96.2 as of August 15, 2026. Health-check behavior has changed over time, so verify it against the
 version you deploy.
-{% </scope_note> %}
+{% </callout> %}
 
 ## Sources and further reading
 

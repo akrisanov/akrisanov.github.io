@@ -20,13 +20,9 @@
   --imageBorderColor: var(--thinRuleColor);
   --inlineCodeBackgroundColor: rgb(33 30 26 / 5%);
   --inlineCodeColor: #374e5c;
-  --scopeNoteBackgroundColor: rgb(61 96 119 / 6%);
-  --keyPointColor: var(--foregroundColor);
   --tableHeaderBackgroundColor: #eee8dc;
   --warningColor: #825008;
-  --warningBackgroundColor: rgb(137 82 0 / 7%);
   --dangerColor: #a12032;
-  --dangerBackgroundColor: rgb(161 32 50 / 7%);
   --modalBackdropColor: rgb(19 17 14 / 72%);
 
   --diagramPrimaryBackgroundColor: #e4eced;
@@ -821,7 +817,7 @@ html {
 
 @media screen and (max-width: 679px) {
   /* Keep the version in the guide's scope note when it is already explained there. */
-  .note-main:has(.article-scope-note) .guide-versions {
+  .note-main:has([data-version-scope]) .guide-versions {
     display: none;
   }
 
@@ -1162,7 +1158,7 @@ html {
 /* --- Rich text --- */
 .e2-text :is(table, figcaption, .media-caption, .img-title, .footnote-definition,
   .article-decision-guide, .mermaid-toolbar,
-  .callout, .further-reading-description) {
+  .further-reading-description) {
   font-family: var(--mainFontFamily);
 }
 
@@ -1738,56 +1734,6 @@ html {
 }
 
 /* --- Legacy rich-text components still used by older posts --- */
-.e2-text .callout {
-  max-width: var(--articleWideMeasure);
-  margin: 28px 0;
-  padding: 16px 18px;
-  border: 1px solid var(--thinRuleColor);
-  border-left: 3px solid var(--linkColor);
-  border-radius: 8px;
-  background: var(--scopeNoteBackgroundColor);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.e2-text .callout p {
-  max-width: none;
-  margin-bottom: 10px;
-}
-
-.e2-text .callout p:last-child {
-  margin-bottom: 0;
-}
-
-.e2-text .callout-bdc {
-  border-left-color: var(--keyPointColor);
-  background: var(--tableHeaderBackgroundColor);
-}
-
-.e2-text .callout-warning {
-  border-left-color: var(--warningColor);
-  background: var(--warningBackgroundColor);
-}
-
-.e2-text .callout-warning strong {
-  color: var(--warningColor);
-}
-
-.e2-text .callout-danger {
-  border-left-color: var(--dangerColor);
-  background: var(--dangerBackgroundColor);
-}
-
-.e2-text .callout-danger strong {
-  color: var(--dangerColor);
-}
-
-.e2-text .callout .author {
-  font-size: 14px;
-  text-align: right;
-  opacity: 0.7;
-}
-
 .e2-text .dialogue p {
   max-width: none;
   margin: 0;

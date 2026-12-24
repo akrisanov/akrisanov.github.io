@@ -21,10 +21,11 @@ static_thumbnail = "/images/social-vllm-metrics.png"
 
 Requests may wait in the scheduler, long prompts may make prefill expensive, or token streaming may become uneven.
 
-<aside class="article-scope-note" aria-label="Version scope">
-  <div class="article-scope-note-title">Version scope</div>
-  <div class="article-scope-note-body">This guide targets vLLM 0.23.x and its default V1 engine. Metric names and semantics change between releases, so verify the <code>/metrics</code> output of the exact version and serving configuration you run before copying queries or alerts into production.</div>
-</aside>
+{% <callout title="Version scope" scope={true}> %}
+This guide targets vLLM 0.23.x and its default V1 engine. Metric names and semantics change between releases,
+so verify the `/metrics` output of the exact version and serving configuration you run before copying queries
+or alerts into production.
+{% </callout> %}
 
 This guide focuses on the metrics needed to diagnose latency, scheduler backlog, KV-cache pressure, throughput changes,
 and workload shifts during incidents and capacity reviews. The examples use Prometheus and Grafana.

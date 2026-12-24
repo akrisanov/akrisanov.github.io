@@ -33,11 +33,11 @@ routing and distributed inference optimizations around engines such as [vLLM](ht
 
 These capabilities also introduce more controllers, APIs, compatibility constraints, and failure modes.
 
-{% <scope_note as_of="July 26, 2026" datetime="2026-07-26"> %}
+{% <callout title="Ecosystem snapshot" as_of="2026-07-26"> %}
 This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
 and related production model-serving projects. The ecosystem evolves quickly, so verify version compatibility
 before adopting a particular combination.
-{% </scope_note> %}
+{% </callout> %}
 
 <nav class="article-decision-guide" aria-label="Deployment guidance">
   <span class="article-decision-guide-label">Choose a deployment:</span>
@@ -535,10 +535,10 @@ Do not adopt every available CRD. Every controller adds:
 Inference performance still depends on the model engine, kernels, quantization, batching, KV-cache management,
 accelerator topology, and request characteristics. Kubernetes supplies control, placement, lifecycle, and routing.
 
-{% <key_point> %}
+{% <callout kind="key_point"> %}
 Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
 the existing architecture has reached its limit.
-{% </key_point> %}
+{% </callout> %}
 
 ## Sources and further reading
 

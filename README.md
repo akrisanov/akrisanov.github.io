@@ -80,7 +80,7 @@ Both dates remain visible.
 
 To open an article with a quotation, put an `epigraph` at the start of
 the Markdown body. The source is optional. For an emphasized passage
-later in the article, use the existing `key_point` shortcode.
+later in the article, use a `callout` with `kind="key_point"`.
 
 ```markdown
 {% <epigraph source="Author, work"> %}
@@ -114,11 +114,28 @@ Put `---` between blank lines for a thematic break. Articles display it as
 a centered ⁂ and feeds retain the semantic horizontal rule. An epigraph
 has room for a source, while a key point emphasizes the author's own words.
 
+Use the `callout` shortcode for editorial asides. The body accepts Markdown.
+The default kind is `note`. Use `warning` for a precaution and `danger` for
+a risk of serious harm or data loss. Omit `title` to use the kind's label.
+Key points use larger text without a heading.
+
 ```markdown
-{% <key_point> %}
+{% <callout kind="key_point"> %}
 A LiteLLM model health check is inference traffic.
-{% </key_point> %}
+{% </callout> %}
+
+{% <callout title="Audio quality" kind="warning"> %}
+Converting a file to ALAC does not improve its source quality.
+{% </callout> %}
+
+{% <callout title="Ecosystem snapshot" as_of="2026-08-15"> %}
+The incident occurred on LiteLLM 1.82.x.
+{% </callout> %}
 ```
+
+Set `as_of` to an ISO date to show it beside the heading. When a guide's
+callout repeats the version from `extra.versions`, add `scope={true}` to
+hide the duplicate in the mobile header.
 
 Zola converts straight quotes, apostrophes, ellipses and double or triple
 hyphens in Markdown prose at build time. Use backticks for flags, commands
