@@ -311,6 +311,10 @@ summary:focus-visible {
 }
 
 /* --- Layout --- */
+html {
+  scrollbar-gutter: stable;
+}
+
 .common {
   margin: 0 auto;
   max-width: var(--maxWidth);
@@ -346,7 +350,7 @@ summary:focus-visible {
 /* --- Masthead and footer --- */
 .header-content {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: baseline;
   gap: 4px 20px;
   max-width: var(--articleMeasure);
@@ -365,6 +369,8 @@ summary:focus-visible {
 
 .userpic {
   position: absolute;
+  /* Center the portrait against the name and subtitle together. */
+  top: 3px;
   right: calc(100% + 16px);
   width: 48px;
   height: 48px;
@@ -395,41 +401,24 @@ summary:focus-visible {
 }
 
 .header-nav {
-  justify-self: end;
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  column-gap: 20px;
+  font-size: 15px;
 }
 
-.header-home {
-  grid-template-columns: 1fr auto;
-}
-
-.header-home .theme-switch {
-  grid-area: 1 / 2;
-}
-
-.header-home .header-nav a[href="/rss.xml"] {
+.header-nav a[href="/rss.xml"] {
   margin-inline-start: auto;
 }
 
 @media screen and (min-width: 640px) {
-  .header-home .userpic {
-    /* Center the portrait against the name and subtitle together. */
-    top: 3px;
-  }
-
-  .header-home .header-nav {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    margin-top: 10px;
-    column-gap: 20px;
-    font-size: 15px;
-  }
-
-  .header-home .header-nav a[href="/about/"] {
+  .header-nav a[href="/about/"] {
     margin-inline-start: 12px;
   }
 }
 
 .theme-switch {
+  grid-area: 1 / 2;
   position: relative;
   align-self: center;
   display: grid;
@@ -456,11 +445,6 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-@media screen and (min-width: 640px) and (max-width: 740px) {
-  .header-nav { column-gap: 9px; }
-  .header-content { column-gap: 15px; }
-}
-
 .header-nav a:visited,
 .footer a:visited,
 .archive-years a:visited {
@@ -469,7 +453,6 @@ summary:focus-visible {
 
 .header-nav a[aria-current] {
   color: var(--foregroundColor);
-  font-weight: 600;
   text-decoration: none;
 }
 
@@ -500,12 +483,9 @@ summary:focus-visible {
 
 @media screen and (max-width: 639px) {
   .header-content {
-    grid-template-columns: 1fr auto;
     padding-left: 0;
     column-gap: 4px;
   }
-
-  .theme-switch { grid-area: 1 / 2; }
 
   .site-name {
     gap: 12px;
@@ -517,10 +497,8 @@ summary:focus-visible {
   }
 
   .header-nav {
-    grid-column: 1 / -1;
-    justify-self: stretch;
     column-gap: clamp(6px, 15vw - 43px, 14px);
-    margin-top: 10px;
+    font-size: var(--smallFontSize);
   }
 
   .archive-years {

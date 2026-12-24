@@ -154,14 +154,13 @@
   <body>
     <div class="common">
       <header class="flag">
-        {% set is_home = current_path == "/" and paginator.current_index == 1 %}
-        <div class="header-content{% if is_home %} header-home{% endif %}">
+        <div class="header-content">
           <a class="site-name" href="/">
             <img class="userpic" src="/images/userpic-144.webp" alt=""
               width="144" height="144" decoding="async" fetchpriority="high" />
             {{ config.title | escape_xml | safe }}
           </a>
-          {% if is_home and config.extra.blog_subtitle %}
+          {% if config.extra.blog_subtitle %}
           <p class="blog-description">{{ config.extra.blog_subtitle | escape_xml | safe }}</p>
           {% endif %}
           <nav class="header-nav" aria-label="Navigation">

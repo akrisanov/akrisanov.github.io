@@ -36,13 +36,8 @@ while IFS= read -r -d '' page; do
   # Social metadata can also contain the subtitle on internal pages.
   header="${compact_html#*<header }"
   header="${header%%</header>*}"
-  if [[ "$page" == "$output_dir/index.html" ]]; then
-    if [[ "$header" != *header-home*blog-description*"$expected_subtitle"*header-nav* ]]; then
-      echo "Expected the homepage subtitle above the navigation: $page" >&2
-      status=1
-    fi
-  elif [[ "$header" == *header-home* || "$header" == *blog-description* ]]; then
-    echo "Expected a compact header: $page" >&2
+  if [[ "$header" != *site-name*blog-description*"$expected_subtitle"*header-nav*theme-switch* ]]; then
+    echo "Expected the shared subtitle above the navigation: $page" >&2
     status=1
   fi
 
@@ -56,4 +51,4 @@ if (( status != 0 )); then
   exit "$status"
 fi
 
-echo "Verified homepage and compact headers and navigation in every generated HTML page."
+echo "Verified the shared header and navigation in every generated HTML page."
