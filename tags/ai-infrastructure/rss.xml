@@ -198,22 +198,21 @@ The configuration in “What we changed” was checked against 1.96.2. Check the
         
         
         
-          <p>A recurring capacity-planning request for an internal LLM platform is:</p>
+          <p>Here’s a question I keep getting about capacity planning for an internal LLM platform.</p>
 <blockquote>
-<p>We have selected a model. Do we have enough capacity, and how many GPUs would we need for N users?</p>
+<p>We’ve picked a model. We’re rolling it out to 400 people. How many GPUs do we need?</p>
 </blockquote>
-<p>The question is missing the information needed to answer it.</p>
-<p>The model and its serving configuration determine the minimum resources required to start one replica.
-They don’t tell us how many requests that replica can handle while meeting the product’s latency and reliability requirements.
-That depends on prompt and response lengths, arrival rate, concurrency, cache reuse, calls per user task, traffic bursts,
-and competition with other workloads.</p>
-<div class="callout callout-key-point"><p>The model determines the footprint of one replica. The workload and service-level objectives determine how many
-replicas the product needs.</p>
-</div>
-<p>This guide describes how product and platform teams can replace capacity guesses with measurements. It is not a GPU calculator.</p>
+<p>What are those 400 people going to do with it?</p>
+<p>Maybe they’ll ask a chat assistant a couple of questions a day. Or maybe they’ll give a coding agent
+access to a repository and ask it to fix a failing test. How many times will the agent call the
+model before the test passes?</p>
+<p>Let’s work through the second case. I’ll make up the numbers so you can follow the calculation
+and substitute your own measurements.</p>
 <h2 id="three-different-capacity-questions">Three different capacity questions<a class="heading-link" href="#three-different-capacity-questions" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Capacity planning combines three separate questions.</p>
+<div class="callout callout-key-point"><p>The model and the way you serve it determine how many GPUs it takes to start one replica.
+The workload and your service-level objectives (SLOs) determine how many replicas you need.</p>
+</div>
 <div class="reading-table" data-layout="questions" data-detail="Inputs">
   <table><thead><tr><th>Question</th><th>What it means</th><th>Information required</th></tr></thead><tbody>
 <tr><td><strong>Replica footprint</strong></td><td>How many GPUs are required to start one model replica?</td><td>Exact checkpoint and revision, precision or quantization, context limit, parallelism strategy, runtime version, and serving configuration</td></tr>
@@ -221,39 +220,32 @@ replicas the product needs.</p>
 <tr><td><strong>Product capacity</strong></td><td>How many replicas and GPUs are required in production?</td><td>Peak offered load, SLO, isolation model, growth forecast, failure reserve, and degradation policy</td></tr>
 </tbody></table>
 </div>
-<p>The first question is mostly about memory and execution topology. The second requires a performance experiment.
-The third includes production demand and reliability requirements.</p>
-<p>This distinction also explains why an unallocated GPU isn’t immediately available as serving capacity.
-Before the platform can handle traffic, it must place a replica,
-load the model, allocate its KV cache, warm the runtime, pass readiness checks, and attach it to the request path.
-Depending on the model size and configuration, this can take <em>minutes</em>.
-If the startup time is longer than the product can handle during a busy period, reactive autoscaling won’t replace warm reserve.</p>
+<p>Suppose the model fits on two GPUs. We’ve answered the first question. We still don’t know
+whether one replica can keep up with our developers on Monday morning.</p>
+<p>And even if I have two GPUs sitting idle, it can take <em>minutes</em> to schedule a replica, load the weights,
+allocate the key–value (KV) cache, warm up the runtime, and start routing requests to it.
+If the morning rush is over by then, I’d rather keep a replica warm.</p>
 <h2 id="why-user-count-is-a-weak-capacity-signal">Why user count is a weak capacity signal<a class="heading-link" href="#why-user-count-is-a-weak-capacity-signal" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Two requests to the same model can have very different costs:</p>
-<ul>
-<li>a short question with a short answer</li>
-<li>a summarization request with tens of thousands of input tokens</li>
-<li>an agent step containing tool schemas and a long conversation history</li>
-<li>a request that reuses a cached prefix</li>
-<li>a long-running generation that keeps KV-cache blocks active</li>
-<li>a user task that triggers ten LLM calls, several tool calls, retries, and context compaction</li>
-</ul>
-<p>Modern inference engines such as vLLM combine requests through continuous batching.
-They schedule prompt processing (<strong>prefill</strong>) and token generation (<strong>decode</strong>) while managing a queue and KV cache.
-Prefill is usually more compute-intensive, while decode is often constrained by memory bandwidth and the number of active sequences.
-Changes in the input-length distribution can increase time to first token without changing the output throughput.
-Changes in concurrency or output length can make token streaming take longer and fill up the KV cache.</p>
-<p>This is why the following two products may have the same number of users but require very different capacity:</p>
-<ul>
-<li>a chat assistant used a few times per day</li>
-<li>a coding agent that performs many LLM calls for every user task</li>
-</ul>
-<div class="callout callout-key-point"><p>Capacity depends on the workload generated by the product over time, not the number of user accounts.</p>
-</div>
+<p>Take that failing test. Here’s one way a single <strong>run</strong> of the agent could play out.</p>
+<ol>
+<li>The model asks to see the test and the code it exercises. The agent reads both files.</li>
+<li>The model suggests a patch. The agent applies it and runs the test. It still fails.</li>
+<li>The agent sends the failure back to the model. The request times out.</li>
+<li>The agent retries. This time it gets a revised patch, and the test passes.</li>
+<li>The model summarizes the change for the developer.</li>
+</ol>
+<p>One task, five requests to the model, including a retry. The second request contains two files.
+The last one might produce a single sentence. And while the test suite is running, the developer
+is waiting even if the GPU is idle.</p>
+<p>An engine like vLLM batches requests together. A long prompt adds work during <strong>prefill</strong>, when
+the model processes the input. A long answer keeps the request in <strong>decode</strong>, generating tokens
+and occupying <a href="https://akrisanov.com/vllm/#pagedattention">KV-cache blocks</a>. A shared, cached prefix can save some
+of the prefill work on the next call.</p>
 <h2 id="start-with-workload-classes">Start with workload classes<a class="heading-link" href="#start-with-workload-classes" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Before collecting aggregate metrics, describe the operations the product performs:</p>
+<p>I’d split the traffic by what the product actually does. Even a single coding assistant might
+handle several of these workloads.</p>
 <div class="reading-table" data-layout="list" data-detail="">
   <table><thead><tr><th>Workload class</th><th>Typical shape</th></tr></thead><tbody>
 <tr><td>Interactive question answering</td><td>Short or medium prompt, short streamed response, latency-sensitive</td></tr>
@@ -264,44 +256,40 @@ Changes in concurrency or output length can make token streaming take longer and
 <tr><td>Batch generation</td><td>High throughput, less strict per-request latency</td></tr>
 </tbody></table>
 </div>
-<p>Do not build the workload only from successful demos. Include long tasks, tool failures, retries, user cancellations,
-large contexts, and sessions that require compaction. These cases often determine tail latency and production capacity.</p>
-<p>Model selection and capacity planning are related, but they shouldn’t be combined into one step.
-External APIs can help compare model quality quickly, but their throughput and latency do not predict a self-hosted deployment.
-The final candidates should be benchmarked against the target runtime and hardware.</p>
+<p>If you replay only the successful demos, you’ll miss the runs where a tool failed,
+the user gave up, or the agent had to summarize its own history to fit
+the next request into the context window.</p>
 <h2 id="define-slos-before-measuring-capacity">Define SLOs before measuring capacity<a class="heading-link" href="#define-slos-before-measuring-capacity" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>“Comfortable performance for 500 users” is not a measurable requirement. Define service-level objectives before testing.</p>
-<p>For streaming LLM applications, the main latency signals are:</p>
+<p>“Comfortable for 400 users” is hard to put on a Grafana dashboard.</p>
+<p>For our example, suppose we agree that at least 95% of calls must return the first token within
+two seconds. A timeout counts as a miss. We also want 95% of runs to finish successfully within
+a minute. These are two different clocks. A slow test suite could ruin the second number while
+the first one looks perfectly fine.</p>
+<p>For a streaming application, I’d ask where the user notices the delay.</p>
 <ul>
-<li><strong>time to first token (TTFT):</strong> how long the user waits before generation begins</li>
-<li><strong>inter-token latency (ITL):</strong> the gaps between streamed tokens and the pauses a user can notice</li>
-<li><strong>time per output token (TPOT):</strong> request-level decode time normalized by the number of generated tokens</li>
-<li><strong>end-to-end request latency:</strong> how long the complete LLM call takes</li>
-<li><strong>queue time:</strong> how long the request waits before execution</li>
-<li><strong>task or agent-run duration:</strong> how long the user waits for the complete workflow</li>
+<li><strong>Waiting for the answer to start?</strong> Measure time to first token (TTFT) and how much of it the request spent in the queue.</li>
+<li><strong>Reading an answer that keeps pausing?</strong> Check inter-token latency (ITL). Average time per output token (TPOT)
+can <a href="https://akrisanov.com/vllm-metrics/#request-level-tpot">hide a long pause</a>.</li>
+<li><strong>Waiting for the job to finish?</strong> Measure end-to-end latency for each model call and the duration of the entire run.</li>
 </ul>
-<p>Reliability signals matter as well:</p>
-<ul>
-<li>error and timeout rate</li>
-<li>cancellation rate</li>
-<li>model availability</li>
-<li>SLO attainment percentage</li>
-<li>behavior during overload, rollout, and infrastructure failure</li>
-</ul>
-<p>The product team should choose target values based on user experience and business requirements.
-The platform team can then test whether a model configuration meets them.</p>
-<p>Raw throughput is not the right optimization target. A server may complete more requests per second while allowing
-TTFT or TPOT to become unacceptable. A better concept is <strong>goodput</strong>: the request rate the system can sustain while
-meeting the defined latency objectives. The <a rel="noopener external" target="_blank" href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe paper</a>
-uses this framing for LLM serving, and current
-<a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/latest/cli/bench/serve/">vLLM benchmarking tools</a> can report SLO-constrained goodput.</p>
+<p>Agree on how to count errors, retries, and cancellations before the test. Decide which targets still apply
+during a rollout or a node failure.</p>
+<div class="callout callout-key-point"><p>For sizing, I want the highest arrival rate a warm replica can sustain while meeting the
+request-level targets. I’ll test the full run separately, tools and all.</p>
+</div>
+<p>It helps to look at <strong>goodput</strong> alongside throughput. How many requests per second finished successfully
+and met the latency targets? The <a rel="noopener external" target="_blank" href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">DistServe paper</a>
+explores this trade-off, and <a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/latest/cli/bench/serve/">vLLM Bench</a> can report
+goodput for request-level targets. You’ll still need the application to time a complete agent run.</p>
 <h2 id="observe-the-application-and-the-inference-platform">Observe the application and the inference platform<a class="heading-link" href="#observe-the-application-and-the-inference-platform" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Proper capacity planning needs two complementary views.</p>
+<p>Suppose our developer waited 90 seconds for the fix. Would another GPU have helped?</p>
 <h3 id="application-view">Application view<a class="heading-link" href="#application-view" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>For every LLM call, capture at least:</p>
+<p>Start with a trace of that run. I want to see which call waited on the test suite, which one
+timed out, and how much context the agent sent again on the retry. These are the fields I’d
+record for each call.</p>
 <div class="reading-table" data-layout="list" data-detail="">
   <table><thead><tr><th>Category</th><th>Example fields</th></tr></thead><tbody>
 <tr><td>Correlation</td><td><code>project</code>, <code>environment</code>, <code>session_id</code>, <code>run_id</code>, <code>llm_call_id</code>, <code>trace_id</code></td></tr>
@@ -314,66 +302,43 @@ uses this framing for LLM serving, and current
 <tr><td>Scenario</td><td>Workload class, agent-loop step, compaction or normal call</td></tr>
 </tbody></table>
 </div>
-<p>For an agentic application, one LLM call is too small a unit. The main unit should be the <strong>run</strong>: one execution of a user task.
-A run should record the number of LLM calls, tool calls, retries, and compactions.
-It should also record total token usage, maximum context length, models used, duration, final status, and a quality signal.</p>
-<p>A tracing system like <a rel="noopener external" target="_blank" href="https://langfuse.com/docs/observability/overview">Langfuse</a> can show LLM calls,
-retrieval, tools, and application logic as nested observations. Its data model also lets you group traces into
-<a rel="noopener external" target="_blank" href="https://langfuse.com/docs/observability/data-model">sessions</a>. Preserve the causal structure of the task regardless
-of the tracing system.</p>
+<p>Group the calls by <code>run_id</code>. For the run as a whole, keep the duration, final status, models used,
+token totals, largest context, and counts of model calls, tool calls, retries, and compactions.
+Record whether the fix actually worked. A fast answer that leaves the test broken is of limited use.</p>
+<p><a rel="noopener external" target="_blank" href="https://langfuse.com/docs/observability/overview">Langfuse</a>, for example, lets you nest model calls,
+retrieval, and tool calls in a trace and group related traces into <a rel="noopener external" target="_blank" href="https://langfuse.com/docs/observability/data-model">sessions</a>.</p>
+<p>Keep IDs such as <code>run_id</code> in traces or logs. Using them as Prometheus labels would create a new
+time series for every run. Pseudonymize user and business identifiers. For sizing, you can usually
+omit the source code, prompts, tool arguments, and terminal output.</p>
 <h3 id="inference-platform-view">Inference-platform view<a class="heading-link" href="#inference-platform-view" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>The inference layer usually exposes:</p>
-<ul>
-<li>running and waiting requests</li>
-<li>queue-time distribution</li>
-<li>prompt and generated token throughput</li>
-<li>TTFT, ITL, request-level TPOT, and end-to-end latency</li>
-<li>KV-cache usage, reuse, eviction, and preemption</li>
-<li>request failures and runtime errors</li>
-<li>GPU memory, utilization, throttling, and hardware health</li>
-</ul>
-<p>Measure offered load at the gateway and completed throughput at the model server.
-During overload, completed throughput may remain constant while the queue and incoming demand continue to grow.
-Finished requests alone can make a saturated system appear stable.</p>
-<p>For example, <a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/latest/usage/metrics/">vLLM production metrics</a> include queue depth, queue time,
-prompt and generation lengths, TTFT, inter-token latency, prefill and decode time, and KV-cache signals.</p>
-<p>The application explains <strong>what workload was created</strong>. The inference platform explains <strong>how the serving system
-handled it</strong>. Without both views, it is difficult to distinguish between an overloaded model server, unexpectedly
-large contexts, excessive calls per agent run, slow tools, retries, or contention with another tenant.</p>
-<p>Store high-cardinality identifiers in traces or logs, not Prometheus labels.
-Pseudonymize user and business identifiers.</p>
-<h2 id="preserve-workload-shape-not-only-averages">Preserve workload shape, not only averages<a class="heading-link" href="#preserve-workload-shape-not-only-averages" aria-label="Link to this section" title="Link to this section"></a>
+<p>Count incoming requests at the gateway and completions at the model server. If the gateway
+receives 30 requests a second and the engine finishes 24, where do the other six go?
+Check the queue, rejections, cancellations, and timeouts. The line for completed requests
+can stay perfectly flat all the way through an incident.</p>
+<p>For our 90-second run, line up the trace with the <a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/latest/usage/metrics/">vLLM metrics</a>.
+If the agent spent 70 seconds running tests, I’d leave the GPUs alone. If it spent 70 seconds
+in the scheduler queue, I’d check what else was running, how full the KV cache was, and whether
+vLLM was preempting requests.</p>
+<h2 id="preserve-workload-shape-not-only-averages">Replay the bursts, too<a class="heading-link" href="#preserve-workload-shape-not-only-averages" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Averages can hide the cases that cause queues and SLO violations. At minimum, analyze:</p>
-<ul>
-<li>requests per second and per minute</li>
-<li>concurrent LLM calls</li>
-<li>active user or agent runs</li>
-<li>input and output tokens over time</li>
-<li>p50, p95, and p99 input length</li>
-<li>p50, p95, and p99 output length</li>
-<li>p95 and p99 total context length</li>
-<li>LLM calls and tokens per run</li>
-<li>cache-hit and shared-prefix behavior</li>
-<li>retry and cancellation rates</li>
-<li>traffic by time of day</li>
-<li>peak-to-average ratio</li>
-<li>expected growth</li>
-<li>model mix</li>
-</ul>
-<p>Percentiles are useful for dashboards, but independent percentiles cannot reconstruct a workload.
-Input length, output length, arrival time, scenario, and cache behavior are correlated.
-Retain sanitized request metadata or a replayable trace so the benchmark preserves these relationships.</p>
-<p>Arrival patterns matter too. A closed-loop test, in which each virtual user sends a new request only after the
-previous one completes, reduces offered load when the server slows down. It can hide overload. For online serving,
-prefer an open-loop test that sends requests according to a controlled arrival rate and burstiness. vLLM’s serving
-benchmark supports request-rate, burstiness, warm-up, detailed per-request output, and timed-trace replay.
-<a rel="noopener external" target="_blank" href="https://mlcommons.org/benchmarks/inference-datacenter/">MLPerf’s server scenario</a> follows the same general principle
-by generating independent request arrivals and measuring the maximum rate that stays within a tail-latency constraint.</p>
-<h2 id="a-defensible-benchmarking-process">A defensible benchmarking process<a class="heading-link" href="#a-defensible-benchmarking-process" aria-label="Link to this section" title="Link to this section"></a>
+<p>Say our 400 developers start 120 runs a minute during the morning rush. At five model calls per
+run on average, that works out to 600 calls a minute, or 10 requests per second, once traffic settles.</p>
+<p>Of course, the requests don’t arrive evenly. Some runs started in the previous minute.
+Others are still waiting for a tool. Suppose the gateway trace shows 300 calls in the busiest
+ten seconds. That’s <strong>30 requests per second</strong> over that window. I’d test that rate and
+replay the burst to see how quickly the queue drains.</p>
+<p>Keep arrival times, input and output lengths, generation settings, prefix reuse, and retries
+together in a sanitized trace. You can’t reconstruct the run above from a P95 prompt length
+and a P95 answer length. They may belong to two completely different requests.</p>
+<p>In a <strong>closed-loop</strong> test, each virtual user waits for a response before sending the next request.
+As the server slows down, the load generator politely sends it less work. That can hide overload.</p>
+<p>For the replica test, I’d use <strong>open-loop</strong> arrivals. Send requests on a schedule even if the
+previous ones are still running. <a rel="noopener external" target="_blank" href="https://mlcommons.org/benchmarks/inference-datacenter/">MLPerf’s server scenario</a>
+uses the same principle. For the full agent test, schedule the <em>starts</em> of runs independently
+and let each run wait for its own tools and model calls.</p>
+<h2 id="a-defensible-benchmarking-process">How I’d benchmark one replica<a class="heading-link" href="#a-defensible-benchmarking-process" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Use the following loop for a new model or a material workload change.</p>
 <pre class="giallo z-code" ><code data-lang="mermaid"><span class="giallo-l"><span class="z-5">flowchart</span><span class="z-1"> LR</span></span>
 <span class="giallo-l"><span>    accTitle: The LLM capacity-planning loop</span></span>
 <span class="giallo-l"><span>    accDescr: Product scenarios produce application traces. Sanitized traces are replayed against a pinned model configuration. The SLO boundary determines the initial replica count, which is then validated in production and updated with new telemetry.</span></span>
@@ -392,10 +357,10 @@ by generating independent request arrivals and measuring the maximum rate that s
 <span class="giallo-l"><span>    Benchmark </span><span class="z-5">--&gt;</span><span> Boundary</span></span>
 <span class="giallo-l"><span>    Boundary </span><span class="z-5">--&gt;</span><span> Plan</span></span>
 <span class="giallo-l"><span>    Plan </span><span class="z-5">--&gt;</span><span> Production</span></span>
-<span class="giallo-l"><span>    Production </span><span class="z-5">--&gt;</span><span> Telemetry</span></span></code></pre><p class="mermaid-caption">Figure 1. Capacity planning is a feedback loop, not a one-time calculation.</p>
+<span class="giallo-l"><span>    Production </span><span class="z-5">--&gt;</span><span> Telemetry</span></span></code></pre><p class="mermaid-caption">Figure 1. Replay production traffic when the model, serving configuration, or workload changes.</p>
 <h3 id="1-pin-the-complete-serving-configuration">1. Pin the complete serving configuration<a class="heading-link" href="#1-pin-the-complete-serving-configuration" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Record:</p>
+<p>I want to be able to repeat the test after the next upgrade. I’d save the following with the results.</p>
 <ul>
 <li>model checkpoint and revision</li>
 <li>tokenizer and revision</li>
@@ -408,43 +373,43 @@ by generating independent request arrivals and measuring the maximum rate that s
 <li>scheduler, batching, and KV-cache settings</li>
 <li>GPU type, count, interconnect, CPU, memory, and software stack</li>
 </ul>
-<p>Changing any of these can affect memory usage, TTFT, TPOT, throughput, or quality. Rebenchmark after a material change.</p>
 <h3 id="2-use-the-target-hardware">2. Use the target hardware<a class="heading-link" href="#2-use-the-target-hardware" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Run a warm replica on the same hardware and topology as production. A benchmark on a different GPU,
-interconnect, runtime version, or parallelism plan can support comparisons, but not final sizing.</p>
+<p>Use the GPU type, interconnect, and parallelism you plan to deploy. An external API can help you
+decide whether the model writes decent patches. Its response time tells you very little about
+how fast the same model will run on your two GPUs.</p>
 <h3 id="3-replay-representative-work">3. Replay representative work<a class="heading-link" href="#3-replay-representative-work" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Use real, sanitized request metadata when available. Preserve the mix of workload classes, input and output lengths,
-arrival times, generation settings, cache reuse, and retries. Send warm-up requests before collecting results.</p>
+<p>Warm up the replica before collecting results. Replay the mix you saw at the gateway, including
+the long prompts and the retries. Keep a separate measurement of cold-start time for the rollout
+and failure tests.</p>
 <p>Tools such as <a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/latest/cli/bench/serve/">vLLM Bench</a> and
 <a rel="noopener external" target="_blank" href="https://docs.nvidia.com/aiperf/reference/ai-perf-metrics-reference">NVIDIA AIPerf</a> expose the latency and throughput
 metrics needed for this experiment.</p>
 <h3 id="4-increase-offered-load">4. Increase offered load<a class="heading-link" href="#4-increase-offered-load" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Increase the request rate incrementally. GPU utilization is not the stopping criterion.
-Continue until the system violates one or more constraints:</p>
-<ul>
-<li>TTFT or TPOT crosses its target</li>
-<li>queue time grows without recovering</li>
-<li>SLO attainment falls below the target</li>
-<li>errors, timeouts, or cancellations rise</li>
-<li>KV-cache pressure causes preemption or instability</li>
-</ul>
-<p>The highest stable rate before these failures is the sustainable capacity of that replica for that workload and SLO.</p>
+<p>Increase the arrival rate in steps. At each step, check whether the queue settles, how many calls
+meet the latency targets, and what happens to errors, timeouts, and cancellations. If the KV cache
+fills up and preemptions rise, check what happens to the gaps between tokens.</p>
+<p>Here’s a <strong>hypothetical</strong> result for our two-GPU replica. Remember, at least 95% of calls
+have to return the first token within two seconds.</p>
+<div class="reading-table" data-layout="list" data-detail="">
+  <table><thead><tr><th>Arrival rate</th><th>First token within 2 seconds</th><th>Queue after a burst</th></tr></thead><tbody>
+<tr><td><strong>6 requests/s</strong></td><td>99%</td><td>Drains immediately</td></tr>
+<tr><td><strong>8 requests/s</strong></td><td>96%</td><td>Drains before the next burst</td></tr>
+<tr><td><strong>9 requests/s</strong></td><td>91%</td><td>Keeps growing</td></tr>
+</tbody></table>
+</div>
+<p>I’d use <strong>8 requests per second</strong> for the first estimate. That’s the highest arrival rate we
+tested that passed. At nine, we’ve missed the target even if GPU utilization is still below 100%.</p>
 <h3 id="5-repeat-and-record-variance">5. Repeat and record variance<a class="heading-link" href="#5-repeat-and-record-variance" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Run each important point more than once. Record the benchmark duration, warm-up plan, random seed or trace,
-and complete configuration. Short tests may miss burst behavior, cache churn, thermal throttling, and long-tail requests.</p>
-<h3 id="6-validate-the-full-deployment">6. Validate the full deployment<a class="heading-link" href="#6-validate-the-full-deployment" aria-label="Link to this section" title="Link to this section"></a>
-</h3>
-<p>A single-replica result is an input to the plan. Run the test again with the planned number
-of replicas and the actual load-balancing strategy. Scaling can be non-linear due to cache affinity, routing, networking,
-distributed execution, and uneven request placement.</p>
-<p>Test failure and maintenance scenarios: replica loss, GPU node loss, rollout, rollback, and reduced capacity in another failure domain.</p>
+<p>Repeat the runs around the point where the queue starts growing. Save the trace or random seed,
+warm-up period, test duration, and results from each run. A short test can miss a change in cache
+reuse, thermal throttling, or the occasional very long answer.</p>
 <h2 id="turning-the-benchmark-into-a-capacity-plan">Turning the benchmark into a capacity plan<a class="heading-link" href="#turning-the-benchmark-into-a-capacity-plan" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>For one stable workload mix, calculate:</p>
+<p>Here’s the arithmetic for a fixed mix of requests.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sustainable_load_per_replica =</span></span>
 <span class="giallo-l"><span>    highest offered load at which the required SLO attainment is preserved</span></span>
 <span class="giallo-l"></span>
@@ -456,44 +421,71 @@ distributed execution, and uneven request placement.</p>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span>planned_replicas =</span></span>
 <span class="giallo-l"><span>    base_replicas + reserve_replicas</span></span></code></pre>
-<p>This is shorthand, not a universal scalar formula. Request rate, concurrency, input and output lengths, cache reuse,
-and model mix must match the benchmark.
-If the product has very different workload classes, you should benchmark the production mix or establish separate
-capacity envelopes and admission rules.</p>
-<p>The reserve should cover the actual failure topology. Losing one pod can remove a complete multi-GPU replica.
-Losing one node can remove several replicas or an entire model shard. During a rollout, old and new versions may
-need to coexist. The required reserve depends on placement, model topology, recovery time, and the product’s permitted
-degradation mode.</p>
+<p>We expect 30 requests per second at peak. One warm replica handled eight.</p>
+<ul>
+<li><strong>Normal operation.</strong> 30 ÷ 8 = 3.75. Round up to four replicas. Three would handle only 24 requests per second.</li>
+<li><strong>One replica down.</strong> Keep a fifth replica warm. The remaining four can still handle an estimated 32 requests per second.</li>
+<li><strong>GPU count.</strong> Five replicas at two GPUs each give us <strong>10 GPUs</strong>.</li>
+</ul>
+<p>That’s my first answer to the team rolling out the coding agent. It assumes the traffic still looks
+like the replay and we can spread it evenly across replicas.</p>
+<p>Now ask where those five replicas will run. Suppose we put two on one node, two on another,
+and one on a third. Lose the first node and we’re down to three replicas. We’re six requests
+per second short again.</p>
+<p>If we need to survive the loss of any one of those nodes, I’d test <strong>six replicas on three nodes</strong>,
+two per node. That’s <strong>12 GPUs</strong>. Lose a node and we still have four warm replicas.
+We haven’t added a single user.</p>
+<h3 id="6-validate-the-full-deployment">Validate the full deployment<a class="heading-link" href="#6-validate-the-full-deployment" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>At this point we know what one replica can handle. We still don’t know what happens when we put
+six of them behind a load balancer. A router that favors cached prefixes might send half the
+traffic to the same replica.</p>
+<p>Run the full agent workflow with the production routing policy. Take a replica out, restore it,
+then repeat the test with a whole node out. Do 95% of calls still get their first token within two
+seconds? Do 95% of runs finish successfully within a minute? Check both before signing off.</p>
+<p>Try a rollout and a rollback, too. If you take one replica offline for an upgrade and then lose
+two more on another node, you’re back to three. Decide whether you need to cover both events
+at once. Budget separately for growth.</p>
 <h2 id="capacity-on-a-shared-platform">Capacity on a shared platform<a class="heading-link" href="#capacity-on-a-shared-platform" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>A multi-tenant inference platform introduces another variable: <strong>other workloads</strong>.</p>
-<p>Products using the same replicas compete for:</p>
-<ul>
-<li>scheduler and gateway queues</li>
-<li>batching slots</li>
-<li>KV cache</li>
-<li>GPU compute and memory bandwidth</li>
-<li>generated-token throughput</li>
-</ul>
-<p>Without per-tenant attribution, resource consumption cannot be measured reliably.
-Every project should use a stable project identity and correlation IDs from the gateway to the inference server.</p>
-<p>There are three common operating models:</p>
+<p>Say another team starts summarizing documents on our six replicas every morning.
+They need the summaries by the end of the day. Our developers would quite like
+to get their tests fixed before lunch.</p>
+<p>I’d first check whether both workloads still meet their targets when they run together.
+Use a stable project identity at the gateway and carry it through to the inference server
+so you can tell whose requests are waiting and whose are occupying the cache.</p>
 <div class="reading-table" data-layout="list" data-detail="">
   <table><thead><tr><th>Model</th><th>Characteristics</th><th>Suitable for</th></tr></thead><tbody>
 <tr><td><strong>Shared replicas</strong></td><td>Potentially highest utilization, shared queues, quotas and concurrency limits</td><td>Small or non-critical workloads</td></tr>
-<tr><td><strong>Dedicated replicas</strong></td><td>Separate serving endpoints and queues; GPU nodes may still be shared</td><td>Important products with predictable demand</td></tr>
+<tr><td><strong>Dedicated replicas</strong></td><td>Separate endpoints and queues, possibly on shared GPU nodes</td><td>Important products with predictable demand</td></tr>
 <tr><td><strong>Reserved capacity</strong></td><td>Guaranteed GPU allocation or nodes, dedicated replicas, explicit failover reserve</td><td>Critical products with strict SLOs</td></tr>
 </tbody></table>
 </div>
-<p>Maximum utilization and independent tenant SLOs conflict. Shared platforms need admission control, rate and
-concurrency limits, tenant quotas, priorities, and an overload policy. Otherwise, one product can consume the queue
-and KV cache needed by every other tenant.</p>
-<p>Define the degradation policy explicitly. Options include rejecting excess requests with a retryable error,
-restricting maximum context or output length, reducing agent parallelism, routing to a smaller model, pausing batch
-traffic, or accepting a lower SLO for a defined workload class.</p>
-<h2 id="a-practical-sizing-request">A practical sizing request<a class="heading-link" href="#a-practical-sizing-request" aria-label="Link to this section" title="Link to this section"></a>
+<p>For this pair of workloads, I’d cap the number of concurrent summaries and pause the batch job
+if the interactive queue starts growing. If the client can retry, the gateway can reject excess
+requests early. Other options include limiting context or output length, reducing agent parallelism,
+or falling back to a smaller model the product team has already evaluated.</p>
+<p>Agree on those choices before the first busy morning. If neither team can tolerate a slowdown,
+benchmark them separately and price the isolation into the plan.</p>
+<h2 id="common-sizing-mistakes">Common sizing mistakes<a class="heading-link" href="#common-sizing-mistakes" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Product teams can use this template when requesting capacity from the platform team.</p>
+<p><strong>“We tested with 30 users and multiplied the result.”</strong></p>
+<p>Was each of them waiting for the previous response? Check the arrival rate at the gateway.
+You might have measured the patience of 30 people.</p>
+<p><strong>“Average latency is fine.”</strong></p>
+<p>The developer whose test took 90 seconds would probably disagree. Check the slowest runs
+and the percentage that met the target. For a quiet service, collect enough samples before
+you draw conclusions from P99.</p>
+<p><strong>“We have two spare GPUs.”</strong></p>
+<p>Can you place the replica on them? Two free GPUs on different nodes won’t help a replica
+that needs both on the same host.</p>
+<p>So, how many GPUs for 400 developers? I’d test the coding agent on <strong>12 GPUs</strong> if we have to
+survive a node failure, or <strong>10</strong> if we only have to cover a single replica. For the chat
+assistant, I’d start over with its own trace.</p>
+<h2 id="a-practical-sizing-request">Appendix: A practical sizing request<a class="heading-link" href="#a-practical-sizing-request" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p>Here’s what I’d ask a product team to send me. If the product hasn’t launched yet, mark the estimates
+and say which assumptions you’d like to test first.</p>
 <h3 id="1-product-and-scenarios">1. Product and scenarios<a class="heading-link" href="#1-product-and-scenarios" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <ul>
@@ -562,30 +554,6 @@ traffic, or accepting a lower SLO for a defined workload class.</p>
 <li>confirmation that sensitive prompts, outputs, tool arguments, source code, and documents are not recorded by
 default</li>
 </ul>
-<p>If important data is missing, the platform team can only give a preliminary estimate with explicit assumptions and a wide range.</p>
-<h2 id="common-sizing-mistakes">Common sizing mistakes<a class="heading-link" href="#common-sizing-mistakes" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<p><strong>“We will have 400 users.”</strong></p>
-<p>This describes the audience, not the load. Specify active-user behavior, scenario frequency, LLM calls per task, token
-distributions, concurrency, and peaks.</p>
-<p><strong>“The model fits on eight GPUs, so one node is enough.”</strong></p>
-<p>Eight GPUs might be the minimum for one replica. That does not indicate how much SLO-compliant traffic the replica can handle or whether the product can survive a node failure.</p>
-<p><strong>“We tested with 30 users and multiplied the result.”</strong></p>
-<p>LLM inference is non-linear because of batching, queueing, cache pressure, and the distribution of request lengths.
-Control the request rate and replay the workload instead.</p>
-<p><strong>“Average latency is fine.”</strong></p>
-<p>The average hides the long tail. Capacity is usually limited by p95 or p99 latency, queue time, errors, and
-SLO attainment. For a low-volume workload, use a measurement window long enough to make tail percentiles meaningful.</p>
-<p><strong>“The external API was fast.”</strong></p>
-<p>External APIs can help evaluate model quality. Their hardware, batching, routing, and load are unknown, so their
-performance does not predict a local deployment.</p>
-<p><strong>“GPU utilization is below 100%, so capacity is available.”</strong></p>
-<p>GPU utilization alone does not show queueing, KV-cache pressure, memory headroom, TTFT, TPOT, or the impact of another long request.</p>
-<p><strong>“Our tracing tool will tell us how many GPUs to buy.”</strong></p>
-<p>Application tracing explains the workload. Pair it with benchmarks and inference-server metrics to determine GPU capacity.</p>
-<p><strong>“We will log everything and investigate later.”</strong></p>
-<p>Capacity planning rarely requires storing raw prompts, responses, documents, source code, tool arguments, or terminal output.
-Excess telemetry can create security and privacy risks without improving the calculation.</p>
 <h2 id="further-reading">Further reading<a class="heading-link" href="#further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <nav class="further-reading" aria-label="Sources and further reading">
@@ -624,23 +592,19 @@ Excess telemetry can create security and privacy risks without improving the cal
         
           <p>In October 2024, <a rel="noopener external" target="_blank" href="https://www.linkedin.com/in/terrytangyuan/">Yuan Tang</a> published
 <a rel="noopener external" target="_blank" href="https://terrytangyuan.github.io/2024/10/22/ai-ml-innovation-in-the-kubernetes-ecosystem/">AI/ML Innovation in the Kubernetes Ecosystem</a>.
-The article described three important developments: Kubeflow Model Registry, KServe ModelCars, and TrustyAI.
-It also pointed toward multi-node serving, inference-aware gateways, speculative decoding, low-rank adaptation
-(LoRA) adapters, and APIs designed for generative AI.</p>
-<p>Since then, Kubernetes model serving has developed into a stack of specialized control-plane and data-plane
-components.</p>
-<p>Kubernetes now has better primitives for distributing model files and allocating accelerators. Gateway API has
-gained inference-aware extensions. KServe has introduced a separate API for generative inference. <code>LeaderWorkerSet</code>
-has become a building block for multi-node model servers, while <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d/">llm-d</a> coordinates
-routing and distributed inference optimizations around engines such as <a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a>.</p>
-<p>These capabilities also introduce more controllers, APIs, compatibility constraints, and failure modes.</p>
+He wrote about Kubeflow Model Registry, KServe ModelCars, and TrustyAI. Toward the end, he also
+looked ahead to multi-node serving, inference-aware gateways, speculative decoding, low-rank
+adaptation (LoRA) adapters, and APIs for generative AI.</p>
+<p>I went back to that article with a practical question. If I had to serve a model on Kubernetes
+today, what would I do differently?</p>
+<p>For one model with a few replicas, surprisingly little. I’d still start with a plain <code>Deployment</code>.
+The interesting question is what would make me install another controller.</p>
 <aside class="callout callout-note" aria-label="Ecosystem snapshot">
   <div class="callout-title">
     Ecosystem snapshot · <time datetime="2026-07-26">July 26, 2026</time>
   </div>
-  <p>This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
-and related production model-serving projects. The ecosystem evolves quickly, so verify version compatibility
-before adopting a particular combination.</p>
+  <p>I’m comparing the 2024 setup with Kubernetes 1.36, KServe 0.18, and the Gateway API Inference
+Extension as of July 2026. Check which versions your cluster and gateway support.</p>
 </aside>
 <nav class="article-decision-guide" aria-label="Deployment guidance">
   <span class="article-decision-guide-label">Choose a deployment:</span>
@@ -651,22 +615,63 @@ before adopting a particular combination.</p>
 </nav>
 <h2 id="from-isolated-features-to-an-inference-stack">From isolated features to an inference stack<a class="heading-link" href="#from-isolated-features-to-an-inference-stack" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The 2024 view centered on several individual improvements. By 2026, those features fit into a more explicit
-architecture:</p>
+<p>In 2024, getting the weights onto a node could justify a sidecar. In Kubernetes 1.36, I can
+mount them directly from a registry. I can also give the gateway a pool of model servers to
+choose from and manage several pods as a single replica. Here’s where those changes fit.</p>
 <div class="reading-table" data-layout="compare" data-detail="">
   <table><thead><tr><th>Concern</th><th>Typical approach in 2024</th><th>State in 2026</th></tr></thead><tbody>
-<tr><td>Model distribution</td><td>Object storage, init containers, KServe ModelCars</td><td>Native OCI image volumes are stable; node-local model caches remain useful</td></tr>
-<tr><td>Serving API</td><td>Mostly <code>InferenceService</code> and engine-specific manifests</td><td><code>InferenceService</code> for predictive serving; <code>LLMInferenceService</code> for generative AI</td></tr>
+<tr><td>Model distribution</td><td>Object storage, init containers, KServe ModelCars</td><td>Stable Open Container Initiative (OCI) image volumes and optional node-local caches</td></tr>
+<tr><td>Serving API</td><td>Mostly <code>InferenceService</code> and engine-specific manifests</td><td><code>InferenceService</code> for predictive serving and <code>LLMInferenceService</code> for generative AI</td></tr>
 <tr><td>Request routing</td><td>Service-level or round-robin load balancing</td><td><code>InferencePool</code> plus inference-aware endpoint selection</td></tr>
-<tr><td>Large-model execution</td><td>Custom multi-node deployments, often tied to Ray</td><td>LeaderWorkerSet-backed multi-node deployments and engine-native distributed modes</td></tr>
+<tr><td>Large-model execution</td><td>Custom multi-node deployments, often tied to Ray</td><td><code>LeaderWorkerSet</code> for groups of pods and distributed execution in the model engine</td></tr>
 <tr><td>Prefill and decode</td><td>Usually colocated in the same replicas</td><td>Optional separation into specialized prefill and decode pools</td></tr>
-<tr><td>Accelerator allocation</td><td>Device Plugins and extended resources</td><td>Stable DRA core, with driver-dependent adoption</td></tr>
-<tr><td>Group scheduling</td><td>External batch schedulers or custom operators</td><td>Native workload-aware scheduling exists, but remains alpha</td></tr>
+<tr><td>Accelerator allocation</td><td>Device Plugins and extended resources</td><td>Stable Dynamic Resource Allocation (DRA) core APIs, with support depending on the driver</td></tr>
+<tr><td>Group scheduling</td><td>External batch schedulers or custom operators</td><td>Native workload-aware scheduling in alpha</td></tr>
 <tr><td>Model metadata</td><td>Early Kubeflow Model Registry</td><td>Kubeflow Hub combines registry and federated catalog capabilities</td></tr>
-<tr><td>AI traffic policy</td><td>Product-specific gateways and middleware</td><td>A Kubernetes AI Gateway Working Group is standardizing common patterns</td></tr>
+<tr><td>AI traffic policy</td><td>Product-specific gateways and middleware</td><td>The Kubernetes AI Gateway Working Group is developing common patterns</td></tr>
 </tbody></table>
 </div>
-<p>Not every layer is mature. Inference now has dedicated components for its distributed-systems requirements.</p>
+<h2 id="what-i-would-deploy-today">What I would deploy today<a class="heading-link" href="#what-i-would-deploy-today" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<h3 id="case-1-one-model-one-or-a-few-replicas">Case 1: One model, one or a few replicas<a class="heading-link" href="#case-1-one-model-one-or-a-few-replicas" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>Say I have one model that fits on one GPU. I’d start with a tested image of <a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a>,
+SGLang, or TensorRT-LLM, a <code>Deployment</code>, and a <code>Service</code>. If the cluster already runs KServe,
+a basic <code>InferenceService</code> may be less work.</p>
+<p>I’d use the existing gateway, mount the weights or fetch them from object storage, and collect
+Prometheus metrics at the gateway, model server, GPU, and node. With one replica, I can tell you
+exactly which pod an inference-aware router is going to pick.</p>
+<h3 id="case-2-a-shared-production-llm-service">Case 2: A shared production LLM service<a class="heading-link" href="#case-2-a-shared-production-llm-service" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>Now several teams use the same model. One runs a batch job that summarizes documents. Another
+has a chat application whose users would like to see the first word of the answer sometime today.</p>
+<p>I’d agree on a latency target for chat and a deadline for the batch job. Then I’d set quotas,
+priorities, concurrency limits, and maximum input and output lengths. I’d watch queue time,
+prompt lengths, and the gaps between tokens as the mix of requests changes.</p>
+<p>If one replica has a queue while another sits idle, I’d try an <code>InferencePool</code> and an endpoint
+picker. If we keep writing the same deployment and routing code for every new model, I’d look
+at KServe’s <code>LLMInferenceService</code>. Those are two separate decisions.</p>
+<h3 id="case-3-models-that-require-several-nodes">Case 3: Models that require several nodes<a class="heading-link" href="#case-3-models-that-require-several-nodes" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>Suppose one replica needs 16 GPUs and each node has eight. Two such nodes give me <strong>one replica</strong>.
+If a node dies, I’ve lost the whole thing. Adding a third eight-GPU node gives me somewhere to
+start a replacement worker, assuming the other node is still usable. It doesn’t give me a second
+warm replica.</p>
+<p>I’d use <code>LeaderWorkerSet</code> to manage the group. Before letting it serve traffic, I’d kill a worker
+during generation, take a node out, and time the recovery. I’d also try a rolling update.
+Where will Kubernetes put the new copy while the old one is still holding all 16 GPUs?</p>
+<h3 id="case-4-large-scale-or-heterogeneous-inference">Case 4: Large-scale or heterogeneous inference<a class="heading-link" href="#case-4-large-scale-or-heterogeneous-inference" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>If I have several kinds of accelerators, I’d first check whether the scheduler can place each
+workload on a suitable device. That’s where I’d evaluate DRA and the vendor’s driver.</p>
+<p>If long prompts keep interrupting active streams, I’d try <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d/">llm-d</a>
+and compare separate prefill and decode pools with the existing deployment. I’d test on the
+same kind of network we use in production. Transferring the key–value (KV) cache between
+workers can eat up the time you just saved.</p>
+<h2 id="where-the-components-fit">Where the components fit<a class="heading-link" href="#where-the-components-fit" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p>Here’s the request path for the more elaborate setup. You can run the first case above
+without most of it.</p>
 <pre class="giallo z-code" ><code data-lang="mermaid"><span class="giallo-l"><span class="z-5">flowchart</span><span class="z-1"> TD</span></span>
 <span class="giallo-l"><span>    accTitle: The layers of a Kubernetes model-serving stack</span></span>
 <span class="giallo-l"><span>    accDescr: Requests pass from a client through an AI gateway and Gateway API route to an inference-aware endpoint picker, model-serving workloads, and the underlying GPU, network, cache, and storage infrastructure.</span></span>
@@ -703,19 +708,17 @@ architecture:</p>
 <span class="giallo-l"><span>    Route </span><span class="z-5">--&gt;</span><span> InferencePool</span></span>
 <span class="giallo-l"><span>    InferencePool </span><span class="z-5">--&gt;</span><span> Workloads</span></span>
 <span class="giallo-l"><span>    Workloads </span><span class="z-5">--&gt;</span><span> Infrastructure</span></span></code></pre><p class="mermaid-caption">Figure 1. A production inference request crosses several independently operated layers.</p>
-<p>KServe can manage much of this control plane. Gateway API Inference Extension defines the routing integration.
-<code>LeaderWorkerSet</code> represents groups of pods that must operate together. <code>llm-d</code> provides distributed inference and
-routing components. Engines such as vLLM or SGLang still execute the model.</p>
-<p>Each component has a separate role despite some overlap.</p>
+<p>The gateway enforces policy. The endpoint picker chooses a model server. The engine executes
+the model. KServe can create and manage the resources behind that path, including groups of
+pods that form one replica.</p>
 <h2 id="1-oci-image-volumes-simplify-model-delivery">1. OCI image volumes simplify model delivery<a class="heading-link" href="#1-oci-image-volumes-simplify-model-delivery" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The 2024 article explained why KServe introduced ModelCars: a model could be packaged into an OCI image and exposed
-to the model server through a passive sidecar. This reused container-registry distribution and node caching instead
-of downloading weights from object storage for every replica.</p>
-<p>At that time, Kubernetes could pull an image but could not directly mount its filesystem as a volume. Kubernetes
-1.31 introduced the <code>image</code> volume source as alpha. Kubernetes 1.33 promoted it to beta, and
-<a rel="noopener external" target="_blank" href="https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/">Kubernetes 1.36 made OCI artifact and image volumes stable</a>.</p>
-<p>A pod can now mount read-only content directly from an OCI registry:</p>
+<p>KServe ModelCars let you package weights in a container image and expose them to the model
+server through a passive sidecar. That gave you registry distribution and node caching at a
+time when Kubernetes had no stable way to mount an image directly.</p>
+<p>The <code>image</code> volume source arrived in alpha in Kubernetes 1.31, reached beta in 1.33, and
+<a rel="noopener external" target="_blank" href="https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/">became stable in 1.36</a>.</p>
+<p>With image volumes, I can mount the model at <code>/models/llama</code> without a sidecar.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">apiVersion</span><span>:</span><span class="z-2"> v1</span></span>
 <span class="giallo-l"><span class="z-1">kind</span><span>:</span><span class="z-2"> Pod</span></span>
 <span class="giallo-l"><span class="z-1">metadata</span><span>:</span></span>
@@ -733,44 +736,30 @@ of downloading weights from object storage for every replica.</p>
 <span class="giallo-l"><span class="z-1">      image</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">        reference</span><span>:</span><span class="z-2"> registry.example.com/models/llama:2026-07</span></span>
 <span class="giallo-l"><span class="z-1">        pullPolicy</span><span>:</span><span class="z-2"> IfNotPresent</span></span></code></pre>
-<p>The sidecar pattern is no longer required merely because Kubernetes lacks an
-OCI-backed volume type. ModelCars can still be useful for KServe integration, compatibility with older clusters,
-and established tooling, but native image volumes provide a cleaner upstream primitive.</p>
-<p>OCI packaging does <strong>not</strong> eliminate cold starts.</p>
-<p>A 100–500 GB model still has to reach the node. Startup behavior still depends on:</p>
-<ul>
-<li>registry throughput and rate limits</li>
-<li>layer structure and decompression cost</li>
-<li>container-runtime support</li>
-<li>node disk capacity and eviction policy</li>
-<li>whether the model is already cached</li>
-<li>how many nodes pull the same model at once</li>
-</ul>
-<p>KServe also maintains a
-<a rel="noopener external" target="_blank" href="https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel">Local Model Cache</a>.
-It can pre-download model artifacts to local NVMe and let several inference pods reuse the warmed copy.</p>
-<p>Native OCI volumes improve packaging and delivery semantics. Local caching addresses placement and startup
-latency. They solve related but different problems.</p>
+<p>I’d still consider ModelCars if I had older clusters to support or tooling built around KServe.</p>
+<p>What happens when the pod lands on a node that’s never seen the model? Say the node has to
+download 200 GB at an effective 1 GB/s. That’s 200 seconds just to get the bytes across the
+network. We haven’t loaded a single weight into GPU memory yet.</p>
+<p>Time a cold start and a warm start on the same node. Then try starting several nodes at once.
+Registry rate limits, layer decompression, disk space, and eviction policies tend to get
+a lot more interesting on the second test.</p>
+<p>If the download dominates startup time, KServe’s
+<a rel="noopener external" target="_blank" href="https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel">Local Model Cache</a>
+can prefetch the weights onto local NVMe so several pods can reuse them.</p>
 <h2 id="2-inference-aware-routing-gets-a-standard-api">2. Inference-aware routing gets a standard API<a class="heading-link" href="#2-inference-aware-routing-gets-a-standard-api" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>A Kubernetes <code>Service</code> assumes that its ready endpoints are roughly interchangeable. That assumption breaks down
-for LLM serving.</p>
-<p>Two healthy replicas can have very different costs for the same request:</p>
+<p>A Kubernetes <code>Service</code> sees two ready replicas. Which one should get the next request?</p>
+<p>Suppose replica A already has the prompt prefix in its KV cache. Replica B has
+an empty queue. Let’s make up a few numbers and look only at queue time and prefill.</p>
 <ul>
-<li>one replica may already have the prompt prefix in its key-value (KV) cache</li>
-<li>one may have a long queue</li>
-<li>one may be close to KV-cache exhaustion</li>
-<li>only one may have the requested LoRA adapter loaded</li>
-<li>replicas may use different accelerators or quantizations</li>
-<li>a long prompt may be better assigned to a different pool than a decode-heavy request</li>
+<li><strong>A</strong> needs 50 ms for prefill with the cached prefix, but the request has to wait 400 ms. Total time is 450 ms.</li>
+<li><strong>B</strong> needs 300 ms to process the whole prompt and can start immediately. Total time is 300 ms.</li>
 </ul>
-<p>Round-robin routing ignores all of this.</p>
-<p>The same problem space described as “LLM Instance Gateway” in the 2024 article is now addressed by the
-<a rel="noopener external" target="_blank" href="https://gateway-api-inference-extension.sigs.k8s.io/">Gateway API Inference Extension</a>.
-By July 2026, the project marks itself generally available and defines <code>InferencePool</code> as a specialized backend
-abstraction for model servers. A gateway delegates endpoint choice to an inference router or endpoint picker, which can use live metrics
-and model-server capabilities.</p>
-<p>The request path becomes:</p>
+<p>I’d send this request to B. If the wait on A drops below 250 ms, I’d pick A. Of course, if only
+A has the requested LoRA adapter loaded, we can save ourselves the arithmetic.</p>
+<p>Round-robin routing knows none of this. The 2024 article called the idea an “LLM Instance Gateway.”
+The <a rel="noopener external" target="_blank" href="https://gateway-api-inference-extension.sigs.k8s.io/">Gateway API Inference Extension</a>
+now gives gateways a standard way to delegate the choice to an endpoint picker.</p>
 <pre class="giallo z-code" ><code data-lang="mermaid"><span class="giallo-l"><span class="z-5">flowchart</span><span class="z-1"> LR</span></span>
 <span class="giallo-l"><span>    accTitle: The inference-aware request path</span></span>
 <span class="giallo-l"><span>    accDescr: An HTTPRoute sends a request to an InferencePool, which consults an endpoint picker before selecting a model-server pod.</span></span>
@@ -783,46 +772,24 @@ and model-server capabilities.</p>
 <span class="giallo-l"><span>    HTTPRoute </span><span class="z-5">--&gt;</span><span> InferencePool</span></span>
 <span class="giallo-l"><span>    InferencePool </span><span class="z-5">--&gt;</span><span> EndpointPicker</span></span>
 <span class="giallo-l"><span>    EndpointPicker </span><span class="z-5">--&gt;</span><span> ModelServer</span></span></code></pre><p class="mermaid-caption">Figure 2. Gateway API delegates model-server selection to an inference-aware endpoint picker.</p>
-<p>The components have separate responsibilities:</p>
-<ul>
-<li><strong>Gateway API</strong> handles traffic attachment and routing integration.</li>
-<li><strong>InferencePool</strong> identifies a pool of inference endpoints.</li>
-<li><strong>The endpoint picker</strong> decides which endpoint is best for the request.</li>
-<li><strong>The model server</strong> exposes metrics and capabilities used by the picker.</li>
-</ul>
-<p>The reference project does not define every scheduling policy. Its documentation points users
-toward components such as the <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d-router">llm-d router</a>. Some of the advanced features that were
-previously developed in the Inference Extension repository have now moved to the llm-d repositories. These features
-include endpoint selection and model rewrite logic. The extension still owns the Pool API
-and conformance work.</p>
-<p>The integration API defines how a gateway connects to an inference pool without requiring every platform to use the
-same scheduling algorithm. The GA label does not imply that every endpoint-selection policy or gateway implementation
-is equally mature.</p>
+<p>An <code>HTTPRoute</code> points to an <code>InferencePool</code>. The pool identifies the eligible endpoints.
+The gateway asks the picker to select one using information such as queue depth, cached prefixes,
+and adapter availability.</p>
+<p>As of July 2026, the project <a rel="noopener external" target="_blank" href="https://github.com/kubernetes-sigs/gateway-api-inference-extension#status">describes the extension as generally available</a>.
+The project owns the pool API and conformance work. Much of the endpoint selection and model
+rewriting logic has moved to the <a rel="noopener external" target="_blank" href="https://github.com/llm-d/llm-d-router">llm-d router</a>.</p>
+<p>That distinction matters when you’re choosing a gateway. Check which signals its picker actually
+gets from your model server and what it does when those signals go stale.</p>
 <h2 id="3-kserve-separates-predictive-and-generative-serving">3. KServe separates predictive and generative serving<a class="heading-link" href="#3-kserve-separates-predictive-and-generative-serving" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>KServe’s original <code>InferenceService</code> API was designed for a broad range of predictive models and serving runtimes.
-It still fits many workloads well.</p>
-<p>LLM serving, however, needs concepts that do not map cleanly to a conventional stateless model endpoint:</p>
-<ul>
-<li>tensor, data, and expert parallelism</li>
-<li>groups of pods forming one logical replica</li>
-<li>prefill/decode disaggregation</li>
-<li>KV-cache-aware routing</li>
-<li>LoRA adapter selection</li>
-<li>long-lived streaming responses</li>
-<li>autoscaling signals based on queues, tokens, and cache pressure</li>
-</ul>
-<p>KServe 0.17 presented <code>LLMInferenceService</code> as its API for production generative AI serving. KServe 0.18 added
-multi-node inference without requiring Ray, LeaderWorkerSet-based autoscaling, OpenAI Responses API routing,
-namespace-scoped model-cache work, and llm-d 0.6 integration.</p>
-<p>In KServe 0.18, example manifests still use the
-<code>serving.kserve.io/v1alpha2</code> API. Schema evolution therefore belongs in the upgrade plan.</p>
-<p>The distinction is now explicit:</p>
-<ul>
-<li>use <strong><code>InferenceService</code></strong> for predictive serving and simpler serving patterns</li>
-<li>use <strong><code>LLMInferenceService</code></strong> when you need orchestration designed for generative AI</li>
-</ul>
-<p>A simplified resource can describe the model, replicas, runtime, and managed routing:</p>
+<p>I’d keep using <code>InferenceService</code> for predictive models. For an LLM, I might want each replica
+to span several pods, a separate pool for prefill, and a gateway that knows which endpoints can
+serve a given request. KServe 0.17 presented <code>LLMInferenceService</code> as the API for that setup.</p>
+<p>In <a rel="noopener external" target="_blank" href="https://kserve.github.io/website/blog/kserve-0.18-release">0.18</a>, KServe added autoscaling for
+<code>LeaderWorkerSet</code> groups, OpenAI Responses API routing, namespace-scoped model caching, and
+llm-d 0.6 integration. It also added a multi-node option for <code>InferenceService</code> without Ray.</p>
+<p>Here’s a simplified <code>LLMInferenceService</code> with three replicas, one GPU per replica, and managed routing.
+The model URI and image tag are placeholders.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">apiVersion</span><span>:</span><span class="z-2"> serving.kserve.io/v1alpha2</span></span>
 <span class="giallo-l"><span class="z-1">kind</span><span>:</span><span class="z-2"> LLMInferenceService</span></span>
 <span class="giallo-l"><span class="z-1">metadata</span><span>:</span></span>
@@ -846,46 +813,39 @@ namespace-scoped model-cache work, and llm-d 0.6 integration.</p>
 <span class="giallo-l"><span class="z-1">      httpRoute</span><span>: {}</span></span>
 <span class="giallo-l"><span class="z-1">    scheduler</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">      pool</span><span>: {}</span></span></code></pre>
-<p>For multi-node execution, adding a worker template causes KServe to create a <code>LeaderWorkerSet</code>. Adding a prefill
-template selects a disaggregated topology.</p>
-<p>The complete setup may require Kubernetes 1.32 or newer, Gateway API, an inference-extension-compatible gateway,
-Gateway API Inference Extension, <code>LeaderWorkerSet</code> for multi-node workloads, <a rel="noopener external" target="_blank" href="https://keda.sh/">KEDA</a> for some
-autoscaling configurations, cert-manager, KServe, an inference router, and a supported model engine.</p>
-<p>Before adopting it, validate:</p>
-<ol>
-<li>the exact compatibility matrix</li>
-<li>upgrade order and rollback behavior</li>
-<li>CRD conversion and deletion behavior</li>
-<li>which component owns each metric and status condition</li>
-<li>failure handling when the router, gateway, or one worker group is unavailable</li>
-</ol>
-<p><code>LLMInferenceService</code> reduces the amount of custom platform code you need to write. It does not remove the need to
-operate the resulting distributed system.</p>
+<p>The example uses <code>serving.kserve.io/v1alpha2</code>. Before upgrading KServe, check whether your
+existing manifests still work and whether you can roll back after upgrading the custom resource
+definitions (CRDs).</p>
+<p>I’d check the prerequisites for each part of the deployment separately.</p>
+<ul>
+<li><strong>Serving.</strong> Check the Kubernetes version required by your KServe release, cert-manager, and the model engine.</li>
+<li><strong>Routing.</strong> For the example above, check Gateway API, the Inference Extension, a compatible gateway, and the inference router.</li>
+<li><strong>Multi-node execution.</strong> Adding <code>spec.worker</code> tells KServe to create a <code>LeaderWorkerSet</code>. You’ll need its controller.</li>
+<li><strong>Separate prefill workers.</strong> Add <code>spec.prefill</code> and check how the engine transfers KV state between pools.</li>
+<li><strong>Autoscaling.</strong> Some configurations also require <a rel="noopener external" target="_blank" href="https://keda.sh/">KEDA</a>.</li>
+</ul>
+<p>Then try taking the router or the gateway down. Which component reports the failure?
+Can you tell from the status of the serving resource why a request failed?</p>
 <h2 id="4-leaderworkerset-makes-multi-node-inference-declarative">4. LeaderWorkerSet makes multi-node inference declarative<a class="heading-link" href="#4-leaderworkerset-makes-multi-node-inference-declarative" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Some models do not fit on one node. Others technically fit but need several nodes to reach the required throughput.
-A normal <code>Deployment</code> is a poor representation of this topology because several pods may jointly form one model
-replica and must start, stop, and recover as a group.</p>
-<p><a rel="noopener external" target="_blank" href="https://lws.sigs.k8s.io/docs/overview/">LeaderWorkerSet</a> provides an API for deploying a group of pods as a unit of
-replication. It targets multi-host AI/ML workloads where a model is sharded across devices and nodes.</p>
-<p>KServe can use LeaderWorkerSet for:</p>
-<ul>
-<li>multi-node tensor parallelism</li>
-<li>distributed data parallel replicas</li>
-<li>expert parallelism for mixture-of-experts models</li>
-<li>coordinated lifecycle and autoscaling of worker groups</li>
-</ul>
-<p>llm-d builds a higher-level distributed inference system around engines such as vLLM. Its current architecture
-includes prefix-cache-aware routing, prefill/decode disaggregation, distributed KV-cache capabilities, multi-node
-execution, and workload-aware autoscaling. The project entered the CNCF Sandbox in March 2026.</p>
+<p>Back to the 16-GPU replica. If I scale a plain <code>Deployment</code> from two pods to three, I get another
+pod. What I want is another <em>pair</em> of pods that know about each other.</p>
+<p><a rel="noopener external" target="_blank" href="https://lws.sigs.k8s.io/docs/overview/">LeaderWorkerSet</a> makes the group the unit of replication.
+In this example, a group consists of a leader and one worker. Scaling from one group to two
+gives me four pods and requires 32 GPUs.</p>
+<p>The engine still has to split the work across those GPUs. With tensor or expert parallelism,
+I’d check how much time the GPUs spend waiting for one another. Two groups with the same GPU
+count can behave quite differently depending on which nodes and network links they get.</p>
+<p><a rel="noopener external" target="_blank" href="https://llm-d.ai/docs/0.7">llm-d</a>, which joined the CNCF Sandbox in March 2026, brings together
+prefix-aware routing, distributed KV caching, multi-node execution, and workload-aware autoscaling.
+One of the more interesting things you can try with it is splitting a request across two pools.</p>
 <h3 id="prefill-decode-disaggregation">Prefill/decode disaggregation<a class="heading-link" href="#prefill-decode-disaggregation" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>LLM inference has two phases with different resource profiles:</p>
-<ul>
-<li><strong>Prefill</strong> processes the input prompt. It is often compute-heavy, especially for long contexts.</li>
-<li><strong>Decode</strong> generates tokens iteratively. It is commonly limited by memory bandwidth and KV-cache access.</li>
-</ul>
-<p>A disaggregated architecture runs these phases in different pools and scales them independently:</p>
+<p>During <strong>prefill</strong>, the model processes the prompt. Long prompts can keep the GPU busy with
+computation. During <strong>decode</strong>, the model generates the answer one token at a time and often
+spends much of its time moving data.</p>
+<p>If a long prefill makes somebody else’s answer pause halfway through a sentence, you can run
+the two phases on different workers and scale each pool independently.</p>
 <pre class="giallo z-code" ><code data-lang="mermaid"><span class="giallo-l"><span class="z-5">flowchart</span><span class="z-1"> LR</span></span>
 <span class="giallo-l"><span>    accTitle: Disaggregated prefill and decode</span></span>
 <span class="giallo-l"><span>    accDescr: A request is processed by a prefill worker, its KV state is transferred to a decode worker, and the response is streamed to the client.</span></span>
@@ -900,165 +860,86 @@ execution, and workload-aware autoscaling. The project entered the CNCF Sandbox 
 <span class="giallo-l"><span>    Prefill </span><span class="z-5">--&gt;</span><span> KVTransfer</span></span>
 <span class="giallo-l"><span>    KVTransfer </span><span class="z-5">--&gt;</span><span> Decode</span></span>
 <span class="giallo-l"><span>    Decode </span><span class="z-5">--&gt;</span><span> Response</span></span></code></pre><p class="mermaid-caption">Figure 3. Disaggregation introduces an explicit KV-state transfer between prefill and decode.</p>
-<p>This can reduce interference between long prefills and active decodes and let each phase use a different
-replica count or hardware shape.</p>
-<p>But it also adds a KV-transfer path before the first token. The result depends heavily on network bandwidth,
-latency, topology, transfer libraries, and the distribution of input and output lengths. On a bandwidth-constrained
-or high-latency inter-node network, disaggregation can move the bottleneck rather than remove it.</p>
-<p>Use disaggregation when measurements show that it improves the target workload.</p>
+<p>Now the decode worker needs the KV state from the prefill worker. Suppose we have 4 GiB to
+transfer and the effective bandwidth is 20 GiB/s. The transfer alone takes 200 ms. How much
+of that can the runtime overlap with computation?</p>
+<p>I’d replay the same mix of long prompts and short chats on both setups. Compare time to first
+token and the gaps between streamed tokens. If the gaps get shorter but everybody waits longer
+for the first token, take a look at the network trace before ordering more GPUs.</p>
 <h2 id="5-dra-improves-accelerator-allocation-but-depends-on-drivers">5. DRA improves accelerator allocation—but depends on drivers<a class="heading-link" href="#5-dra-improves-accelerator-allocation-but-depends-on-drivers" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>For years, most Kubernetes GPU workloads have requested extended resources exposed by Device Plugins:</p>
+<p>Here’s how I’d ask a device plugin for eight GPUs.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">resources</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">  limits</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">    nvidia.com/gpu</span><span>:</span><span class="z-2"> &quot;8&quot;</span></span></code></pre>
-<p>This works, but it expresses little about the requested devices. It does not naturally represent properties such as
-GPU model, memory size, interconnect topology, sharing mode, or a reusable claim.</p>
+<p>Which eight? The resource count alone says nothing about the GPU model, memory size,
+interconnect, or sharing mode.</p>
 <p><a rel="noopener external" target="_blank" href="https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/">Dynamic Resource Allocation</a>
-provides a richer model based on resources such as <code>DeviceClass</code>, <code>ResourceClaim</code>, and <code>ResourceClaimTemplate</code>.
-The core DRA APIs graduated to stable in Kubernetes 1.34. Kubernetes 1.36 continued work on device health,
-partitionable devices, consumable capacity, and additional drivers.</p>
-<p>DRA is Kubernetes’s upstream direction for allocating specialized hardware, but a stable API does not make every
-accelerator stack ready for production.</p>
-<p>You still need to check:</p>
+lets you describe device requirements with <code>DeviceClass</code>, <code>ResourceClaim</code>, and <code>ResourceClaimTemplate</code>.
+The core APIs became stable in Kubernetes 1.34. Work on device health, partitionable devices,
+and consumable capacity continued in 1.36.</p>
+<p>If the device plugin already gives me what I need, I’d keep it. For a mixed fleet, I’d try
+placing a real workload with the vendor’s DRA driver first.</p>
 <ul>
-<li>whether your vendor provides a supported DRA driver</li>
-<li>which Kubernetes and driver versions are compatible</li>
-<li>how Multi-Instance GPU (MIG), time slicing, or other partitioning modes are represented</li>
-<li>whether device health reaches the controllers that perform recovery</li>
-<li>how upgrades coexist with existing Device Plugin workloads</li>
-<li>whether your managed Kubernetes provider exposes the required features</li>
+<li>Can I select a device with enough memory? How does the driver represent Multi-Instance GPU (MIG) or time slicing?</li>
+<li>If a device fails, does the controller responsible for recovery find out?</li>
+<li>Does the managed cluster support those features? Can I upgrade the driver while older workloads still use the device plugin?</li>
 </ul>
-<p>For many current clusters, Device Plugins remain the production default. DRA is useful when its
-richer selection and sharing semantics solve a concrete placement problem.</p>
 <h2 id="6-workload-aware-scheduling-arrives-in-alpha">6. Workload-aware scheduling arrives in alpha<a class="heading-link" href="#6-workload-aware-scheduling-arrives-in-alpha" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Distributed inference may require several pods and devices to become available together. Scheduling them one at a
-time can leave partially allocated workloads holding scarce GPUs while waiting for the rest of the group.</p>
-<p>Kubernetes 1.35 introduced native workload-aware scheduling work, including gang-scheduling foundations.
-Kubernetes 1.36 expanded it with <code>Workload</code> and <code>PodGroup</code> APIs and atomic scheduling of related pod groups.</p>
-<p>The feature is <strong>alpha</strong>.</p>
-<p>It moves group scheduling closer to the upstream scheduler and Job controller and may eventually replace some
-external scheduling layers. Do not replace an existing production scheduler or queueing system without extensive
-testing.</p>
-<p>LeaderWorkerSet and workload-aware scheduling also solve different concerns:</p>
+<p>Suppose the scheduler finds eight free GPUs for the leader of our 16-GPU replica.
+The other eight won’t be available for an hour. We’ve just reserved eight GPUs for an hour
+to serve precisely zero requests.</p>
+<p>Kubernetes 1.35 introduced the foundations for gang scheduling. Kubernetes 1.36 expanded
+the work with the <code>Workload</code> and <code>PodGroup</code> APIs and a scheduling cycle that can consider
+a group of pods together. The feature is still <strong>alpha</strong> in 1.36.</p>
+<p>It’s easy to confuse this with <code>LeaderWorkerSet</code>. They solve different problems.</p>
 <ul>
-<li>LeaderWorkerSet describes and manages a replicated group of cooperating pods.</li>
-<li>Workload-aware scheduling determines how related pods receive resources together.</li>
+<li><code>LeaderWorkerSet</code> tells the controller which pods form a replica and how to manage them together.</li>
+<li>Group scheduling lets the scheduler check whether it can place the required pods together before committing resources.</li>
 </ul>
-<p>A platform may eventually use both.</p>
+<p>I’d test the scheduler and workload controller together before retiring an existing queue or scheduler.</p>
 <h2 id="7-kubeflow-hub-expands-model-discovery-and-governance">7. Kubeflow Hub expands model discovery and governance<a class="heading-link" href="#7-kubeflow-hub-expands-model-discovery-and-governance" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The Model Registry described in 2024 has expanded into
-<a rel="noopener external" target="_blank" href="https://www.kubeflow.org/docs/components/hub/">Kubeflow Hub</a>, which combines:</p>
+<p>Say I find a model on Hugging Face and want to know whether our team approved that exact
+revision for production. Those are two separate lookups in
+<a rel="noopener external" target="_blank" href="https://www.kubeflow.org/docs/components/hub/">Kubeflow Hub</a>.</p>
 <ul>
-<li><strong>Model Registry:</strong> metadata, versions, artifacts, lifecycle status, and governance</li>
-<li><strong>Model Catalog:</strong> read-only discovery across configured external catalogs</li>
+<li>The <strong>Model Catalog</strong> lets me search across configured sources. It stores no model weights.</li>
+<li>The <strong>Model Registry</strong> keeps track of versions, artifacts, lineage, and lifecycle metadata,
+including any approvals our deployment process records.</li>
 </ul>
-<p>The catalog can federate metadata from sources such as Hugging Face. The registry can integrate with deployment
-workflows and KServe storage initialization.</p>
-<p>Kubeflow Hub is primarily a metadata and discovery system. Its architecture documentation
-explicitly describes the registry as a passive repository rather than a Kubernetes control plane. The catalog does
-not store model weights.</p>
-<p>As of July 2026, the registry is still offered as an opt-in alpha component in Kubeflow Community Distribution 1.9
-and newer, and its REST API remains versioned as <code>v1alpha3</code>.</p>
-<p>Treat it as an early lifecycle component, not as a dependency for every inference request.</p>
-<p>Keep large weight distribution in OCI registries, object storage, or a dedicated model-cache layer. Keep approval,
-lineage, versions, and deployment metadata in the registry.</p>
+<p>The registry can feed a deployment workflow. The weights still have to come from an OCI
+registry, object storage, or a cache. I’d keep the metadata lookup out of the request path.</p>
+<p>As of July 2026, the registry is an opt-in alpha component in Kubeflow Community Distribution
+1.9 and newer. Its REST API is still versioned as <code>v1alpha3</code>.</p>
 <h2 id="8-ai-policy-moves-toward-gateways">8. AI policy moves toward gateways<a class="heading-link" href="#8-ai-policy-moves-toward-gateways" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>TrustyAI has continued beyond its early explainability focus, with tools for metrics, evaluation, bias and drift
-analysis, and language-model testing. It remains a pluggable part of the wider lifecycle rather than the central
-serving control plane.</p>
-<p>A newer development is the formation of the
-<a rel="noopener external" target="_blank" href="https://kubernetes.io/blog/2026/03/09/announcing-ai-gateway-wg/">Kubernetes AI Gateway Working Group</a>.
-Its scope includes common patterns such as:</p>
-<ul>
-<li>token-based rate limiting</li>
-<li>fine-grained access control</li>
-<li>payload inspection</li>
-<li>routing, caching, and guardrail hooks</li>
-<li>secure access to external model providers</li>
-<li>regional policy and failover</li>
-</ul>
-<p>Model-serving engines schedule and execute inference. A gateway can apply tenant policy consistently to self-hosted
-and external providers.</p>
-<p>The working group is new. Its proposals are not stable APIs with broad implementation support.</p>
-<h2 id="what-i-would-deploy-today">What I would deploy today<a class="heading-link" href="#what-i-would-deploy-today" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<p>There is no single “Kubernetes AI stack.” I would choose the smallest architecture that can handle the workload.</p>
-<h3 id="case-1-one-model-one-or-a-few-replicas">Case 1: One model, one or a few replicas<a class="heading-link" href="#case-1-one-model-one-or-a-few-replicas" aria-label="Link to this section" title="Link to this section"></a>
-</h3>
-<p>Start with:</p>
-<ul>
-<li>a tested model-server image, such as vLLM, SGLang, or TensorRT-LLM</li>
-<li>a <code>Deployment</code>, <code>StatefulSet</code>, or a basic KServe <code>InferenceService</code></li>
-<li>a standard <code>Service</code> and Gateway API route</li>
-<li>model files from object storage, an OCI image volume, or a pre-warmed node cache</li>
-<li>Prometheus metrics at the gateway, engine, GPU, and node layers</li>
-</ul>
-<p>Do not install an inference-aware router until replicas are sufficiently busy for routing quality to matter.</p>
-<h3 id="case-2-a-shared-production-llm-service">Case 2: A shared production LLM service<a class="heading-link" href="#case-2-a-shared-production-llm-service" aria-label="Link to this section" title="Link to this section"></a>
-</h3>
-<p>Add:</p>
-<ul>
-<li>multiple replicas with an explicit latency and throughput SLO</li>
-<li><code>InferencePool</code> and a production endpoint picker when queue or cache affinity matters</li>
-<li>KServe <code>LLMInferenceService</code> when its lifecycle automation is worth the dependencies</li>
-<li>request priorities, admission control, quotas, and maximum context/output limits</li>
-<li>autoscaling based on queueing, prompt length, output length, concurrency, and request mix—not GPU utilization alone</li>
-</ul>
-<p>Keep the model server and routing policy independently observable. A healthy gateway does not prove that the engine
-is healthy, and a healthy engine does not prove that clients receive timely streamed tokens.</p>
-<h3 id="case-3-models-that-require-several-nodes">Case 3: Models that require several nodes<a class="heading-link" href="#case-3-models-that-require-several-nodes" aria-label="Link to this section" title="Link to this section"></a>
-</h3>
-<p>Add <code>LeaderWorkerSet</code> only when one logical replica spans multiple pods or nodes.</p>
-<p>Before production, test:</p>
-<ul>
-<li>startup and restart of the whole worker group</li>
-<li>one worker or node failing during generation</li>
-<li>collective-communication failures</li>
-<li>rack and topology placement</li>
-<li>network saturation</li>
-<li>rolling updates when old and new model copies cannot fit simultaneously</li>
-<li>whether failed replicas release all GPUs promptly</li>
-</ul>
-<p>Treat network bandwidth and topology as capacity constraints.</p>
-<h3 id="case-4-large-scale-or-heterogeneous-inference">Case 4: Large-scale or heterogeneous inference<a class="heading-link" href="#case-4-large-scale-or-heterogeneous-inference" aria-label="Link to this section" title="Link to this section"></a>
-</h3>
-<p>Evaluate DRA when you need richer accelerator selection, sharing, or health semantics and your vendor’s driver is
-ready. Consider llm-d when prefix affinity, prefill/decode disaggregation, or distributed serving produces a
-measurable improvement over simpler routing.</p>
-<p>Do not adopt every available CRD. Every controller adds:</p>
-<ul>
-<li>reconciliation behavior</li>
-<li>status you must monitor</li>
-<li>upgrade compatibility</li>
-<li>RBAC and security surface</li>
-<li>another place where desired and actual state can diverge</li>
-</ul>
+<p>TrustyAI has grown beyond explainability to cover evaluation, bias and drift analysis,
+and language-model testing. A different question comes up once the model is serving traffic.</p>
+<p>Say a team exhausts its token quota on a self-hosted model. Can it keep going by switching
+to an external provider? I’d like the answer to depend on our policy, not on which endpoint
+the developer happened to pick.</p>
+<p>The gateway sees requests to both providers, so it’s a natural place to enforce quotas and
+access rules. The <a rel="noopener external" target="_blank" href="https://kubernetes.io/blog/2026/03/09/announcing-ai-gateway-wg/">Kubernetes AI Gateway Working Group</a>
+is also looking at payload inspection, guardrails, caching, routing, regional failover, and
+access to external providers. In July 2026, these are areas of work. Check what your gateway
+actually implements.</p>
 <h2 id="what-is-still-not-solved">What is still not solved<a class="heading-link" href="#what-is-still-not-solved" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<ul>
-<li><strong>Predictable cold starts:</strong> OCI volumes and local caches improve delivery, but very large models still require
-substantial disk, network, and initialization time. Autoscaling cannot create warm GPU capacity instantly.</li>
-<li><strong>Safe autoscaling:</strong> Inference demand is measured in prompts, tokens, context lengths, and active sequences, not
-only requests per second. Replica startup may take many minutes, and scaling down can interrupt streams or destroy
-useful cache state.</li>
-<li><strong>Portable accelerator management:</strong> DRA provides a stable upstream API, but production behavior still depends on
-vendor drivers, managed-platform support, partitioning features, and integration with the existing device stack.</li>
-<li><strong>Operational simplicity:</strong> A full deployment may combine KServe, Gateway API, Inference Extension, a gateway,
-LeaderWorkerSet, KEDA, llm-d components, an engine, a model cache, and accelerator drivers. The combination requires
-compatibility testing.</li>
-<li><strong>Distributed-inference networking:</strong> Tensor parallelism, expert parallelism, and KV transfer are sensitive to
-topology and bandwidth. Kubernetes can place and restart pods, but it cannot compensate for insufficient network
-capacity.</li>
-<li><strong>Stable, interoperable APIs:</strong> Several APIs remain alpha or project-specific and will continue to change.</li>
-</ul>
-<p>Inference performance still depends on the model engine, kernels, quantization, batching, KV-cache management,
-accelerator topology, and request characteristics. Kubernetes supplies control, placement, lifecycle, and routing.</p>
-<div class="callout callout-key-point"><p>Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
-the existing architecture has reached its limit.</p>
+<p>The part I’d spend the most time on is a rollout under load. Start with a busy service,
+drain a GPU node, and deploy a new revision of the model.</p>
+<ol>
+<li>Can the scheduler place a complete replacement replica while the old one is still running?</li>
+<li>How long before the new replica can serve its first request on a node with an empty cache?</li>
+<li>What happens to open streams when the old pods stop accepting traffic?</li>
+<li>If I roll back, can the previous controller still read the resources the new one wrote?</li>
+</ol>
+<p>The answers depend on the cluster, drivers, gateway, and model engine you actually run together.
+A compatibility matrix will only get you so far.</p>
+<div class="callout callout-key-point"><p>For one model, I’d still start with that plain <code>Deployment</code>. Before adding a controller,
+I’d want to be able to point to a request, a failed rollout, or an idle GPU and explain
+what the controller would have changed.</p>
 </div>
 <h2 id="sources-and-further-reading">Sources and further reading<a class="heading-link" href="#sources-and-further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
