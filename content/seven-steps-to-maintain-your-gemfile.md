@@ -16,63 +16,63 @@ static_thumbnail = "/images/social-seven-steps-to-maintain-your-gemfile.png"
 
 +++
 
-If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that
-the application or library depends on. You just have to define them in the Gemfile and execute a proper
-command for installing or updating your libraries. Sounds easy, right? But you, of course, know
-that this is not 100% true for big projects or for projects where the team does releases frequently.
+If you work with Ruby, you probably use Bundler every day. Bundler manages all the gems
+your application or library depends on. You just list them in the Gemfile and run the right
+command to install or update them. Sounds easy, right? But you know it's not quite that
+simple on big projects or on teams that release often.
 
-In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and
-versions are not properly set, and so on and so forth. Have you ever had a problem with running `bundle update`
-and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem
-was released? I have this issue almost every time I start working
-on an application which is already in active development or, even worse, has been abandoned for a while.
+In most cases, the Gemfile grows fast. Dependency definitions end up scattered all over the file,
+version requirements aren't set properly, and so on and so forth. Have you ever run `bundle update`
+and gotten a message about conflicting gems? Or found your hands tied by the very same conflicts
+just when a security patch came out for one of your gems? I run into this almost every time
+I start working on an application that's already in active development or, even worse,
+has been sitting untouched for a while.
 
-In this guide, I would like to share with you some steps for preventing such issues in
-Gemfile-based applications. Most likely, Rails projects.
+In this guide, I'd like to share a few things I do to avoid these problems on projects that
+use a Gemfile. Mostly Rails projects.
 
 <!-- more -->
 
-## Step 1: Use RVM or rbenv to have a uniform Ruby version across the team
+## Step 1: Use RVM or rbenv to keep everyone on the same Ruby version {#step-1-use-rvm-or-rbenv-to-have-a-uniform-ruby-version-across-the-team}
 
-Create `.ruby-version` and `.ruby-gemset` files for `RVM` with a specific version of Ruby and a gemset name.
-Commit them to the revision control system. Use the same version on the continuous integration server
-and in all environments. This action will stop your team members from introducing incompatible
-and old dependencies.
+If you use `RVM`, put the Ruby version in `.ruby-version` and the gemset name in `.ruby-gemset`.
+Commit both files to version control. Use the same Ruby version on your continuous integration
+server and in every environment. This helps keep outdated or incompatible dependencies
+from sneaking into your Gemfile.
 
-## Step 2: Be aware of language vulnerabilities
+## Step 2: Keep an eye on Ruby vulnerabilities {#step-2-be-aware-of-language-vulnerabilities}
 
-Make checking [the Ruby security page](https://www.ruby-lang.org/en/security/) a part of your
-maintenance process. Subscribe to the mailing list and immediately update Ruby when
-new vulnerabilities are fixed.
+Make a habit of checking [the Ruby security page](https://www.ruby-lang.org/en/security/).
+Subscribe to the mailing list and update Ruby as soon as a security fix is available.
 
-## Step 3: Check for vulnerable versions in dependencies
+## Step 3: Check your dependencies for vulnerabilities {#step-3-check-for-vulnerable-versions-in-dependencies}
 
-[Bundler Audit](https://github.com/rubysec/bundler-audit) solves this problem for you.
-Just execute `bundle-audit` and make sure that you get the following message: **No vulnerabilities found**.
+[Bundler Audit](https://github.com/rubysec/bundler-audit) does this for you.
+Just run `bundle-audit` and look for the message **No vulnerabilities found**.
 
-Otherwise, all warnings must be fixed. Usually, this involves 2 major things:
+If you get any warnings, address them all. Usually, that means doing one of two things.
 
-* upgrading the vulnerable gem to the teeny version. You can find a bit more about Ruby versioning
-policy [here](https://www.ruby-lang.org/en/news/2013/12/21/ruby-version-policy-changes-with-2-1-0/).
-* replacing `http://` or `git://` in the repository URL with secure `https://`.
+* Upgrade the vulnerable gem to a patch release that fixes the problem. You can read more
+about what Ruby calls a "teeny" version [here](https://www.ruby-lang.org/en/news/2013/12/21/ruby-version-policy-changes-with-2-1-0/).
+* Replace `http://` or `git://` in the repository URL with `https://`.
 
-`bundle-audit` could run on the continuous integration server and fail your build or test run in case
-of existing vulnerabilities.
+You can also run `bundle-audit` on your continuous integration server and have it fail
+the build or test run if it finds any vulnerabilities.
 
-## Step 4: Do a licensing audit
+## Step 4: Run a license audit {#step-4-do-a-licensing-audit}
 
-Living in the age of open-source software gives us the luxury of using tons of existing libraries and
-being productive and focused on solving business problems. But most developers don't think
-about legal aspects when they introduce a new gem or a package. And this could cost the company
-a large amount of money.
+Living in the age of open-source software gives us the luxury of using tons of existing
+libraries so we can focus on solving business problems. But most developers don't think
+about licensing when they add a new gem or package. And that can cost the company a lot
+of money.
 
-Just remember:
+Just remember this.
 
 > Unlicensed code is copyrighted code that you do not have the permission to use.
 
 Recently, I found a very useful gem _(hah, a gem for solving issues with gems)_ called `license_finder`.
-The tool is maintained by Pivotal and checks all dependencies for licenses. It works with Python,
-Node, Go, and Java as well.
+It's maintained by Pivotal and checks the licenses of all your dependencies. It works with
+Python, Node, Go, and Java as well.
 
 ```shell
 $ gem install license_finder
@@ -87,7 +87,7 @@ simplecov-html, 0.10.1, MIT
 ....
 ```
 
-Specify the whitelist of allowed licenses and run `license_finder` again to approve dependencies:
+Tell `license_finder` which licenses you allow, then run it again to approve the dependencies.
 
 ```shell
 $ license_finder whitelist add MIT
@@ -96,29 +96,31 @@ $ license_finder........................................
 
 ## Step 5: Upgrade gems carefully
 
-The basic rule is that you shouldn't try to upgrade to major versions without reading the `CHANGELOG`
-and being sure that there are no breaking API changes.
+My rule of thumb is to read the `CHANGELOG` and check for breaking API changes before
+upgrading to a new major version.
 
-Go to [RubyGems](https://rubygems.org/) and check how old the dependency is. Even if you wouldn't
-use the new API or features of the gem, upgrade it for the future.
+Go to [RubyGems](https://rubygems.org/) and check when your version of the gem came out.
+Even if you don't need the gem's new API or features yet, upgrade now to save yourself
+some work later.
 
-If another dependency conflicts with the new version, try to upgrade that dependency as well.
-Make notes if the process doesn't succeed.
+If another dependency conflicts with the new version, try upgrading that dependency as well.
+If that doesn't work, make a note of what went wrong.
 
-And lastly, try to use annotations to let people know about maintainability without looking on
-the Internet. I know it's too verbose, but it can be helpful. Some examples from my Gemfile:
+And finally, leave comments in the Gemfile so the next person doesn't have to go hunting
+around the Internet to figure out why you're using a particular version. I know it's a bit
+verbose, but it can be helpful. Here are a few examples from my Gemfile.
 
-* `May 2017` – release month.
-* `May 2016 <- TODO: upgrade to 0.9+` – release month and the possibility of upgrading the gem.
+* `May 2017` – when this version came out.
+* `May 2016 <- TODO: upgrade to 0.9+` – when this version came out and which version to try next.
 * `# FIXME: upgrade to > 3.4.4 breaks permitted params: undefined method "wrap"` –
-makes the team aware of upgrade issues.
+what broke when I tried to upgrade.
 * `# NOTE: Gem "config" must be placed before "aws-sdk" and "typeform"` –
-notes the problem with loading dependencies.
+which gem has to load first.
 
-## Step 6: Take care of Gemfile readability
+## Step 6: Keep your Gemfile readable {#step-6-take-care-of-gemfile-readability}
 
-Use consistent formatting, group dependencies with blocks instead of single-line definitions, and split all
-dependencies into sections:
+Use consistent formatting, group dependencies in blocks instead of specifying the group
+on each line, and split the Gemfile into sections.
 
 ```ruby
 ## Background jobs, queue ---------------------------
@@ -136,11 +138,11 @@ gem "lograge",        "0.5.1"  # May 2017
 gem "logstash-event", "1.2.02" # Sep 2013
 ```
 
-Just follow it. Don't put new gems in random places in the file. Find your own way of organizing
-dependencies and just follow it.
+Don't put new gems in random places in the file. Find your own way of organizing
+dependencies and stick to it.
 
-## Step 7: Think more when you introduce a new gem
+## Step 7: Think twice before adding a new gem {#step-7-think-more-when-you-introduce-a-new-gem}
 
-Ask yourself a question: do you really need a new gem for solving the problem? Maybe you can use
-the Ruby standard library, a Rails feature, or an existing gem instead. Yes, it can cost you a bit more time,
-but it won't bloat your dependencies.
+Do you really need another gem to solve this problem? Maybe you can use the Ruby standard
+library, a Rails feature, or a gem you already have. Yes, it might take you a bit longer,
+but you won't have to add yet another dependency.
