@@ -25,26 +25,26 @@
         
           <p>At work, I am involved in the development of a machine learning SDK and cloud services for
 privacy and data protection. Like almost every company in this space, we rely heavily on
-Python’s scientific ecosystem. Because it’s quite mature and depends on native library
-development that started years ago, getting these packages to work on new architectures
+Python’s scientific ecosystem. Because it’s quite mature and depends on native libraries
+that have been in development for years, getting these packages to work on new architectures
 can be tedious.</p>
-<p>I am one of the few developers on our team who has stuck with MacOS and have a Macbook Pro
-with M1 chip. There is no easy way for me to bootstrap our development environment in a matter
+<p>I am one of the few developers on our team who have stuck with macOS. I have a MacBook Pro
+with an M1 chip. There is no easy way for me to bootstrap our development environment in a matter
 of minutes. I have to use Conda, install specific versions of Python packages, patch some native
 libraries, and even create a symlink from an OS-specific package to its generic name
-(I’m talking to you, Tensorflow). People on the <code>x86_64</code> architecture generally won’t have
-this problem – almost every package we use comes with a pre-built wheel for a chosen OS.
-Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to assemble
-it from sources: <code>pip install -e '.'</code></p>
-<p>A few months ago we didn’t even support the Arm64 architecture at a build level. This changed when
-I introduced a Github Action pipeline to build Python wheels for Linux <code>x86_64</code>, <code>aarch64</code>, and <code>universal</code>.
+(I’m talking to you, TensorFlow). People on <code>x86_64</code> generally won’t have
+this problem — almost every package we use comes with a prebuilt wheel for their OS of choice.
+Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to build
+it from source with <code>pip install -e '.'</code>.</p>
+<p>A few months ago, we didn’t even support Arm64 in our builds. This changed when
+I introduced a GitHub Actions pipeline to build Python wheels for Linux <code>x86_64</code>, <code>aarch64</code>, and <code>universal</code>.
 Instead of manually compiling some native libraries on my machine, I moved the work to GitHub and
 its Linux instances. From that moment on, I could just get the package from a private PyPI registry.
 The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for
-my M1 chip. But other than that, no hard times to date.</p>
-<p>Today I needed to distribute a newly created API service with the SDK inside as a Docker image.
-And I haven’t found an easy way to define a Dockerfile that can be built and run on
-Apple Silicon without Conda:</p>
+my M1 chip. But other than that, no trouble so far.</p>
+<p>Today I needed to distribute a newly created API service as a Docker image with the SDK inside.
+And I haven’t found an easy way to write a Dockerfile that lets me build and run the image on
+Apple silicon without Conda.</p>
 <pre class="giallo z-code" ><code data-lang="docker"><span class="giallo-l"><span class="z-5">FROM</span><span> python:3.9-slim-buster </span><span class="z-5">AS</span><span> base</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
@@ -114,7 +114,7 @@ Apple Silicon without Conda:</p>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENTRYPOINT</span><span> [</span><span class="z-2">&quot;PYTHONPATH=.&quot;</span><span>, </span><span class="z-2">&quot;python&quot;</span><span>, </span><span class="z-2">&quot;main.py&quot;</span><span>]</span></span></code></pre>
 <p>As you can see, the manifest is quite verbose. It also adds the Conda binaries and related
-files to a release image. It is a price that must be paid.</p>
+files to the release image. It is a price that must be paid.</p>
 <p>Fortunately, for Linux, we don’t need all of this machinery:</p>
 <pre class="giallo z-code" ><code data-lang="docker"><span class="giallo-l"><span class="z-5">FROM</span><span> python:3.9-slim-buster </span><span class="z-5">AS</span><span> base</span></span>
 <span class="giallo-l"></span>
@@ -163,8 +163,8 @@ files to a release image. It is a price that must be paid.</p>
 <span class="giallo-l"><span class="z-5">ENTRYPOINT</span><span> [</span><span class="z-2">&quot;PYTHONPATH=.&quot;</span><span>, </span><span class="z-2">&quot;python&quot;</span><span>, </span><span class="z-2">&quot;main.py&quot;</span><span>]</span></span></code></pre>
 <p>The question now is how to build Docker images for both architectures on a Mac.
 This is where Docker comes in. Docker Desktop officially supports <a rel="noopener external" target="_blank" href="https://www.docker.com/blog/multi-arch-images/">building multi-arch images
-for Arm and x86</a>. Learning this, I was able to
-add a few targets to my Makefile to quickly build images:</p>
+for Arm and x86</a>. Once I learned this, I was able to
+add a few targets to my Makefile to build images quickly.</p>
 <pre class="giallo z-code" ><code data-lang="make"><span class="giallo-l"><span class="z-1">build</span><span>:</span><span class="z-6 z-i"> # Build a Docker image for x86_64</span></span>
 <span class="giallo-l"><span class="z-1"> docker buildx build --platform linux/amd64 -t de-agent</span><span>:amd64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class="z-5">${</span><span class="z-1">DE_AGENT_PYPI_TOKEN</span><span class="z-5">}</span><span> -f Dockerfile.amd64 --no-cache .</span></span>
 <span class="giallo-l"></span>
@@ -180,8 +180,8 @@ add a few targets to my Makefile to quickly build images:</p>
   />
   <figcaption class="media-caption">Docker image built for the amd64 architecture</figcaption>
 </figure>
-<p>One can say, it’s so much hassle for doing all of this locally and a proper CI can solve such
-a case easily. I agree – as I’ve mentioned, I like shifting work out of my shoulders and giving it
+<p>One could say that doing all of this locally is a lot of hassle and that a proper CI pipeline
+could handle it easily. I agree — as I’ve mentioned, I like taking work off my shoulders and giving it
 to some machine in the cloud. But in situations where CI is not available, creating multi-arch
 images can save the day. It certainly did for me.</p>
 
