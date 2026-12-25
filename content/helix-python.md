@@ -14,26 +14,27 @@ static_thumbnail = "/images/social-helix-python.png"
 
 +++
 
-I use Visual Studio Code for work and personal projects. It has been my main editor for years, across several languages
-and ecosystems.
+Visual Studio Code has been my main editor for years, both at work and on my personal projects.
+I've used it across several languages and ecosystems.
 
-Since I started using coding agents and chat-based interfaces, I've also wanted a more focused environment without
-the panels, notifications, and status updates. This is especially useful when I'm reading a book and reimplementing
-its examples. I've been using Helix, a terminal-based code editor, for this kind of work.
+Since I started using coding agents and chat interfaces, I've found myself wanting a quieter editor every
+now and then. When I'm reading a book and reimplementing the examples, I can do without all the panels,
+notifications, and status updates. That's when I use Helix, a terminal-based code editor.
 
-I previously configured Helix for Go but didn't record the steps. This note covers my Python setup: LSP support,
-type checking with ty, formatting and linting with Ruff, and debugging with debugpy.
+I set up Helix for Go a while ago and didn't write down how I did it. This time I'm taking notes.
+For Python, I use two language servers — ty for type checking and Ruff for linting. Ruff also formats
+my code. I use debugpy for debugging.
 
-I use macOS, so some paths and shell commands are platform-specific. The Helix configuration should work on other
-operating systems as well.
+I'm on macOS, so a few paths and shell commands may be different on your machine. The Helix configuration
+itself should work on other operating systems as well.
 
-Start by checking Helix's Python configuration:
+First, let's see what Helix already knows about Python.
 
 ```bash
 hx --health python
 ```
 
-In my case, the output looks like this:
+Here's what I got on my machine.
 
 ```text
 Configured language servers:
@@ -49,36 +50,35 @@ Textobject queries: ✓
 Indent queries: ✓
 ```
 
-No language servers or formatters are available yet, but the Tree-sitter parser and queries are configured. I use
-[uv](/uv/) to install Ruff and ty:
+Tree-sitter is all set, but Helix couldn't find any of the four language servers. I only need two of them.
+I use [uv](/uv/) to install Ruff and ty.
 
 ```bash
 uv tool install ruff
 uv tool install ty
 ```
 
-This installs Ruff and ty as command-line tools. On macOS, `uv tool install` puts executables in a user bin directory
-that must be on `PATH`. The exact path depends on your setup; a common configuration is:
+On my Mac, `uv tool install` puts the executables in `~/.local/bin`. If that's where yours ended up
+and the directory isn't already on your `PATH`, here's how to add it in zsh.
 
 ```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-If needed, update the shell configuration and then check that both tools are available:
+Check that your shell can find both tools.
 
 ```bash
 which ruff
 which ty
 ```
 
-If `which` prints nothing, Helix will not find the tools either. Check the configuration again:
+If either command fails, double-check your `PATH`. Once you get a path for each tool, run the Helix
+health check again.
 
 ```bash
 hx --health python
 ```
-
-The output should now look like this:
 
 ```text
 Configured language servers:
@@ -94,7 +94,12 @@ Textobject queries: ✓
 Indent queries: ✓
 ```
 
-Open the Helix language configuration, usually `~/.config/helix/languages.toml`, and add:
+The two check marks next to `ty` and `ruff` are all I'm looking for here. I don't use `jedi` or `pylsp`,
+so the two crosses can stay. And yes, it still says `Configured formatter: None`. We haven't told Helix
+to use Ruff for formatting yet.
+
+Add the following to `~/.config/helix/languages.toml` to enable both language servers and have Ruff
+format Python files on save.
 
 ```toml
 [[language]]
@@ -112,13 +117,13 @@ command = "ty"
 args = ["server"]
 ```
 
-For debugging, install `debugpy` with pip:
+For debugging, install `debugpy` with pip.
 
 ```bash
 pip install debugpy
 ```
 
-Then append this configuration to `languages.toml`:
+Add the debugger configuration just after the `[language-server.ty]` section in `languages.toml`.
 
 ```toml
 [language.debugger]
@@ -135,3 +140,6 @@ completion = [
 ]
 args = { mode = "debug", program = "{0}" }
 ```
+
+For a quick check, open a new `.py` file in Helix, type `answer=42`, and save it. If Ruff is doing
+its job, you'll get `answer = 42`.
