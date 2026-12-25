@@ -23,18 +23,19 @@
         
         
         
-          <p>I use Visual Studio Code for work and personal projects. It has been my main editor for years, across several languages
-and ecosystems.</p>
-<p>Since I started using coding agents and chat-based interfaces, I’ve also wanted a more focused environment without
-the panels, notifications, and status updates. This is especially useful when I’m reading a book and reimplementing
-its examples. I’ve been using Helix, a terminal-based code editor, for this kind of work.</p>
-<p>I previously configured Helix for Go but didn’t record the steps. This note covers my Python setup: LSP support,
-type checking with ty, formatting and linting with Ruff, and debugging with debugpy.</p>
-<p>I use macOS, so some paths and shell commands are platform-specific. The Helix configuration should work on other
-operating systems as well.</p>
-<p>Start by checking Helix’s Python configuration:</p>
+          <p>Visual Studio Code has been my main editor for years, both at work and on my personal projects.
+I’ve used it across several languages and ecosystems.</p>
+<p>Since I started using coding agents and chat interfaces, I’ve found myself wanting a quieter editor every
+now and then. When I’m reading a book and reimplementing the examples, I can do without all the panels,
+notifications, and status updates. That’s when I use Helix, a terminal-based code editor.</p>
+<p>I set up Helix for Go a while ago and didn’t write down how I did it. This time I’m taking notes.
+For Python, I use two language servers — ty for type checking and Ruff for linting. Ruff also formats
+my code. I use debugpy for debugging.</p>
+<p>I’m on macOS, so a few paths and shell commands may be different on your machine. The Helix configuration
+itself should work on other operating systems as well.</p>
+<p>First, let’s see what Helix already knows about Python.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">hx</span><span class="z-8"> --health</span><span class="z-2"> python</span></span></code></pre>
-<p>In my case, the output looks like this:</p>
+<p>Here’s what I got on my machine.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>Configured language servers:</span></span>
 <span class="giallo-l"><span>  ✘ ty: &#39;ty&#39; not found in $PATH</span></span>
 <span class="giallo-l"><span>  ✘ ruff: &#39;ruff&#39; not found in $PATH</span></span>
@@ -46,21 +47,20 @@ operating systems as well.</p>
 <span class="giallo-l"><span>Highlight queries: ✓</span></span>
 <span class="giallo-l"><span>Textobject queries: ✓</span></span>
 <span class="giallo-l"><span>Indent queries: ✓</span></span></code></pre>
-<p>No language servers or formatters are available yet, but the Tree-sitter parser and queries are configured. I use
-<a href="/uv/">uv</a> to install Ruff and ty:</p>
+<p>Tree-sitter is all set, but Helix couldn’t find any of the four language servers. I only need two of them.
+I use <a href="/uv/">uv</a> to install Ruff and ty.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install ruff</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install ty</span></span></code></pre>
-<p>This installs Ruff and ty as command-line tools. On macOS, <code>uv tool install</code> puts executables in a user bin directory
-that must be on <code>PATH</code>. The exact path depends on your setup; a common configuration is:</p>
+<p>On my Mac, <code>uv tool install</code> puts the executables in <code>~/.local/bin</code>. If that’s where yours ended up
+and the directory isn’t already on your <code>PATH</code>, here’s how to add it in zsh.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">echo</span><span class="z-2"> &#39;export PATH=&quot;$HOME/.local/bin:$PATH&quot;&#39;</span><span class="z-5"> &gt;&gt;</span><span class="z-2"> ~/.zshrc</span></span>
 <span class="giallo-l"><span class="z-1">source</span><span class="z-2"> ~/.zshrc</span></span></code></pre>
-<p>If needed, update the shell configuration and then check that both tools are available:</p>
+<p>Check that your shell can find both tools.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">which</span><span class="z-2"> ruff</span></span>
 <span class="giallo-l"><span class="z-1">which</span><span class="z-2"> ty</span></span></code></pre>
-<p>If <code>which</code> prints nothing, Helix will not find the tools either. Check the configuration again:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">hx</span><span class="z-8"> --health</span><span class="z-2"> python</span></span></code></pre>
-<p>The output should now look like this:</p>
-<pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>Configured language servers:</span></span>
+<p>If either command fails, double-check your <code>PATH</code>. Once you get a path for each tool, run the Helix
+health check again.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">hx</span><span class="z-8"> --health</span><span class="z-2"> python</span></span></code></pre><pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>Configured language servers:</span></span>
 <span class="giallo-l"><span>  ✓ ty: /Users/akrisanov/.local/bin/ty</span></span>
 <span class="giallo-l"><span>  ✓ ruff: /Users/akrisanov/.local/bin/ruff</span></span>
 <span class="giallo-l"><span>  ✘ jedi: &#39;jedi-language-server&#39; not found in $PATH</span></span>
@@ -71,7 +71,11 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
 <span class="giallo-l"><span>Highlight queries: ✓</span></span>
 <span class="giallo-l"><span>Textobject queries: ✓</span></span>
 <span class="giallo-l"><span>Indent queries: ✓</span></span></code></pre>
-<p>Open the Helix language configuration, usually <code>~/.config/helix/languages.toml</code>, and add:</p>
+<p>The two check marks next to <code>ty</code> and <code>ruff</code> are all I’m looking for here. I don’t use <code>jedi</code> or <code>pylsp</code>,
+so the two crosses can stay. And yes, it still says <code>Configured formatter: None</code>. We haven’t told Helix
+to use Ruff for formatting yet.</p>
+<p>Add the following to <code>~/.config/helix/languages.toml</code> to enable both language servers and have Ruff
+format Python files on save.</p>
 <pre class="giallo z-code" ><code data-lang="toml"><span class="giallo-l"><span>[[language]]</span></span>
 <span class="giallo-l"><span class="z-1">name</span><span> =</span><span class="z-2"> &quot;python&quot;</span></span>
 <span class="giallo-l"><span class="z-1">language-servers</span><span> = [</span><span class="z-2">&quot;ruff&quot;</span><span>,</span><span class="z-2"> &quot;ty&quot;</span><span>]</span></span>
@@ -85,9 +89,9 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
 <span class="giallo-l"><span>[language-server.ty]</span></span>
 <span class="giallo-l"><span class="z-1">command</span><span> =</span><span class="z-2"> &quot;ty&quot;</span></span>
 <span class="giallo-l"><span class="z-1">args</span><span> = [</span><span class="z-2">&quot;server&quot;</span><span>]</span></span></code></pre>
-<p>For debugging, install <code>debugpy</code> with pip:</p>
+<p>For debugging, install <code>debugpy</code> with pip.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip</span><span class="z-2"> install debugpy</span></span></code></pre>
-<p>Then append this configuration to <code>languages.toml</code>:</p>
+<p>Add the debugger configuration just after the <code>[language-server.ty]</code> section in <code>languages.toml</code>.</p>
 <pre class="giallo z-code" ><code data-lang="toml"><span class="giallo-l"><span>[language.debugger]</span></span>
 <span class="giallo-l"><span class="z-1">name</span><span> =</span><span class="z-2"> &quot;debugpy&quot;</span></span>
 <span class="giallo-l"><span class="z-1">transport</span><span> =</span><span class="z-2"> &quot;stdio&quot;</span></span>
@@ -101,6 +105,9 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
 <span class="giallo-l"><span>  {</span><span class="z-1"> name</span><span> =</span><span class="z-2"> &quot;entrypoint&quot;</span><span>,</span><span class="z-1"> completion</span><span> =</span><span class="z-2"> &quot;filename&quot;</span><span>,</span><span class="z-1"> default</span><span> =</span><span class="z-2"> &quot;.&quot;</span><span> }</span></span>
 <span class="giallo-l"><span>]</span></span>
 <span class="giallo-l"><span class="z-1">args</span><span> = {</span><span class="z-1"> mode</span><span> =</span><span class="z-2"> &quot;debug&quot;</span><span>,</span><span class="z-1"> program</span><span> =</span><span class="z-2"> &quot;{0}&quot;</span><span> }</span></span></code></pre>
+<p>For a quick check, open a new <code>.py</code> file in Helix, type <code>answer=42</code>, and save it. If Ruff is doing
+its job, you’ll get <code>answer = 42</code>.</p>
+
         
       ]]></description>
     </item>
