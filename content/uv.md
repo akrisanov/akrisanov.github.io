@@ -14,10 +14,12 @@ static_thumbnail = "/images/social-uv.png"
 
 +++
 
-`uv` provides a Cargo-like, cross-platform workflow for managing [Python projects](https://docs.astral.sh/uv/guides/projects/),
+If you’ve used Cargo, `uv` will feel familiar. It works across platforms and manages [Python projects](https://docs.astral.sh/uv/guides/projects/),
 [command-line tools](https://docs.astral.sh/uv/guides/tools/),
 [single-file scripts](https://docs.astral.sh/uv/guides/scripts/), and
 [Python versions](https://docs.astral.sh/uv/guides/install-python/).
+
+You can jump straight to the section you need in this cheat sheet.
 
 ## Installation & Updates
 
@@ -31,7 +33,7 @@ uv self update
 
 ## Managing Python Versions
 
-uv can manage Python versions instead of pyenv, mise, asdf, or OS-specific installation methods:
+If you use pyenv, mise, asdf, or your OS package manager to install Python, uv can handle that job too.
 
 ```bash
 # List available versions
@@ -41,61 +43,70 @@ uv python list
 uv python install 3.13
 ```
 
-- Works across operating systems
-- No admin rights required
-- Independent of system Python
+This works across operating systems, doesn’t require admin rights, and leaves your system Python alone.
 
 You can also use [mise](https://github.com/jdx/mise) alongside uv if you prefer a global version manager.
 
 ## Projects & Dependencies
 
-Initialize a project and create `pyproject.toml`:
+To start a new project, run these commands from the parent directory. The first one creates `myproject/` and puts `pyproject.toml` inside it.
 
 ```bash
 uv init myproject
-# Or specify the Python version and project name:
-uv init -p 3.13 --name myproject
 cd myproject
 ```
 
-Sync dependencies:
+Already in an empty `myproject/` directory? If you want to use Python 3.13, run this instead.
+
+```bash
+uv init -p 3.13 --name myproject
+```
+
+Either way, you’re now in the project directory. Sync the environment.
 
 ```bash
 uv sync
 ```
 
-Add dependencies:
+Add Litestar as a project dependency and pytest as a development dependency.
 
 ```bash
 uv add litestar
 uv add pytest --dev
 ```
 
-Generate a cross-platform lockfile, similar to `Pipfile.lock` or `poetry.lock`:
+Look for `uv.lock` next to `pyproject.toml`. It serves much the same purpose as `Pipfile.lock` or `poetry.lock`. You can generate it on Windows and use it to deploy on Linux.
+
+If you’ve edited `pyproject.toml` by hand, you can update the lockfile explicitly.
 
 ```bash
 uv lock
 ```
 
-The lockfile is cross-platform, so it can be generated on Windows and used for deployment on Linux.
-
 ## Virtual Environments
 
+To create and activate a virtual environment in Bash or zsh, run these two commands.
+
 ```bash
-# Create and activate a virtual environment
 uv venv
 source .venv/bin/activate
+```
 
-# Or run in the environment without activating it
+Or skip activation and let uv run your application. Here I’m assuming the entry point is `app.py`.
+
+```bash
 uv run python app.py
 ```
 
 ## Scripts
 
+You don’t need a whole project just to run one script. Let’s create `script.py`.
+
 ```bash
-# Create a new script
-uv init --script
+uv init --script script.py --python 3.13
 ```
+
+Replace the contents of `script.py` with this example. The dependency on `requests` goes right in the script.
 
 ```python
 # /// script
@@ -109,35 +120,42 @@ import requests
 print(requests.get("https://akrisanov.com"))
 ```
 
-Run a single-file script and install its declared dependencies automatically:
+Run the script. uv reads the metadata at the top of the file and installs `requests` for you.
 
 ```bash
 uv run script.py
 ```
 
-On Unix-like systems, add `#!/usr/bin/env -S uv run` and run `chmod +x script.py` to make the script executable.
+On Unix-like systems, put `#!/usr/bin/env -S uv run` on the first line and run `chmod +x script.py`. Then you can run `./script.py` directly.
 
 ## Tools
 
-Install CLI tools in environments isolated from the system Python:
+If you use pipx to install command-line tools, `uv tool install` does the same job. Each tool gets its own environment.
 
 ```bash
-uv tool install ruff # replaces pipx
+uv tool install ruff
 uv tool install httpie
+```
 
-uvx httpie # Run the tool without installing it permanently
+If you only need HTTPie once, skip the installation and use `uvx` instead.
 
-# --with [temp dependency] runs jupyter in the current project
-# without adding it and its dependencies to the project
+```bash
+uvx httpie
+```
+
+You can also run Jupyter in your current project without adding it or its dependencies to `pyproject.toml`.
+
+```bash
 uv run --with jupyter jupyter notebook
 ```
 
-`uv run` checks the lockfile and environment before each command and updates them when needed.
+When you run a command in a project, `uv run` checks the lockfile and environment and updates them if needed.
 
-For local CLI tool development:
+Developing your own CLI tool? Create a package in a new directory and install it in editable mode.
 
 ```bash
 uv init --package your_tool
+cd your_tool
 uv tool install . -e
 ```
 
@@ -145,40 +163,38 @@ See the [tools documentation](https://docs.astral.sh/uv/concepts/tools/).
 
 ## Replacing pip-tools
 
+If you keep your dependencies in `requirements.in`, you can replace `pip-compile` and `pip-sync` with these two commands. The first writes `requirements.txt`. The second syncs your virtual environment with it.
+
 ```bash
-uv pip compile # replaces pip-tools compile
-uv pip sync    # replaces pip-tools sync
+uv pip compile requirements.in -o requirements.txt
+uv pip sync requirements.txt
 ```
 
 ## Building and Publishing Packages
 
+From the package directory, build the distributions and check the files in `dist/`.
+
 ```bash
-# Build a `.whl` package for PyPI
 uv build
-# Upload your Python package to PyPI
-uv publish
 ```
+
+When you’re ready to upload them to PyPI, run `uv publish`.
 
 ## Pre-commit Hooks
 
+If your project already has a pre-commit configuration, you can run the hooks on all files with `pre-commit-uv`.
+
 ```bash
-uv run --with pre-commit-uv pre-commit run --all-files
-pre-commit-uv
+uv run --with pre-commit-uv pre-commit-uv run --all-files
 ```
 
 ## GitHub Actions
 
-```yaml
-astral-sh/setup-uv # brings UV to GitHub Actions
-```
+Use [`astral-sh/setup-uv`](https://github.com/astral-sh/setup-uv) to install uv in your workflow.
 
 ## Docker
 
-The official Docker images include uv and Python:
-
-```dockerfile
-ghcr.io/astral-sh/uv:latest
-```
+If you already have a Python image, you can copy `uv` and `uvx` from `ghcr.io/astral-sh/uv:latest`. That image contains just the binaries. The [Docker guide](https://docs.astral.sh/uv/guides/integration/docker/) also lists images that include Python.
 
 See also Hynek Schlawack’s [Production-ready Python Docker Containers with uv](https://hynek.me/articles/docker-uv/).
 
@@ -186,25 +202,22 @@ See also Hynek Schlawack’s [Production-ready Python Docker Containers with uv]
 
 Use a [workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/) to manage multiple packages together.
 
-For example, a repository can contain a FastAPI application and several libraries, each maintained as a separate Python
-package.
+For example, you might keep a FastAPI application and several libraries in one repository, each as a separate Python package.
 
 Each package has its own `pyproject.toml`, while the workspace uses one lockfile and a consistent set of dependencies.
 
 ## Notes and Limitations
 
-- `uv sync` respects `.python-version`, but the `UV_PYTHON` environment variable takes precedence
-- Uses [python-build-standalone](https://github.com/astral-sh/python-build-standalone), whose builds can be slightly slower
-  than system builds (~1–3%) and lack CPU-specific optimizations
-- The cache can grow large
-- Legacy projects may fail if they depended on pip’s older, looser dependency resolution rules
-- Faster dependency installation can reduce CI and container build times
-- Astral maintains python-build-standalone, which provides Python builds that do not require installers
+- `uv sync` respects `.python-version`, but the `UV_PYTHON` environment variable takes precedence.
+- For managed CPython installations, uv uses [python-build-standalone](https://github.com/astral-sh/python-build-standalone), which Astral maintains. These builds don’t need an installer. They can lack CPU-specific optimizations and run slightly slower than system builds (about 1–3%).
+- The cache can grow quite large.
+- Some projects rely on the more permissive dependency resolution rules in older versions of pip. You may run into conflicts when switching them to uv.
+- Faster dependency installation can shorten CI runs and container builds.
 
 ## Further Reading
 
 - [Dependency Sources](https://docs.astral.sh/uv/concepts/projects/dependencies/#dependency-sources)
   — explains how uv resolves dependencies
-- [UV with Django](https://blog.pecar.me/uv-with-django)
+- [uv with Django](https://blog.pecar.me/uv-with-django)
 - [PEP 723 – Inline script metadata](https://peps.python.org/pep-0723/)
 - [WIP: Using uv run as a task runner](https://github.com/astral-sh/uv/issues/5903)

@@ -1,7 +1,7 @@
 +++
-title = "My Modern C++ Setup on macOS and Apple Silicon"
+title = "My Modern C++ Setup on macOS and Apple silicon"
 date = 2026-05-19
-description = "Set up a modern C++ toolchain on Apple Silicon macOS with LLVM, CMake, Ninja, VS Code, Helix, and mise."
+description = "Set up a modern C++ toolchain on macOS with Apple silicon with LLVM, CMake, Ninja, VS Code, Helix, and mise."
 draft = false
 
 [taxonomies]
@@ -15,27 +15,26 @@ static_thumbnail = "/images/social-macos-apple-silicon-cpp-setup.png"
 
 +++
 
-I’m starting to learn modern C++, so I wanted a repeatable development setup on Apple Silicon:
+I’m just starting to learn modern C++, so I wanted a development setup I could reproduce on a Mac with Apple silicon. These were my goals.
 
 - use a modern LLVM/Clang toolchain
 - build projects with CMake and Ninja
 - get proper language-server support in VS Code and Helix
 - use sanitizers and static analysis from the beginning
-- keep the setup practical
 
-This cheatsheet assumes that Homebrew is already installed.
+This cheat sheet assumes you already have Homebrew installed.
 
 <!-- more -->
 
 ## Install Xcode Command Line Tools
 
-Install Apple’s developer tools:
+If you haven’t installed Apple’s command line tools yet, run the following command.
 
 ```bash
 xcode-select --install
 ```
 
-Check that they are available:
+Check that the tools are available.
 
 ```bash
 xcode-select -p
@@ -56,7 +55,7 @@ brew install \
   pkg-config
 ```
 
-The packages include:
+Here’s what I use from these packages.
 
 - `clang`
 - `clang++`
@@ -66,14 +65,16 @@ The packages include:
 - CMake
 - Ninja
 
-Homebrew installs LLVM as a separate toolchain, so its binaries may not be in `PATH` automatically.
-Check the LLVM prefix first:
+Homebrew installs LLVM as a separate toolchain, so its binaries might not be on your `PATH`.
+First, check where Homebrew installed LLVM.
 
 ```bash
 brew --prefix llvm
 ```
 
-On Apple Silicon, it is usually `/opt/homebrew/opt/llvm`. Then check the LLVM tools directly:
+On a Mac with Apple silicon, the prefix is usually `/opt/homebrew/opt/llvm`. I use that path throughout this guide. If yours is different, substitute it in the examples below.
+
+Check the LLVM tools directly.
 
 ```shell
 $(brew --prefix llvm)/bin/clang++ --version
@@ -82,7 +83,7 @@ $(brew --prefix llvm)/bin/clang-format --version
 $(brew --prefix llvm)/bin/clang-tidy --version
 ```
 
-Add Homebrew LLVM to the interactive shell:
+If you use zsh, put Homebrew’s LLVM tools first on your `PATH`.
 
 ```shell
 echo 'export PATH="$(brew --prefix llvm)/bin:$PATH"' >> ~/.zshrc
@@ -107,7 +108,8 @@ cpp-lab/
   .gitignore
 ```
 
-I create it manually for now.
+For now, I create the files and directories by hand. Start with `cpp-lab/` and its `src/` and `tests/` subdirectories.
+Run the rest of the project commands from `cpp-lab/`.
 
 ## Minimal modern CMake setup
 
@@ -135,42 +137,66 @@ add_compile_options(
 add_executable(cpp_lab src/main.cpp)
 ```
 
-This setting generates `compile_commands.json`, which `clangd` uses to understand the project:
+This line tells CMake to generate `compile_commands.json`.
+That’s how `clangd` knows which compiler flags and include paths to use.
 
 ```cmake
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 ```
 
-For now, the project has a single executable target and no dependency management.
+For now, I have one executable to build and no dependencies to manage.
+
+## Minimal `main.cpp`
+
+Before running CMake, save this little program as `src/main.cpp`.
+
+```cpp
+#include <iostream>
+#include <string_view>
+
+void greet(std::string_view name)
+{
+    std::cout << "Hello, " << name << "!\n";
+}
+
+int main()
+{
+    greet("modern C++");
+}
+```
 
 ## Build with LLVM and Ninja
 
-Configure:
+Configure a debug build.
 
 ```bash
 cmake -S . -B build -G Ninja \
-  -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
   -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
   -DCMAKE_BUILD_TYPE=Debug
 ```
 
-Build:
+Build the project.
 
 ```bash
 cmake --build build
 ```
 
-Run:
+Run the executable.
 
 ```bash
 ./build/cpp_lab
 ```
 
-For a release build:
+You should see the greeting.
+
+```text
+Hello, modern C++!
+```
+
+I keep the release build in a separate directory.
 
 ```bash
 cmake -S . -B build-release -G Ninja \
-  -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
   -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
   -DCMAKE_BUILD_TYPE=Release
 
@@ -183,7 +209,6 @@ I use AddressSanitizer for memory errors and UndefinedBehaviorSanitizer for unde
 
 ```bash
 cmake -S . -B build-asan -G Ninja \
-  -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
   -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
   -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
@@ -192,11 +217,10 @@ cmake --build build-asan
 ./build-asan/cpp_lab
 ```
 
-ThreadSanitizer is also useful for concurrency code:
+ThreadSanitizer is also useful for finding data races in concurrent code.
 
 ```bash
 cmake -S . -B build-tsan -G Ninja \
-  -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
   -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
   -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
@@ -205,8 +229,7 @@ cmake --build build-tsan
 ./build-tsan/cpp_lab
 ```
 
-Do not combine AddressSanitizer and ThreadSanitizer in the same build. They are incompatible, so use
-separate build directories.
+AddressSanitizer and ThreadSanitizer can’t be used in the same build. That’s why I use separate build directories.
 
 ## Add clang-format
 
@@ -249,13 +272,13 @@ HeaderFilterRegex: '.*'
 FormatStyle: file
 ```
 
-Run:
+Run `clang-tidy` against the sample program.
 
 ```bash
 clang-tidy src/main.cpp -p build
 ```
 
-Review each suggestion before applying it. `clang-tidy` is an aid, not an enforcer.
+Review each suggestion before applying it. You don’t have to do everything `clang-tidy` tells you to.
 
 ## VS Code setup
 
@@ -269,7 +292,7 @@ vadimcn.vscode-lldb
 
 If you use `clangd`, disable Microsoft IntelliSense to avoid duplicate diagnostics.
 
-This is what to place in `.vscode/settings.json`:
+Here’s what I put in `.vscode/settings.json`.
 
 ```json
 {
@@ -283,7 +306,6 @@ This is what to place in `.vscode/settings.json`:
   "C_Cpp.intelliSenseEngine": "disabled",
   "cmake.generator": "Ninja",
   "cmake.configureArgs": [
-    "-DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang",
     "-DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++",
     "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
   ]
@@ -298,7 +320,7 @@ ls build/compile_commands.json
 
 ## Helix setup
 
-I also use Helix alongside VS Code. Check its C++ support first:
+I use Helix alongside VS Code. First, check that Helix can find the C++ tools.
 
 ```bash
 hx --health cpp
@@ -333,8 +355,9 @@ Useful Helix commands:
 
 ## mise setup
 
-I use [mise](https://mise.jdx.dev/) to manage project environments and tasks. It is optional; all the
-CMake commands can be run manually. This `mise.toml` keeps the common commands with the project:
+I use [mise](https://mise.jdx.dev/) to manage project environments and tasks. You can skip this section if you’re happy running the [CMake commands](#build-with-llvm-and-ninja) by hand.
+
+I keep the tasks I use most often in `mise.toml` at the root of the project.
 
 ```toml
 [tasks.configure]
@@ -343,7 +366,6 @@ run = """
 LLVM_PREFIX="$(brew --prefix llvm)"
 
 cmake -S . -B build -G Ninja \
-  -DCMAKE_C_COMPILER="$LLVM_PREFIX/bin/clang" \
   -DCMAKE_CXX_COMPILER="$LLVM_PREFIX/bin/clang++" \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
   -DCMAKE_BUILD_TYPE=Debug
@@ -369,7 +391,7 @@ description = "Run clang-tidy on the main source file"
 run = "clang-tidy src/main.cpp -p build"
 ```
 
-Usage:
+With mise, I can build and run the same program, format the code, and run `clang-tidy`.
 
 ```bash
 mise run configure
@@ -377,39 +399,6 @@ mise run build
 mise run run
 mise run format
 mise run tidy
-```
-
-## Minimal `main.cpp`
-
-`src/main.cpp`:
-
-```cpp
-#include <iostream>
-#include <string_view>
-
-void greet(std::string_view name)
-{
-    std::cout << "Hello, " << name << "!\n";
-}
-
-int main()
-{
-    greet("modern C++");
-}
-```
-
-Build and run:
-
-```bash
-mise run configure
-mise run build
-mise run run
-```
-
-Expected output:
-
-```text
-Hello, modern C++!
 ```
 
 ## `.gitignore`
@@ -422,13 +411,9 @@ build-*/
 compile_commands.json
 ```
 
-If the editor does not locate the compilation database in `build`, create a symlink for `clangd`:
-
-```bash
-ln -sf build/compile_commands.json compile_commands.json
-```
-
 ## Daily workflow
+
+These are the mise commands I use day to day. I only run the last three when I need a clean build.
 
 ```bash
 # Configure once
@@ -466,11 +451,7 @@ If it does not point to Homebrew LLVM, update your `PATH`:
 export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
 ```
 
-Then reload your shell:
-
-```bash
-source ~/.zprofile
-```
+That fixes the current session. To make the change stick in zsh, add the same line to `~/.zshrc` as shown [above](#install-the-core-c-toolchain).
 
 ### `clangd` cannot find headers
 
@@ -478,13 +459,18 @@ source ~/.zprofile
 ls build/compile_commands.json
 ```
 
-If it does not exist, reconfigure:
+If the file is missing, rerun CMake with the compilation database enabled.
 
 ```bash
 cmake -S . -B build -G Ninja \
-  -DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang \
   -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+If the file exists but `clangd` still can’t find it, create a symlink in the project root.
+
+```bash
+ln -sf build/compile_commands.json compile_commands.json
 ```
 
 ### Helix does not see `clangd`
@@ -511,6 +497,8 @@ If you use `clangd`, disable Microsoft IntelliSense:
 ```
 
 ## Verify the setup
+
+Here’s my final check. The last two commands are for Helix and mise. Skip either one if you don’t use that tool.
 
 ```bash
 xcode-select -p
