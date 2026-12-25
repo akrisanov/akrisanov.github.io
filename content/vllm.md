@@ -1,6 +1,6 @@
 +++
-title = "Why vLLM Scales: Paging the KV-Cache for Faster LLM Inference"
-description = "How vLLM improves LLM serving efficiency with PagedAttention, better KV-cache utilization, higher throughput, and steadier latency."
+title = "Why vLLM Scales: Paging the KV Cache for Faster LLM Inference"
+description = "How PagedAttention lets vLLM serve more requests on the same GPU, and why higher throughput doesn’t always mean a shorter wait for the first token."
 date = 2026-01-27
 draft = false
 
@@ -16,86 +16,108 @@ static_thumbnail = "/images/social-vllm.png"
 
 +++
 
-[vLLM](https://vllm.ai/) is an LLM inference engine designed to improve GPU utilization.
-Its key mechanism is [PagedAttention](https://arxiv.org/abs/2309.06180), which manages the KV-cache
-without the memory waste common in traditional LLM serving stacks. More efficient memory use supports
-larger batches and steadier latency under load.
+Say you’re serving a model with [vLLM](https://vllm.ai/) and you see this on your dashboard.
 
-## KV-cache fragmentation
+- Generated tokens/sec ↑
+- P99 time to first token (TTFT) unchanged, or worse
 
-In traditional LLM serving systems, the KV-cache (the keys and values representing token context)
-must live in a single contiguous block of GPU memory.
+How come the GPU is generating more tokens per second and you’re still staring at an empty chat window?
 
-The system does not know in advance how long the model’s answer will be.
-
-It therefore reserves memory for the maximum context length—say, 2048 or 4096 tokens—for every request.
-
-- Large chunks of VRAM are reserved but never used
-- Memory becomes fragmented
-- Up to 60–80% of KV-cache memory is effectively wasted
-
-That VRAM could instead serve more requests in parallel.
-
-## PagedAttention
-
-PagedAttention takes inspiration from virtual memory and paging in operating systems.
-
-Instead of allocating one large contiguous region per request, it uses fixed-size blocks:
-
-1. **Split the KV-cache into fixed-size blocks.** Each request’s KV-cache is divided into blocks, such as 16 or 32 tokens per block.
-2. **Store blocks non-contiguously.** The blocks can reside anywhere in VRAM.
-3. **Map logical to physical blocks.** A block table maps the logical token order to physical GPU memory blocks.
-4. **Allocate blocks as needed.** vLLM allocates new blocks as it generates tokens instead of reserving the maximum space up front.
-
-This block-based allocation accounts for much of vLLM’s performance improvement.
-
-## Effects of a paged KV-cache
-
-- **Less external fragmentation.** Because blocks do not need to be contiguous, free memory can be reused instead of becoming unusable holes.
-- **Limited internal fragmentation.** Only the last block of a sequence may be partially empty. With reasonable block sizes, memory loss is typically below 4%.
-- **Larger batch sizes.** Better memory efficiency allows more concurrent requests per GPU, a main driver of performance on modern GPUs.
-- **Higher throughput.** In practice, this enables 2–4× throughput compared with TGI and up to about 24× compared with naïve Hugging Face serving setups.
-- **Continuous batching.** New requests can be added as soon as completed requests free blocks, without waiting for a full batch boundary.
-- **Prefix and prompt caching.** Multiple requests can point to the same physical blocks for shared prefixes, such as system prompts and long examples.
-- **Copy-on-write.** When generating multiple completions from the same prompt, vLLM allocates new blocks only after the outputs diverge. This can save up to about 55% of KV-cache memory.
-- **Lower TTFT under load.** PagedAttention does not reduce the computation required for the first token. Higher throughput can clear queues faster, reducing the queue-time component of TTFT.
-- **Preemption and swapping.** If VRAM runs low, individual blocks can be swapped to CPU memory instead of causing an out-of-memory error.
-- **No recomputation.** Unlike approaches that discard the KV-cache under pressure, PagedAttention preserves progress and resumes generation without processing the prompt again.
-
-## Block size
-
-Block size affects:
-
-- Internal fragmentation
-- Metadata and indexing overhead
-- Eviction and preemption behavior (if used)
-
-Smaller blocks improve memory efficiency but increase overhead.
-
-Larger blocks reduce overhead but waste more space at the end of sequences.
-
-The best value depends on the workload.
+To see how vLLM fits more requests on the same GPU, let’s follow one of them.
 
 ## Prefill and decode
 
-The two phases have different bottlenecks:
-
 ### Prefill
 
-- Often compute- or memory-bound
-- Cost grows with input sequence length
+You send a prompt. Once the scheduler gets to your request, the model processes the prompt and
+produces the first output token. If you’ve pasted a couple of thousand lines of code into the chat,
+this part can take a while.
+
+Along the way, the model computes attention keys and values for the prompt tokens. Keeping them
+around saves the model from computing them all over again for the next token.
+That’s the **key–value cache**, or **KV cache**.
 
 ### Decode
 
-- Usually memory-bandwidth-bound
-- Heavily dependent on KV-cache efficiency and batching
-- TTFT (Time to First Token) = queue time + prefill latency
+The model generates the rest of the answer one token at a time. At each step it reads from the KV cache
+and adds to it. Moving all that data around often makes memory bandwidth the bottleneck.
 
-PagedAttention mainly improves decode throughput.
+Now imagine you have a few dozen requests in flight, each with its own growing KV cache.
+How much GPU memory do you set aside for each one?
 
-So if you see this pattern:
+## KV-cache fragmentation
 
-- tokens/sec ↑
-- p99 TTFT unchanged (or worse)
+You know how long the prompt is. You don’t know how long the answer will be.
 
-then decode improved, but queueing or prefill remains the bottleneck.
+Suppose your serving engine needs one contiguous chunk of GPU memory per request.
+You could reserve enough space for the maximum sequence length, say 4,096 tokens.
+What if the prompt and the answer together add up to 17 tokens?
+
+Most of that memory sits idle while other requests wait. And as requests finish, you can end up
+with plenty of free memory in total and no single gap large enough for the next request.
+That’s external fragmentation.
+
+In Figure 2 of the [PagedAttention paper](https://arxiv.org/abs/2309.06180), the authors compared
+three allocation strategies for an Orca-style server. Only 20.4–38.2% of the memory set aside for the KV cache
+actually held token data. With vLLM, the figure was 96.3%.
+
+## PagedAttention
+
+PagedAttention borrows the idea of paging from the way operating systems manage virtual memory.
+The tokens have a logical order,
+but their keys and values don’t have to sit next to each other in GPU memory.
+
+1. **Split the KV cache into fixed-size blocks.** Say each block holds the keys and values for 16 tokens.
+2. **Put the blocks wherever they fit in GPU memory.** Two consecutive blocks can be far apart.
+3. **Keep a block table.** It tells the attention kernel where to find each logical block in physical memory.
+4. **Allocate the next block when you need it.** There’s no need to guess how long the answer will be.
+
+Back to our 17 tokens. The first 16 fill one block. Token 17 goes into a second block.
+That leaves 15 empty slots. Token 18 can go right next to token 17.
+
+Those empty slots are internal fragmentation. Only the last block of a sequence can be partially full.
+
+## Block size
+
+Why not use one token per block and get rid of those empty slots altogether?
+
+You’d have a lot more blocks to keep track of. Smaller blocks waste less space at the end of each
+sequence, but the block table grows and so does the indexing overhead. Larger blocks make the opposite
+trade-off. The best size depends on the workload.
+
+## Effects of a paged KV cache
+
+**Batching.** With less memory tied up in unused slots, vLLM can fit more requests in a batch.
+With continuous batching, a new request can take the place of a finished one on the next
+iteration. There’s no need to wait for the rest of the batch.
+
+**Sharing.** Say you ask for three completions of the same prompt. All three can share the prompt
+blocks. If one sequence needs to write to a shared block, it gets a private copy. That’s copy-on-write.
+With prefix caching enabled, separate requests can also reuse full blocks from a common prefix,
+such as a long system prompt.
+
+**Memory pressure.** You can still run out of room. In [vLLM V1](https://docs.vllm.ai/en/v0.23.0/configuration/optimization/),
+the scheduler can preempt a request, free its blocks, and recompute the missing KV cache when the
+request resumes. That extra work shows up in latency.
+
+### How much faster?
+
+In their [2023 benchmarks](https://vllm.ai/blog/2023-06-20-vllm), the vLLM team ran LLaMA-7B on
+an NVIDIA A10G and LLaMA-13B on a 40 GB A100. They sampled prompt and output lengths from ShareGPT.
+
+For one completion per request, vLLM delivered 2.2–2.5× the throughput of Hugging Face Text Generation
+Inference (TGI) and 14–24× that of Hugging Face Transformers. For three parallel completions, the
+figure for TGI was 3.3–3.5×. The team also reported memory savings of up to 55% from sharing
+blocks in parallel sampling and beam search.
+
+### Back to the empty chat window
+
+The GPU can generate more tokens per second simply by working on more requests at once.
+Your request may still spend just as long in the queue. And once it gets to the front,
+the model still has to process the uncached part of your prompt.
+
+I’d put [queue time and prefill time](@/vllm-metrics.md#supporting-latency-metrics) next to TTFT
+on the dashboard. If the queue is growing, check how much work is coming in. If the queue is short
+but prefill is taking longer, check the prompt lengths and how much of each prompt the engine can reuse.
+
+Those extra tokens per second? They may all be going to somebody else.

@@ -1,6 +1,6 @@
 +++
 title = "Hidden Costs of LiteLLM's Health Checks"
-description = "How LiteLLM model health checks generated unexpected external-model spend, and how we kept checks for local models only."
+description = "How we traced a $372.59 bill to LiteLLM’s model health checks and kept the checks running for our local models."
 date = 2026-08-15
 draft = false
 
@@ -18,11 +18,10 @@ static_thumbnail = "/images/social-hidden-costs-of-litellm-health-checks.png"
 
 +++
 
-We run LiteLLM as an internal gateway in front of two kinds of models: local vLLM deployments and paid external
-models. At the time of the incident, the proxy was running LiteLLM 1.82.x with four replicas, Redis for shared state,
-and background model health checks enabled.
+We run LiteLLM as an internal gateway for our local vLLM deployments and paid external models.
+At the time, we had four replicas of the proxy running LiteLLM 1.82.x. They shared state through Redis.
 
-The relevant part of the configuration looked like this:
+We’d enabled background health checks. Here’s the relevant part of our config.
 
 ```yaml
 general_settings:
@@ -32,14 +31,23 @@ general_settings:
   health_check_concurrency: 4
 ```
 
-The problem showed up in the external provider's usage view. Over roughly one to two weeks, a key reserved for
-LiteLLM health checks accumulated 63,011 successful requests, 9.0 million tokens, and $372.59 in spend. One
-deep-research model accounted for $295.40. Similar spend appeared in other environments, so this was not a one-off
-request or a single-model anomaly.
+We spotted the problem in the provider’s usage dashboard. In a week or two, the key we’d reserved for
+health checks had made 63,011 successful requests and used 9.0 million tokens. A single deep-research model
+accounted for $295.40 of the $372.59 bill. We saw similar charges in other environments.
 
-## What was not causing the spend
+## Were the Kubernetes probes responsible? {#what-was-not-causing-the-spend}
 
-Our Kubernetes probes were configured like this:
+We had two things called “health checks” running at the same time. Only one of them could run up a bill.
+
+{% <reading_table> %}
+| Mechanism                  | Purpose                                         | Calls a model |
+| -------------------------- | ----------------------------------------------- | ------------- |
+| `/health/liveliness`       | Proxy liveness                                  | No            |
+| `/health/readiness`        | Worker readiness and database connectivity, if configured | No |
+| LiteLLM model health check | Test a deployment and update model health state | Yes           |
+{% </reading_table> %}
+
+Here’s what Kubernetes was calling.
 
 ```yaml
 startupProbe:
@@ -58,86 +66,69 @@ readinessProbe:
     port: 4000
 ```
 
-These probes were not generating model traffic. LiteLLM documents `/health/liveliness` and `/health/readiness` as
-lightweight proxy probes that do not make LLM calls. Liveness only checks that the process is up.
-Readiness checks whether the worker can accept traffic and, when a database is configured,
-returns 503 if the database is unreachable.
+Neither endpoint calls a model. `/health/liveliness` checks that the proxy process is up.
+`/health/readiness` checks whether the worker can accept traffic. If you’ve configured a database
+and the worker can’t reach it, the endpoint returns 503.
 
-We also had `use_shared_health_check: true`. With Redis coordination working, LiteLLM uses a distributed lock and
-cached results so that multiple proxy pods do not all perform the same model checks independently.
+## What we were paying for {#root-cause}
 
-The paid traffic came from LiteLLM's **model** health checks. In our configuration, background checks were enabled
-for both local and external deployments.
+We’d enabled LiteLLM’s **model health checks** for both local and paid deployments.
+For a chat model (`model_info.mode: chat`), that meant sending a request to `/chat/completions`.
 
-## Root cause
+In LiteLLM 1.82.0, a check on a non-wildcard route requested at most one output token
+unless you set `health_check_max_tokens` yourself.
 
-A LiteLLM model health check is a real model request, not just an HTTP connectivity check.
+One output token sounds cheap. The provider still has to process the prompt, though. And in the case
+of a deep-research model, that limit didn’t cap all the work the provider could bill us for.
 
-For a deployment with `model_info.mode: chat`, LiteLLM tests the `/chat/completions` path. In LiteLLM
-v1.82.0, a non-wildcard route defaulted to one output token unless `health_check_max_tokens` was set
-explicitly. In LiteLLM 1.96.2, the default is 16, with additional model-specific and global overrides. In both
-versions, the provider processes the prompt and generated tokens, so a paid upstream can charge for the request
-according to the selected model's pricing. The one-output-token limit in v1.82.0 did not bound other billable
-work performed by a research model, which explains how these small probes could still accumulate substantial usage.
+### Why so many requests?
 
-The exact request volume needs one qualification. `health_check_interval` controls how often the background loop runs,
-but with shared health checks enabled it is not necessarily the same as the upstream model-call interval.
-
-Both the incident-era and current implementations cache shared health-check results in Redis. The default shared-cache
-TTL is 300 seconds, so a background loop running every 30 seconds can reuse a cached result instead of calling every
-model on every iteration. The effective upstream request rate therefore depends on both the loop interval and whether
-shared coordination is actually working.
-
-The incident-era implementation in LiteLLM v1.82.0 had another important detail. If a pod could not acquire
-the shared Redis lock, it waited only two seconds for the lock holder to publish cached results. If no cache was
-available after that wait, the pod fell back to running the model health checks locally. Redis could therefore be
-available and the shared-health-check feature enabled, yet slow health-check cycles could still cause several proxy
-pods to issue overlapping paid probes.
-
-We did not have enough evidence to prove that this fallback path accounted for every one of the 63,011 requests,
-but it is a plausible contributor in a multi-pod deployment and makes `use_shared_health_check: true` insufficient
-as the only cost-control measure.
-
-LiteLLM has since changed this logic. In the current implementation, a pod that misses the lock polls for cached
-results for up to the lock TTL instead of falling back after a fixed two-second wait. This is one reason the article
-distinguishes the v1.82.x incident from the current configuration.
-
-Without shared caching, a 30-second model-check interval would be roughly:
+Our config said `health_check_interval: 30`. If one pod called a deployment every 30 seconds
+without caching the result, the arithmetic would be pretty simple.
 
 ```text
 2 checks/minute x 60 minutes x 24 hours = 2,880 checks/day
 2,880 x 30 days ≈ 86,400 checks/month per deployment
 ```
 
-That is an upper-bound calculation for a setup that effectively executes every scheduled probe upstream. It is not the
-expected request count when shared health-check caching is working correctly.
+That’s 2,880 calls a day for **one deployment from one pod**. We had four pods.
+Multiplying by four would be tempting. It would also ignore Redis.
 
-`health_check_concurrency: 4` does not lower the number of model checks.
-It only bounds how many health-check requests LiteLLM runs concurrently.
+We’d set `use_shared_health_check: true`. The loop ran every 30 seconds, but a pod could reuse
+a result cached in Redis for up to 300 seconds by default. A trip around the loop didn’t
+necessarily mean a trip to the provider.
 
-This is the distinction that matters:
+As for `health_check_concurrency: 4`, that just limited how many checks could run at once.
 
-{% <reading_table> %}
-| Mechanism                  | Purpose                                         | Calls a model |
-| -------------------------- | ----------------------------------------------- | ------------- |
-| `/health/liveliness`       | Proxy liveness                                  | No            |
-| `/health/readiness`        | Proxy readiness and configured DB reachability  | No            |
-| LiteLLM model health check | Test a deployment and update model health state | Yes           |
-{% </reading_table> %}
+Here’s the interesting bit in the 1.82.0 source. When there was no cached result,
+one pod would acquire a Redis lock, run the checks, and publish the results. What about the other pods?
+
+They waited two seconds.
+
+If there was still nothing in the cache, they ran the checks themselves. So even with Redis up
+and running, a slow round of checks could leave several pods calling the same paid model.
+
+We knew which calls we’d paid for. We couldn’t tell how many of the 63,011 requests, if any,
+came from pods giving up after those two seconds.
 
 {% <callout kind="key_point"> %}
-A LiteLLM model health check is inference traffic.
-For a paid upstream API, health-check policy is also a cost-control decision.
+A LiteLLM model health check is inference traffic. If you pay for inference, you pay for the check too.
 {% </callout> %}
 
 ## What we changed
 
-We still wanted proactive checks for local models. Those deployments are part of the infrastructure we operate, and
-LiteLLM can use their health state to avoid routing new requests to an unhealthy deployment. For paid external models,
-the same probe policy had a direct dollar cost and much less operational value in our setup.
+We kept the checks for the local models. If one of our vLLM deployments stops responding, we want
+LiteLLM to route around it. For the external models, we turned the checks off. In our case,
+the little we learned from them wasn’t worth the bill.
 
-Current LiteLLM uses global enablement with per-deployment opt-out. The equivalent configuration in LiteLLM 1.96.2
-keeps background checks enabled:
+### The same setup in LiteLLM 1.96.2
+
+Two differences from 1.82.0 are worth mentioning. In 1.96.2, a pod that can’t get the lock
+polls Redis for up to the lifetime of the lock before falling back to local checks.
+The default output limit for a non-wildcard chat route is 16 tokens, with per-model and global overrides.
+
+In 1.96.2, you can turn on background checks globally and exclude each paid deployment.
+Here’s how to configure that.
 
 ```yaml
 general_settings:
@@ -153,7 +144,7 @@ general_settings:
   health_check_skip_disabled_background_models: true
 ```
 
-Local deployments remain eligible for background checks by default:
+With that config, a local deployment gets checked automatically.
 
 ```yaml
 model_list:
@@ -165,7 +156,7 @@ model_list:
       mode: chat
 ```
 
-For paid external deployments, we set `disable_background_health_check` in `model_info`:
+For each paid deployment, set `disable_background_health_check` in `model_info`.
 
 ```yaml
 model_list:
@@ -178,43 +169,40 @@ model_list:
       disable_background_health_check: true
 ```
 
-`disable_background_health_check: true` excludes that deployment from the background loop.
-The default is `false`, so local deployments do not need an explicit enable flag.
+There are two flags here, and it’s easy to miss the second one.
 
-`health_check_skip_disabled_background_models: true` extends the opt-out to on-demand `/health` and shared health checks.
-Without it, a deployment excluded from the background loop can still be probed by an on-demand model health check.
-This setting is part of the current configuration and was not available in LiteLLM v1.82.0-stable.
+- `disable_background_health_check: true` skips this deployment in the background loop. It defaults to `false`.
+- `health_check_skip_disabled_background_models: true` in `general_settings` also skips it in shared checks
+  and on-demand `/health` checks. LiteLLM 1.82.0-stable didn’t have this setting.
 
-This flag only controls health-check participation; it does not disable the deployment for normal user traffic.
+The deployment still serves regular user requests.
 
 ## What I would configure from the start
 
-For an in-house setup that mixes self-hosted and paid models:
+If I were setting up a gateway for both local and paid models again, I’d do a few things from day one.
 
-- Use `/health/liveliness` and `/health/readiness` for Kubernetes probes.
-- Keep model health checks for deployments where proactive routing state is useful and the probe cost is acceptable.
-- Opt paid external deployments out of background checks unless continuous active probing is a deliberate requirement.
-- If an external provider needs synthetic monitoring, run it at a deliberate interval with an explicit cost budget.
-- Use shared health checks for a multi-pod LiteLLM deployment, but do not rely on them as the only cost-control measure.
-  Monitor Redis coordination and understand the fallback behavior of the LiteLLM version you run.
-- Check both `health_check_interval` and `DEFAULT_SHARED_HEALTH_CHECK_TTL` when estimating probe frequency.
-  They control different parts of the mechanism.
-- Measure actual provider-side health-check traffic instead of deriving spend from the interval alone. The provider's
-  usage view was what exposed this incident.
+- Point Kubernetes at `/health/liveliness` and `/health/readiness`.
+- Keep model checks where I’d actually use the results to route traffic.
+- Leave paid models out by default. If an external provider needs a regular check, set a schedule and a budget.
+- Share results across pods and check what happens when one pod can’t get the lock.
+- Check both `health_check_interval` and `DEFAULT_SHARED_HEALTH_CHECK_TTL`. One sets the pace of the loop.
+  The other tells me how long a result can stay in the cache.
 
-For shared checks, LiteLLM exposes:
+For shared checks, I’d start with this endpoint.
 
 ```text
 GET /health/shared-status
 ```
 
-It reports Redis availability, lock state, cache age, and the pod that produced the cached result.
-This is useful for verifying that cross-pod coordination is actually working.
+It tells you whether Redis is available, who holds the lock, how old the cached result is,
+and which pod produced it.
+
+Then I’d go back to the provider’s usage dashboard and look at the key we use for health checks.
+That’s where we found the $372.59 in the first place.
 
 {% <callout title="Ecosystem snapshot" as_of="2026-08-15"> %}
-The incident occurred on LiteLLM 1.82.x. The present-day behavior and configuration in this article were verified
-against LiteLLM 1.96.2 as of August 15, 2026. Health-check behavior has changed over time, so verify it against the
-version you deploy.
+The incident happened on LiteLLM 1.82.x. The two-second wait comes from the 1.82.0-stable source.
+The configuration in “What we changed” was checked against 1.96.2. Check the behavior of the version you run.
 {% </callout> %}
 
 ## Sources and further reading
@@ -232,7 +220,7 @@ version you deploy.
 - [LiteLLM 1.82.0 source: `shared_health_check_manager.py`](https://github.com/BerriAI/litellm/blob/v1.82.0-stable/litellm/proxy/health_check_utils/shared_health_check_manager.py)
   <span class="further-reading-description">The incident-era shared locks, cached results, and two-second fallback to local checks.</span>
 - [LiteLLM 1.96.2 source: `proxy/health_check.py`](https://github.com/BerriAI/litellm/blob/v1.96.2/litellm/proxy/health_check.py)
-  <span class="further-reading-description">The current health-check request, token defaults, and model opt-out filtering.</span>
+  <span class="further-reading-description">Health check requests, token limits, and deployment exclusions in 1.96.2.</span>
 - [LiteLLM 1.96.2 source: `shared_health_check_manager.py`](https://github.com/BerriAI/litellm/blob/v1.96.2/litellm/proxy/health_check_utils/shared_health_check_manager.py)
-  <span class="further-reading-description">The current lock-TTL polling and fallback behavior.</span>
+  <span class="further-reading-description">How long a pod waits for a cached result in 1.96.2 and when it runs its own checks.</span>
 {% </further_reading> %}
