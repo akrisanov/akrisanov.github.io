@@ -1,6 +1,6 @@
 +++
-title = "Generate a Python Lockfile with GitHub Actions"
-description = "Generate a Python requirements lockfile with pip-tools on the same operating system and Python version used for deployment."
+title = "Generating a Lockfile for a Python Project Using GitHub Actions"
+description = "How to use GitHub Actions and pip-tools to compile a requirements-lock.txt file from your project's dependencies."
 date = 2023-10-12
 draft = false
 
@@ -14,25 +14,29 @@ static_thumbnail = "/images/social-using-github-actions-to-generate-a-lockfile-f
 
 +++
 
-When development and deployment use different operating systems or processor architectures, generate the Python
-lockfile in the deployment environment. GitHub Actions can run this step without requiring the same environment on
-the developer's machine.
+If you're working on a project that needs to be packaged for an environment other than your own,
+the CI/CD server is your best friend. Tools like GitHub Actions can save you time and
+the hassle of building dependencies you won't use in development.
 
-I develop on macOS with Apple silicon, while most of my projects run on Linux. Resolved dependencies can differ
-between these environments because not every package provides wheels for every platform. The Python version can
-also affect the result.
+For example, many developers love Macs, especially the ones that come with Apple silicon.
+The sad truth is that we rarely deploy our code on servers with those processors and macOS.
+Most of the time, our projects run on Linux. Unfortunately, Python alone can't guarantee a
+reproducible environment across platforms.
 
-For example, `pip-compile` can produce different lockfiles on macOS, Linux, and Windows:
+Run the following command to get a list of all the dependencies your package will need, and
+you may get different results on macOS, Linux, Windows, and so on.
 
 ```bash
 pip-compile --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt
 ```
 
-<p class="media-caption code-caption">Using pip-tools to compile a requirements lockfile</p>
+<p class="media-caption code-caption">Using pip-tools to compile <code>requirements-lock.txt</code> from your dependencies</p>
 
 <!-- more -->
 
-The following workflow generates `requirements-lock.txt` on Ubuntu with Python 3.9:
+Not all dependencies have universal wheels. Moreover, users can install different versions of Python.
+
+Now that you see the problem, let's take a quick look at possible solutions.
 
 ```yaml
 name: Build requirements-lock.txt
@@ -66,9 +70,12 @@ jobs:
 
 <p class="media-caption code-caption">The <code>build-requirements-lock</code> workflow</p>
 
-The `workflow_dispatch` event makes the workflow manually available for a selected branch.
+The GitHub Actions manifest above defines a workflow that you can trigger manually
+on any branch you like.
 
-After updating the project's dependencies, commit the changes, wait for the tests to pass, and trigger the workflow:
+Suppose you're upgrading some dependencies in `requirements.txt`. `pip install -r requirements.txt`
+works fine. Now you want to generate a new lockfile for your users. You commit the changes to your
+branch, wait for the tests to pass, and trigger the workflow.
 
 <figure class="article-figure">
   <img
@@ -82,13 +89,14 @@ After updating the project's dependencies, commit the changes, wait for the test
   <figcaption class="media-caption">GitHub Actions workflow</figcaption>
 </figure>
 
-The completed run provides `requirements-lock.txt` as a downloadable artifact. Download the file and commit it to
-the repository.
+A freshly generated `requirements-lock.txt` appears among the downloadable artifacts.
+You download the file and add it to the repo.
 
-You can also generate the lockfile in a Docker container. Use the same operating system, architecture, and Python
-version as the deployment target. See [Building Multi-Arch Images for Arm and x86](/multi-arch-docker-images/).
+Another option might be to run a similar workflow in a Docker container. I posted a note about
+multi-architecture builds a few months ago. [Take a look!](/multi-arch-docker-images/)
+Just make sure you choose the same architecture and Python version as your target environment.
 
 {% <callout title="Alternative dependency tools"> %}
-Tools such as Poetry provide their own lockfile workflows. This GitHub Actions approach is useful for projects
-that use pip and pip-tools.
+Other tools like Poetry might do the job better and provide more convenient ways to manage lockfiles.
+But if you have reasons not to use them, it's totally fine to stick with good old pip.
 {% </callout> %}

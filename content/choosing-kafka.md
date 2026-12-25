@@ -1,6 +1,6 @@
 +++
-title = "Choosing Apache Kafka for a New Project"
-description = "A checklist for evaluating Kafka throughput, retention, delivery guarantees, partitioning, and consumer groups before starting a project."
+title = "Choosing Apache Kafka for a New Project: A Questionnaire"
+description = "You're starting a new project with Apache Kafka. Before setting up the brokers and writing producers and consumers, what questions should you ask yourself?"
 date = 2023-08-29
 draft = false
 
@@ -10,43 +10,46 @@ tags = ["kafka", "event-driven-architecture", "system-design"]
 [extra]
 keywords = "kafka, event-driven-architecture, system-design"
 kind = "note"
+split_title = true
 static_thumbnail = "/images/social-choosing-kafka.png"
 
 +++
 
-Apache Kafka is often proposed whenever a project needs to process events, messages, or data streams.
-The choice is not always deliberate. A conventional message broker such as ActiveMQ may be enough,
-but Kafka's popularity can influence the decision.
+In modern projects where there's a need to process events — a set of messages or a stream of
+data — developers often propose Apache Kafka as the infrastructure solution. This isn't always a
+well-considered choice. Even when a classic broker like ActiveMQ would do, marketing sometimes prevails.
 
-If Kafka has been selected deliberately or mandated by the infrastructure team, settle the following
-points before configuring the brokers and writing producers and consumers.
+But let's assume that you've deliberately chosen Kafka, or that the infrastructure team has
+left you no alternative. Before setting up the broker parameters and writing producers and consumers,
+what questions should you ask yourself? To ensure a smooth start, I've prepared the following
+checklist.
 
-1. **Estimate producer data volume.** Confirm that the network can handle the load across the system,
-   especially on critical paths. Evaluate
-   [message compression](https://www.conduktor.io/kafka/kafka-message-compression/) where appropriate.
+1. The amount of data the producers are going to generate →
+   Will **the network** have enough bandwidth for the entire system and its critical components?
+   Can you make use of [message compression](https://www.conduktor.io/kafka/kafka-message-compression/)?
 
-2. **Define the [data retention policy](https://strimzi.io/blog/2021/12/17/kafka-segment-retention/).**
-   Set the retention period from the product's business and data-protection requirements, then account
-   for the storage cost.
+2. **[Data retention policy](https://strimzi.io/blog/2021/12/17/kafka-segment-retention/)** →
+   How long do you need to keep the data? Consider the business and data protection requirements of
+   the product you're developing, as well as the cost of storing the data.
 
-3. **Choose producer [acknowledgement settings](https://www.conduktor.io/kafka/kafka-producer-acks-deep-dive/).**
-   Balance latency against reliability and durability under replication.
+3. **Message sending guarantees ([acks](https://www.conduktor.io/kafka/kafka-producer-acks-deep-dive/))** →
+   Find the right balance between latency and durability when replicating messages.
 
-4. **Define delivery guarantees.** Establish how the product handles message loss and duplicate messages.
-   Decide whether it needs
-   [idempotent producers](https://www.conduktor.io/kafka/idempotent-kafka-producer/) or
-   [transactions](https://www.confluent.io/blog/transactions-apache-kafka/).
+4. **Message delivery guarantees** → How critical is message loss or duplication to your business?
+   Are [idempotency](https://www.conduktor.io/kafka/idempotent-kafka-producer/)
+   and [transactions](https://www.confluent.io/blog/transactions-apache-kafka/) needed?
 
-5. **Choose a [partitioning strategy](https://redpanda.com/guides/kafka-tutorial/kafka-partition-strategy).**
-   Verify that Kafka's default partitioner matches the required ordering and load distribution.
+5. **What [partitioning strategy](https://redpanda.com/guides/kafka-tutorial/kafka-partition-strategy) will producers use?** →
+   Is the default partitioner appropriate?
 
-6. **Choose the topic cleanup policy.** Keep the complete message log when every record matters. If only
-   the latest value for each key matters, consider
-   [log-compacted topics](https://docs.confluent.io/kafka/design/log_compaction.html).
+6. For a particular topic, is it important to store the entire message log, or is the latest value
+   for each key enough? → Consider using
+   **[compacted topics](https://docs.confluent.io/kafka/design/log_compaction.html)**.
 
-7. **Plan [consumer groups](https://www.conduktor.io/kafka/kafka-consumer-groups-and-consumer-offsets/).**
-   Define how consumers will scale, what throughput they need, and how they will behave during
-   [group rebalancing](https://www.verica.io/blog/understanding-kafkas-consumer-group-rebalancing/).
+7. **Do the topics you've created require a [consumer group](https://www.conduktor.io/kafka/kafka-consumer-groups-and-consumer-offsets/)?** →
+   How do you plan to scale your consumers and increase their throughput? What happens when the
+   group is [rebalanced](https://www.verica.io/blog/understanding-kafkas-consumer-group-rebalancing/)?
 
-This checklist covers application-facing decisions. Encryption, authentication, authorization, and
-cluster configuration still need explicit ownership, even when an SRE team or a PaaS manages them.
+That's it. The checklist is by no means exhaustive and only covers the essentials.
+It leaves out a lot of things, such as data encryption, authentication, authorization, and cluster
+configuration — assuming that the SRE team or some PaaS provider will take care of all that for you.

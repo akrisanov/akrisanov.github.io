@@ -1,6 +1,6 @@
 +++
 title = "Identifying Vulnerable Dependencies in .NET Projects"
-description = "Scan .NET dependencies for known NuGet vulnerabilities and fail GitLab CI when vulnerable packages are found."
+description = "How to scan NuGet packages for security vulnerabilities using GitLab CI."
 date = 2024-05-07
 draft = false
 
@@ -15,21 +15,25 @@ static_thumbnail = "/images/social-dotnet-list-vulnerable-packages.png"
 
 +++
 
-At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades.
-The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I
-became the engineering manager.
+Some time ago, I worked at a company that was building a SaaS product in .NET.
+The codebase was a decade old. Like many companies using Microsoft technologies,
+we'd been through a few framework upgrades. The intent was to move to modern technologies and
+refactor outdated components, but the execution was rather poor. By the time I put on my engineering
+manager's hat, many of the NuGet packages in the solution were out of date. Some were even deprecated.
 
-I rely on linting, static analysis, and formatting tools in Python and Go projects, so I reviewed the equivalent
-tooling available for .NET. I started by scanning every NuGet package in the solution for known vulnerabilities.
+In Python and Go projects, I rely heavily on linting, static analysis, and formatting tools.
+Not having these essentials would make my teams and me less productive. So the first thing I did
+was find out what modern .NET brought to the table in this area. And I started by scanning the
+NuGet packages we used across all the projects in our solution for potential vulnerabilities.
 
-The .NET CLI provides this check through `dotnet list package --vulnerable`. Developers can run it locally, but an
-automated check prevents it from being missed.
+It turned out that developers could simply run `dotnet list package --vulnerable` locally
+to keep an eye on security. But without automation, it's too easy to forget to run it.
 
 <!-- more -->
 
 ## Scan Packages Locally
 
-My first local scan produced the following result:
+Here's what I got when I ran my first local scan.
 
 ```text
 ...
@@ -64,13 +68,13 @@ The given project `X.Infrastructure.Rules` has no vulnerable packages given the 
 ...
 ```
 
-Several projects use a version of `System.Data.SqlClient` affected by
-[CVE-2022-41064](https://devhub.checkmarx.com/cve-details/CVE-2022-41064/):
+As you can see, several projects were using a version of `System.Data.SqlClient` affected by
+[CVE-2022-41064](https://devhub.checkmarx.com/cve-details/CVE-2022-41064/).
 
 > .NET Framework System.Data.SqlClient versions prior to 4.8.5 and Microsoft.Data.SqlClient
 > versions prior to 1.1.4 and 2.0.0 prior to 2.1.2 is vulnerable to Information Disclosure Vulnerability.
 
-Upgrade the package to resolve the vulnerability:
+To get rid of the issue, all I had to do was upgrade the package.
 
 ```bash
 dotnet add package System.Data.SqlClient -v 4.8.6
@@ -78,9 +82,12 @@ dotnet add package System.Data.SqlClient -v 4.8.6
 
 ## Run the Check in GitLab CI
 
-I added a GitLab pipeline that runs for merge requests and the `master` branch.
+Now, how can developers prevent this from happening again? You already know the answer — automation!
 
-The `.gitlab-ci.yml` configuration is:
+After sharing my observations with the team, I opened a merge request to add a new GitLab pipeline
+that runs for every open merge request and on the `master` branch.
+
+Here's what I changed in `.gitlab-ci.yml`.
 
 ```yaml
 stages:
@@ -113,8 +120,10 @@ vulnerable-dependencies:
     - docker
 ```
 
-The pipeline fails if any project in the solution has a vulnerable package. It stores the command output as a
-downloadable artifact, including each vulnerability and its severity.
+The pipeline will fail if any of the projects in the solution have vulnerable packages.
+The downloadable log file lists the vulnerabilities and their severity.
+
+This way, the team always knows which dependencies are vulnerable and can do something about it.
 
 ## Reference
 
