@@ -19,24 +19,19 @@ static_thumbnail = "/images/social-kubernetes-model-serving-in-2026.png"
 
 In October 2024, [Yuan Tang](https://www.linkedin.com/in/terrytangyuan/) published
 [AI/ML Innovation in the Kubernetes Ecosystem](https://terrytangyuan.github.io/2024/10/22/ai-ml-innovation-in-the-kubernetes-ecosystem/).
-The article described three important developments: Kubeflow Model Registry, KServe ModelCars, and TrustyAI.
-It also pointed toward multi-node serving, inference-aware gateways, speculative decoding, low-rank adaptation
-(LoRA) adapters, and APIs designed for generative AI.
+He wrote about Kubeflow Model Registry, KServe ModelCars, and TrustyAI. Toward the end, he also
+looked ahead to multi-node serving, inference-aware gateways, speculative decoding, low-rank
+adaptation (LoRA) adapters, and APIs for generative AI.
 
-Since then, Kubernetes model serving has developed into a stack of specialized control-plane and data-plane
-components.
+I went back to that article with a practical question. If I had to serve a model on Kubernetes
+today, what would I do differently?
 
-Kubernetes now has better primitives for distributing model files and allocating accelerators. Gateway API has
-gained inference-aware extensions. KServe has introduced a separate API for generative inference. `LeaderWorkerSet`
-has become a building block for multi-node model servers, while [llm-d](https://github.com/llm-d/llm-d/) coordinates
-routing and distributed inference optimizations around engines such as [vLLM](https://vllm.ai/).
-
-These capabilities also introduce more controllers, APIs, compatibility constraints, and failure modes.
+For one model with a few replicas, surprisingly little. I’d still start with a plain `Deployment`.
+The interesting question is what would make me install another controller.
 
 {% <callout title="Ecosystem snapshot" as_of="2026-07-26"> %}
-This article covers Kubernetes 1.36, KServe 0.18, the generally available Gateway API Inference Extension,
-and related production model-serving projects. The ecosystem evolves quickly, so verify version compatibility
-before adopting a particular combination.
+I’m comparing the 2024 setup with Kubernetes 1.36, KServe 0.18, and the Gateway API Inference
+Extension as of July 2026. Check which versions your cluster and gateway support.
 {% </callout> %}
 
 <nav class="article-decision-guide" aria-label="Deployment guidance">
@@ -49,24 +44,74 @@ before adopting a particular combination.
 
 ## From isolated features to an inference stack
 
-The 2024 view centered on several individual improvements. By 2026, those features fit into a more explicit
-architecture:
+In 2024, getting the weights onto a node could justify a sidecar. In Kubernetes 1.36, I can
+mount them directly from a registry. I can also give the gateway a pool of model servers to
+choose from and manage several pods as a single replica. Here’s where those changes fit.
 
 {% <reading_table layout="compare"> %}
 | Concern                | Typical approach in 2024                                | State in 2026                                                                      |
 | ---------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Model distribution     | Object storage, init containers, KServe ModelCars       | Native OCI image volumes are stable; node-local model caches remain useful         |
-| Serving API            | Mostly `InferenceService` and engine-specific manifests | `InferenceService` for predictive serving; `LLMInferenceService` for generative AI |
+| Model distribution     | Object storage, init containers, KServe ModelCars       | Stable Open Container Initiative (OCI) image volumes and optional node-local caches         |
+| Serving API            | Mostly `InferenceService` and engine-specific manifests | `InferenceService` for predictive serving and `LLMInferenceService` for generative AI |
 | Request routing        | Service-level or round-robin load balancing             | `InferencePool` plus inference-aware endpoint selection                            |
-| Large-model execution  | Custom multi-node deployments, often tied to Ray        | LeaderWorkerSet-backed multi-node deployments and engine-native distributed modes  |
+| Large-model execution  | Custom multi-node deployments, often tied to Ray        | `LeaderWorkerSet` for groups of pods and distributed execution in the model engine  |
 | Prefill and decode     | Usually colocated in the same replicas                  | Optional separation into specialized prefill and decode pools                      |
-| Accelerator allocation | Device Plugins and extended resources                   | Stable DRA core, with driver-dependent adoption                                    |
-| Group scheduling       | External batch schedulers or custom operators           | Native workload-aware scheduling exists, but remains alpha                         |
+| Accelerator allocation | Device Plugins and extended resources                   | Stable Dynamic Resource Allocation (DRA) core APIs, with support depending on the driver                                    |
+| Group scheduling       | External batch schedulers or custom operators           | Native workload-aware scheduling in alpha                         |
 | Model metadata         | Early Kubeflow Model Registry                           | Kubeflow Hub combines registry and federated catalog capabilities                  |
-| AI traffic policy      | Product-specific gateways and middleware                | A Kubernetes AI Gateway Working Group is standardizing common patterns             |
+| AI traffic policy      | Product-specific gateways and middleware                | The Kubernetes AI Gateway Working Group is developing common patterns             |
 {% </reading_table> %}
 
-Not every layer is mature. Inference now has dedicated components for its distributed-systems requirements.
+## What I would deploy today
+
+### Case 1: One model, one or a few replicas
+
+Say I have one model that fits on one GPU. I’d start with a tested image of [vLLM](https://vllm.ai/),
+SGLang, or TensorRT-LLM, a `Deployment`, and a `Service`. If the cluster already runs KServe,
+a basic `InferenceService` may be less work.
+
+I’d use the existing gateway, mount the weights or fetch them from object storage, and collect
+Prometheus metrics at the gateway, model server, GPU, and node. With one replica, I can tell you
+exactly which pod an inference-aware router is going to pick.
+
+### Case 2: A shared production LLM service
+
+Now several teams use the same model. One runs a batch job that summarizes documents. Another
+has a chat application whose users would like to see the first word of the answer sometime today.
+
+I’d agree on a latency target for chat and a deadline for the batch job. Then I’d set quotas,
+priorities, concurrency limits, and maximum input and output lengths. I’d watch queue time,
+prompt lengths, and the gaps between tokens as the mix of requests changes.
+
+If one replica has a queue while another sits idle, I’d try an `InferencePool` and an endpoint
+picker. If we keep writing the same deployment and routing code for every new model, I’d look
+at KServe’s `LLMInferenceService`. Those are two separate decisions.
+
+### Case 3: Models that require several nodes
+
+Suppose one replica needs 16 GPUs and each node has eight. Two such nodes give me **one replica**.
+If a node dies, I’ve lost the whole thing. Adding a third eight-GPU node gives me somewhere to
+start a replacement worker, assuming the other node is still usable. It doesn’t give me a second
+warm replica.
+
+I’d use `LeaderWorkerSet` to manage the group. Before letting it serve traffic, I’d kill a worker
+during generation, take a node out, and time the recovery. I’d also try a rolling update.
+Where will Kubernetes put the new copy while the old one is still holding all 16 GPUs?
+
+### Case 4: Large-scale or heterogeneous inference
+
+If I have several kinds of accelerators, I’d first check whether the scheduler can place each
+workload on a suitable device. That’s where I’d evaluate DRA and the vendor’s driver.
+
+If long prompts keep interrupting active streams, I’d try [llm-d](https://github.com/llm-d/llm-d/)
+and compare separate prefill and decode pools with the existing deployment. I’d test on the
+same kind of network we use in production. Transferring the key–value (KV) cache between
+workers can eat up the time you just saved.
+
+## Where the components fit
+
+Here’s the request path for the more elaborate setup. You can run the first case above
+without most of it.
 
 ```mermaid
 flowchart TD
@@ -109,23 +154,20 @@ flowchart TD
 
 <p class="mermaid-caption">Figure 1. A production inference request crosses several independently operated layers.</p>
 
-KServe can manage much of this control plane. Gateway API Inference Extension defines the routing integration.
-`LeaderWorkerSet` represents groups of pods that must operate together. `llm-d` provides distributed inference and
-routing components. Engines such as vLLM or SGLang still execute the model.
-
-Each component has a separate role despite some overlap.
+The gateway enforces policy. The endpoint picker chooses a model server. The engine executes
+the model. KServe can create and manage the resources behind that path, including groups of
+pods that form one replica.
 
 ## 1. OCI image volumes simplify model delivery
 
-The 2024 article explained why KServe introduced ModelCars: a model could be packaged into an OCI image and exposed
-to the model server through a passive sidecar. This reused container-registry distribution and node caching instead
-of downloading weights from object storage for every replica.
+KServe ModelCars let you package weights in a container image and expose them to the model
+server through a passive sidecar. That gave you registry distribution and node caching at a
+time when Kubernetes had no stable way to mount an image directly.
 
-At that time, Kubernetes could pull an image but could not directly mount its filesystem as a volume. Kubernetes
-1.31 introduced the `image` volume source as alpha. Kubernetes 1.33 promoted it to beta, and
-[Kubernetes 1.36 made OCI artifact and image volumes stable](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/).
+The `image` volume source arrived in alpha in Kubernetes 1.31, reached beta in 1.33, and
+[became stable in 1.36](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/).
 
-A pod can now mount read-only content directly from an OCI registry:
+With image volumes, I can mount the model at `/models/llama` without a sidecar.
 
 ```yaml
 apiVersion: v1
@@ -147,51 +189,36 @@ spec:
         pullPolicy: IfNotPresent
 ```
 
-The sidecar pattern is no longer required merely because Kubernetes lacks an
-OCI-backed volume type. ModelCars can still be useful for KServe integration, compatibility with older clusters,
-and established tooling, but native image volumes provide a cleaner upstream primitive.
+I’d still consider ModelCars if I had older clusters to support or tooling built around KServe.
 
-OCI packaging does **not** eliminate cold starts.
+What happens when the pod lands on a node that’s never seen the model? Say the node has to
+download 200 GB at an effective 1 GB/s. That’s 200 seconds just to get the bytes across the
+network. We haven’t loaded a single weight into GPU memory yet.
 
-A 100–500 GB model still has to reach the node. Startup behavior still depends on:
+Time a cold start and a warm start on the same node. Then try starting several nodes at once.
+Registry rate limits, layer decompression, disk space, and eviction policies tend to get
+a lot more interesting on the second test.
 
-- registry throughput and rate limits
-- layer structure and decompression cost
-- container-runtime support
-- node disk capacity and eviction policy
-- whether the model is already cached
-- how many nodes pull the same model at once
-
-KServe also maintains a
-[Local Model Cache](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel).
-It can pre-download model artifacts to local NVMe and let several inference pods reuse the warmed copy.
-
-Native OCI volumes improve packaging and delivery semantics. Local caching addresses placement and startup
-latency. They solve related but different problems.
+If the download dominates startup time, KServe’s
+[Local Model Cache](https://kserve.github.io/website/docs/model-serving/generative-inference/modelcache/localmodel)
+can prefetch the weights onto local NVMe so several pods can reuse them.
 
 ## 2. Inference-aware routing gets a standard API
 
-A Kubernetes `Service` assumes that its ready endpoints are roughly interchangeable. That assumption breaks down
-for LLM serving.
+A Kubernetes `Service` sees two ready replicas. Which one should get the next request?
 
-Two healthy replicas can have very different costs for the same request:
+Suppose replica A already has the prompt prefix in its KV cache. Replica B has
+an empty queue. Let’s make up a few numbers and look only at queue time and prefill.
 
-- one replica may already have the prompt prefix in its key-value (KV) cache
-- one may have a long queue
-- one may be close to KV-cache exhaustion
-- only one may have the requested LoRA adapter loaded
-- replicas may use different accelerators or quantizations
-- a long prompt may be better assigned to a different pool than a decode-heavy request
+- **A** needs 50 ms for prefill with the cached prefix, but the request has to wait 400 ms. Total time is 450 ms.
+- **B** needs 300 ms to process the whole prompt and can start immediately. Total time is 300 ms.
 
-Round-robin routing ignores all of this.
+I’d send this request to B. If the wait on A drops below 250 ms, I’d pick A. Of course, if only
+A has the requested LoRA adapter loaded, we can save ourselves the arithmetic.
 
-The same problem space described as "LLM Instance Gateway" in the 2024 article is now addressed by the
-[Gateway API Inference Extension](https://gateway-api-inference-extension.sigs.k8s.io/).
-By July 2026, the project marks itself generally available and defines `InferencePool` as a specialized backend
-abstraction for model servers. A gateway delegates endpoint choice to an inference router or endpoint picker, which can use live metrics
-and model-server capabilities.
-
-The request path becomes:
+Round-robin routing knows none of this. The 2024 article called the idea an “LLM Instance Gateway.”
+The [Gateway API Inference Extension](https://gateway-api-inference-extension.sigs.k8s.io/)
+now gives gateways a standard way to delegate the choice to an endpoint picker.
 
 ```mermaid
 flowchart LR
@@ -210,51 +237,29 @@ flowchart LR
 
 <p class="mermaid-caption">Figure 2. Gateway API delegates model-server selection to an inference-aware endpoint picker.</p>
 
-The components have separate responsibilities:
+An `HTTPRoute` points to an `InferencePool`. The pool identifies the eligible endpoints.
+The gateway asks the picker to select one using information such as queue depth, cached prefixes,
+and adapter availability.
 
-- **Gateway API** handles traffic attachment and routing integration.
-- **InferencePool** identifies a pool of inference endpoints.
-- **The endpoint picker** decides which endpoint is best for the request.
-- **The model server** exposes metrics and capabilities used by the picker.
+As of July 2026, the project [describes the extension as generally available](https://github.com/kubernetes-sigs/gateway-api-inference-extension#status).
+The project owns the pool API and conformance work. Much of the endpoint selection and model
+rewriting logic has moved to the [llm-d router](https://github.com/llm-d/llm-d-router).
 
-The reference project does not define every scheduling policy. Its documentation points users
-toward components such as the [llm-d router](https://github.com/llm-d/llm-d-router). Some of the advanced features that were
-previously developed in the Inference Extension repository have now moved to the llm-d repositories. These features
-include endpoint selection and model rewrite logic. The extension still owns the Pool API
-and conformance work.
-
-The integration API defines how a gateway connects to an inference pool without requiring every platform to use the
-same scheduling algorithm. The GA label does not imply that every endpoint-selection policy or gateway implementation
-is equally mature.
+That distinction matters when you’re choosing a gateway. Check which signals its picker actually
+gets from your model server and what it does when those signals go stale.
 
 ## 3. KServe separates predictive and generative serving
 
-KServe's original `InferenceService` API was designed for a broad range of predictive models and serving runtimes.
-It still fits many workloads well.
+I’d keep using `InferenceService` for predictive models. For an LLM, I might want each replica
+to span several pods, a separate pool for prefill, and a gateway that knows which endpoints can
+serve a given request. KServe 0.17 presented `LLMInferenceService` as the API for that setup.
 
-LLM serving, however, needs concepts that do not map cleanly to a conventional stateless model endpoint:
+In [0.18](https://kserve.github.io/website/blog/kserve-0.18-release), KServe added autoscaling for
+`LeaderWorkerSet` groups, OpenAI Responses API routing, namespace-scoped model caching, and
+llm-d 0.6 integration. It also added a multi-node option for `InferenceService` without Ray.
 
-- tensor, data, and expert parallelism
-- groups of pods forming one logical replica
-- prefill/decode disaggregation
-- KV-cache-aware routing
-- LoRA adapter selection
-- long-lived streaming responses
-- autoscaling signals based on queues, tokens, and cache pressure
-
-KServe 0.17 presented `LLMInferenceService` as its API for production generative AI serving. KServe 0.18 added
-multi-node inference without requiring Ray, LeaderWorkerSet-based autoscaling, OpenAI Responses API routing,
-namespace-scoped model-cache work, and llm-d 0.6 integration.
-
-In KServe 0.18, example manifests still use the
-`serving.kserve.io/v1alpha2` API. Schema evolution therefore belongs in the upgrade plan.
-
-The distinction is now explicit:
-
-- use **`InferenceService`** for predictive serving and simpler serving patterns
-- use **`LLMInferenceService`** when you need orchestration designed for generative AI
-
-A simplified resource can describe the model, replicas, runtime, and managed routing:
+Here’s a simplified `LLMInferenceService` with three replicas, one GPU per replica, and managed routing.
+The model URI and image tag are placeholders.
 
 ```yaml
 apiVersion: serving.kserve.io/v1alpha2
@@ -282,52 +287,46 @@ spec:
       pool: {}
 ```
 
-For multi-node execution, adding a worker template causes KServe to create a `LeaderWorkerSet`. Adding a prefill
-template selects a disaggregated topology.
+The example uses `serving.kserve.io/v1alpha2`. Before upgrading KServe, check whether your
+existing manifests still work and whether you can roll back after upgrading the custom resource
+definitions (CRDs).
 
-The complete setup may require Kubernetes 1.32 or newer, Gateway API, an inference-extension-compatible gateway,
-Gateway API Inference Extension, `LeaderWorkerSet` for multi-node workloads, [KEDA](https://keda.sh/) for some
-autoscaling configurations, cert-manager, KServe, an inference router, and a supported model engine.
+I’d check the prerequisites for each part of the deployment separately.
 
-Before adopting it, validate:
+- **Serving.** Check the Kubernetes version required by your KServe release, cert-manager, and the model engine.
+- **Routing.** For the example above, check Gateway API, the Inference Extension, a compatible gateway, and the inference router.
+- **Multi-node execution.** Adding `spec.worker` tells KServe to create a `LeaderWorkerSet`. You’ll need its controller.
+- **Separate prefill workers.** Add `spec.prefill` and check how the engine transfers KV state between pools.
+- **Autoscaling.** Some configurations also require [KEDA](https://keda.sh/).
 
-1. the exact compatibility matrix
-2. upgrade order and rollback behavior
-3. CRD conversion and deletion behavior
-4. which component owns each metric and status condition
-5. failure handling when the router, gateway, or one worker group is unavailable
-
-`LLMInferenceService` reduces the amount of custom platform code you need to write. It does not remove the need to
-operate the resulting distributed system.
+Then try taking the router or the gateway down. Which component reports the failure?
+Can you tell from the status of the serving resource why a request failed?
 
 ## 4. LeaderWorkerSet makes multi-node inference declarative
 
-Some models do not fit on one node. Others technically fit but need several nodes to reach the required throughput.
-A normal `Deployment` is a poor representation of this topology because several pods may jointly form one model
-replica and must start, stop, and recover as a group.
+Back to the 16-GPU replica. If I scale a plain `Deployment` from two pods to three, I get another
+pod. What I want is another *pair* of pods that know about each other.
 
-[LeaderWorkerSet](https://lws.sigs.k8s.io/docs/overview/) provides an API for deploying a group of pods as a unit of
-replication. It targets multi-host AI/ML workloads where a model is sharded across devices and nodes.
+[LeaderWorkerSet](https://lws.sigs.k8s.io/docs/overview/) makes the group the unit of replication.
+In this example, a group consists of a leader and one worker. Scaling from one group to two
+gives me four pods and requires 32 GPUs.
 
-KServe can use LeaderWorkerSet for:
+The engine still has to split the work across those GPUs. With tensor or expert parallelism,
+I’d check how much time the GPUs spend waiting for one another. Two groups with the same GPU
+count can behave quite differently depending on which nodes and network links they get.
 
-- multi-node tensor parallelism
-- distributed data parallel replicas
-- expert parallelism for mixture-of-experts models
-- coordinated lifecycle and autoscaling of worker groups
-
-llm-d builds a higher-level distributed inference system around engines such as vLLM. Its current architecture
-includes prefix-cache-aware routing, prefill/decode disaggregation, distributed KV-cache capabilities, multi-node
-execution, and workload-aware autoscaling. The project entered the CNCF Sandbox in March 2026.
+[llm-d](https://llm-d.ai/docs/0.7), which joined the CNCF Sandbox in March 2026, brings together
+prefix-aware routing, distributed KV caching, multi-node execution, and workload-aware autoscaling.
+One of the more interesting things you can try with it is splitting a request across two pools.
 
 ### Prefill/decode disaggregation
 
-LLM inference has two phases with different resource profiles:
+During **prefill**, the model processes the prompt. Long prompts can keep the GPU busy with
+computation. During **decode**, the model generates the answer one token at a time and often
+spends much of its time moving data.
 
-- **Prefill** processes the input prompt. It is often compute-heavy, especially for long contexts.
-- **Decode** generates tokens iteratively. It is commonly limited by memory bandwidth and KV-cache access.
-
-A disaggregated architecture runs these phases in different pools and scales them independently:
+If a long prefill makes somebody else’s answer pause halfway through a sentence, you can run
+the two phases on different workers and scale each pool independently.
 
 ```mermaid
 flowchart LR
@@ -348,18 +347,17 @@ flowchart LR
 
 <p class="mermaid-caption">Figure 3. Disaggregation introduces an explicit KV-state transfer between prefill and decode.</p>
 
-This can reduce interference between long prefills and active decodes and let each phase use a different
-replica count or hardware shape.
+Now the decode worker needs the KV state from the prefill worker. Suppose we have 4 GiB to
+transfer and the effective bandwidth is 20 GiB/s. The transfer alone takes 200 ms. How much
+of that can the runtime overlap with computation?
 
-But it also adds a KV-transfer path before the first token. The result depends heavily on network bandwidth,
-latency, topology, transfer libraries, and the distribution of input and output lengths. On a bandwidth-constrained
-or high-latency inter-node network, disaggregation can move the bottleneck rather than remove it.
-
-Use disaggregation when measurements show that it improves the target workload.
+I’d replay the same mix of long prompts and short chats on both setups. Compare time to first
+token and the gaps between streamed tokens. If the gaps get shorter but everybody waits longer
+for the first token, take a look at the network trace before ordering more GPUs.
 
 ## 5. DRA improves accelerator allocation—but depends on drivers
 
-For years, most Kubernetes GPU workloads have requested extended resources exposed by Device Plugins:
+Here’s how I’d ask a device plugin for eight GPUs.
 
 ```yaml
 resources:
@@ -367,177 +365,86 @@ resources:
     nvidia.com/gpu: "8"
 ```
 
-This works, but it expresses little about the requested devices. It does not naturally represent properties such as
-GPU model, memory size, interconnect topology, sharing mode, or a reusable claim.
+Which eight? The resource count alone says nothing about the GPU model, memory size,
+interconnect, or sharing mode.
 
 [Dynamic Resource Allocation](https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/)
-provides a richer model based on resources such as `DeviceClass`, `ResourceClaim`, and `ResourceClaimTemplate`.
-The core DRA APIs graduated to stable in Kubernetes 1.34. Kubernetes 1.36 continued work on device health,
-partitionable devices, consumable capacity, and additional drivers.
+lets you describe device requirements with `DeviceClass`, `ResourceClaim`, and `ResourceClaimTemplate`.
+The core APIs became stable in Kubernetes 1.34. Work on device health, partitionable devices,
+and consumable capacity continued in 1.36.
 
-DRA is Kubernetes's upstream direction for allocating specialized hardware, but a stable API does not make every
-accelerator stack ready for production.
+If the device plugin already gives me what I need, I’d keep it. For a mixed fleet, I’d try
+placing a real workload with the vendor’s DRA driver first.
 
-You still need to check:
-
-- whether your vendor provides a supported DRA driver
-- which Kubernetes and driver versions are compatible
-- how Multi-Instance GPU (MIG), time slicing, or other partitioning modes are represented
-- whether device health reaches the controllers that perform recovery
-- how upgrades coexist with existing Device Plugin workloads
-- whether your managed Kubernetes provider exposes the required features
-
-For many current clusters, Device Plugins remain the production default. DRA is useful when its
-richer selection and sharing semantics solve a concrete placement problem.
+- Can I select a device with enough memory? How does the driver represent Multi-Instance GPU (MIG) or time slicing?
+- If a device fails, does the controller responsible for recovery find out?
+- Does the managed cluster support those features? Can I upgrade the driver while older workloads still use the device plugin?
 
 ## 6. Workload-aware scheduling arrives in alpha
 
-Distributed inference may require several pods and devices to become available together. Scheduling them one at a
-time can leave partially allocated workloads holding scarce GPUs while waiting for the rest of the group.
+Suppose the scheduler finds eight free GPUs for the leader of our 16-GPU replica.
+The other eight won’t be available for an hour. We’ve just reserved eight GPUs for an hour
+to serve precisely zero requests.
 
-Kubernetes 1.35 introduced native workload-aware scheduling work, including gang-scheduling foundations.
-Kubernetes 1.36 expanded it with `Workload` and `PodGroup` APIs and atomic scheduling of related pod groups.
+Kubernetes 1.35 introduced the foundations for gang scheduling. Kubernetes 1.36 expanded
+the work with the `Workload` and `PodGroup` APIs and a scheduling cycle that can consider
+a group of pods together. The feature is still **alpha** in 1.36.
 
-The feature is **alpha**.
+It’s easy to confuse this with `LeaderWorkerSet`. They solve different problems.
 
-It moves group scheduling closer to the upstream scheduler and Job controller and may eventually replace some
-external scheduling layers. Do not replace an existing production scheduler or queueing system without extensive
-testing.
+- `LeaderWorkerSet` tells the controller which pods form a replica and how to manage them together.
+- Group scheduling lets the scheduler check whether it can place the required pods together before committing resources.
 
-LeaderWorkerSet and workload-aware scheduling also solve different concerns:
-
-- LeaderWorkerSet describes and manages a replicated group of cooperating pods.
-- Workload-aware scheduling determines how related pods receive resources together.
-
-A platform may eventually use both.
+I’d test the scheduler and workload controller together before retiring an existing queue or scheduler.
 
 ## 7. Kubeflow Hub expands model discovery and governance
 
-The Model Registry described in 2024 has expanded into
-[Kubeflow Hub](https://www.kubeflow.org/docs/components/hub/), which combines:
+Say I find a model on Hugging Face and want to know whether our team approved that exact
+revision for production. Those are two separate lookups in
+[Kubeflow Hub](https://www.kubeflow.org/docs/components/hub/).
 
-- **Model Registry:** metadata, versions, artifacts, lifecycle status, and governance
-- **Model Catalog:** read-only discovery across configured external catalogs
+- The **Model Catalog** lets me search across configured sources. It stores no model weights.
+- The **Model Registry** keeps track of versions, artifacts, lineage, and lifecycle metadata,
+  including any approvals our deployment process records.
 
-The catalog can federate metadata from sources such as Hugging Face. The registry can integrate with deployment
-workflows and KServe storage initialization.
+The registry can feed a deployment workflow. The weights still have to come from an OCI
+registry, object storage, or a cache. I’d keep the metadata lookup out of the request path.
 
-Kubeflow Hub is primarily a metadata and discovery system. Its architecture documentation
-explicitly describes the registry as a passive repository rather than a Kubernetes control plane. The catalog does
-not store model weights.
-
-As of July 2026, the registry is still offered as an opt-in alpha component in Kubeflow Community Distribution 1.9
-and newer, and its REST API remains versioned as `v1alpha3`.
-
-Treat it as an early lifecycle component, not as a dependency for every inference request.
-
-Keep large weight distribution in OCI registries, object storage, or a dedicated model-cache layer. Keep approval,
-lineage, versions, and deployment metadata in the registry.
+As of July 2026, the registry is an opt-in alpha component in Kubeflow Community Distribution
+1.9 and newer. Its REST API is still versioned as `v1alpha3`.
 
 ## 8. AI policy moves toward gateways
 
-TrustyAI has continued beyond its early explainability focus, with tools for metrics, evaluation, bias and drift
-analysis, and language-model testing. It remains a pluggable part of the wider lifecycle rather than the central
-serving control plane.
+TrustyAI has grown beyond explainability to cover evaluation, bias and drift analysis,
+and language-model testing. A different question comes up once the model is serving traffic.
 
-A newer development is the formation of the
-[Kubernetes AI Gateway Working Group](https://kubernetes.io/blog/2026/03/09/announcing-ai-gateway-wg/).
-Its scope includes common patterns such as:
+Say a team exhausts its token quota on a self-hosted model. Can it keep going by switching
+to an external provider? I’d like the answer to depend on our policy, not on which endpoint
+the developer happened to pick.
 
-- token-based rate limiting
-- fine-grained access control
-- payload inspection
-- routing, caching, and guardrail hooks
-- secure access to external model providers
-- regional policy and failover
-
-Model-serving engines schedule and execute inference. A gateway can apply tenant policy consistently to self-hosted
-and external providers.
-
-The working group is new. Its proposals are not stable APIs with broad implementation support.
-
-## What I would deploy today
-
-There is no single "Kubernetes AI stack." I would choose the smallest architecture that can handle the workload.
-
-### Case 1: One model, one or a few replicas
-
-Start with:
-
-- a tested model-server image, such as vLLM, SGLang, or TensorRT-LLM
-- a `Deployment`, `StatefulSet`, or a basic KServe `InferenceService`
-- a standard `Service` and Gateway API route
-- model files from object storage, an OCI image volume, or a pre-warmed node cache
-- Prometheus metrics at the gateway, engine, GPU, and node layers
-
-Do not install an inference-aware router until replicas are sufficiently busy for routing quality to matter.
-
-### Case 2: A shared production LLM service
-
-Add:
-
-- multiple replicas with an explicit latency and throughput SLO
-- `InferencePool` and a production endpoint picker when queue or cache affinity matters
-- KServe `LLMInferenceService` when its lifecycle automation is worth the dependencies
-- request priorities, admission control, quotas, and maximum context/output limits
-- autoscaling based on queueing, prompt length, output length, concurrency, and request mix—not GPU utilization alone
-
-Keep the model server and routing policy independently observable. A healthy gateway does not prove that the engine
-is healthy, and a healthy engine does not prove that clients receive timely streamed tokens.
-
-### Case 3: Models that require several nodes
-
-Add `LeaderWorkerSet` only when one logical replica spans multiple pods or nodes.
-
-Before production, test:
-
-- startup and restart of the whole worker group
-- one worker or node failing during generation
-- collective-communication failures
-- rack and topology placement
-- network saturation
-- rolling updates when old and new model copies cannot fit simultaneously
-- whether failed replicas release all GPUs promptly
-
-Treat network bandwidth and topology as capacity constraints.
-
-### Case 4: Large-scale or heterogeneous inference
-
-Evaluate DRA when you need richer accelerator selection, sharing, or health semantics and your vendor's driver is
-ready. Consider llm-d when prefix affinity, prefill/decode disaggregation, or distributed serving produces a
-measurable improvement over simpler routing.
-
-Do not adopt every available CRD. Every controller adds:
-
-- reconciliation behavior
-- status you must monitor
-- upgrade compatibility
-- RBAC and security surface
-- another place where desired and actual state can diverge
+The gateway sees requests to both providers, so it’s a natural place to enforce quotas and
+access rules. The [Kubernetes AI Gateway Working Group](https://kubernetes.io/blog/2026/03/09/announcing-ai-gateway-wg/)
+is also looking at payload inspection, guardrails, caching, routing, regional failover, and
+access to external providers. In July 2026, these are areas of work. Check what your gateway
+actually implements.
 
 ## What is still not solved
 
-- **Predictable cold starts:** OCI volumes and local caches improve delivery, but very large models still require
-  substantial disk, network, and initialization time. Autoscaling cannot create warm GPU capacity instantly.
-- **Safe autoscaling:** Inference demand is measured in prompts, tokens, context lengths, and active sequences, not
-  only requests per second. Replica startup may take many minutes, and scaling down can interrupt streams or destroy
-  useful cache state.
-- **Portable accelerator management:** DRA provides a stable upstream API, but production behavior still depends on
-  vendor drivers, managed-platform support, partitioning features, and integration with the existing device stack.
-- **Operational simplicity:** A full deployment may combine KServe, Gateway API, Inference Extension, a gateway,
-  LeaderWorkerSet, KEDA, llm-d components, an engine, a model cache, and accelerator drivers. The combination requires
-  compatibility testing.
-- **Distributed-inference networking:** Tensor parallelism, expert parallelism, and KV transfer are sensitive to
-  topology and bandwidth. Kubernetes can place and restart pods, but it cannot compensate for insufficient network
-  capacity.
-- **Stable, interoperable APIs:** Several APIs remain alpha or project-specific and will continue to change.
+The part I’d spend the most time on is a rollout under load. Start with a busy service,
+drain a GPU node, and deploy a new revision of the model.
 
-Inference performance still depends on the model engine, kernels, quantization, batching, KV-cache management,
-accelerator topology, and request characteristics. Kubernetes supplies control, placement, lifecycle, and routing.
+1. Can the scheduler place a complete replacement replica while the old one is still running?
+2. How long before the new replica can serve its first request on a node with an empty cache?
+3. What happens to open streams when the old pods stop accepting traffic?
+4. If I roll back, can the previous controller still read the resources the new one wrote?
+
+The answers depend on the cluster, drivers, gateway, and model engine you actually run together.
+A compatibility matrix will only get you so far.
 
 {% <callout kind="key_point"> %}
-Build the smallest serving stack that meets current SLOs. Add inference-specific layers when measurements show that
-the existing architecture has reached its limit.
+For one model, I’d still start with that plain `Deployment`. Before adding a controller,
+I’d want to be able to point to a request, a failed rollout, or an idle GPU and explain
+what the controller would have changed.
 {% </callout> %}
 
 ## Sources and further reading

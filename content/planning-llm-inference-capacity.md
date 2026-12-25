@@ -1,6 +1,6 @@
 +++
 title = "How to Plan LLM Inference Capacity for a Shared Platform"
-description = "Turn product scenarios, workload traces, latency SLOs, and failure requirements into an evidence-based GPU capacity plan."
+description = "How many GPUs do you need for 400 users? Follow a coding agent from a single run to a load test and a capacity plan that accounts for failures."
 date = 2026-07-29
 draft = false
 
@@ -16,27 +16,25 @@ static_thumbnail = "/images/social-planning-llm-inference-capacity.png"
 
 +++
 
-A recurring capacity-planning request for an internal LLM platform is:
+Here’s a question I keep getting about capacity planning for an internal LLM platform.
 
-> We have selected a model. Do we have enough capacity, and how many GPUs would we need for N users?
+> We’ve picked a model. We’re rolling it out to 400 people. How many GPUs do we need?
 
-The question is missing the information needed to answer it.
+What are those 400 people going to do with it?
 
-The model and its serving configuration determine the minimum resources required to start one replica.
-They don't tell us how many requests that replica can handle while meeting the product's latency and reliability requirements.
-That depends on prompt and response lengths, arrival rate, concurrency, cache reuse, calls per user task, traffic bursts,
-and competition with other workloads.
+Maybe they’ll ask a chat assistant a couple of questions a day. Or maybe they’ll give a coding agent
+access to a repository and ask it to fix a failing test. How many times will the agent call the
+model before the test passes?
 
-{% <callout kind="key_point"> %}
-The model determines the footprint of one replica. The workload and service-level objectives determine how many
-replicas the product needs.
-{% </callout> %}
-
-This guide describes how product and platform teams can replace capacity guesses with measurements. It is not a GPU calculator.
+Let’s work through the second case. I’ll make up the numbers so you can follow the calculation
+and substitute your own measurements.
 
 ## Three different capacity questions
 
-Capacity planning combines three separate questions.
+{% <callout kind="key_point"> %}
+The model and the way you serve it determine how many GPUs it takes to start one replica.
+The workload and your service-level objectives (SLOs) determine how many replicas you need.
+{% </callout> %}
 
 {% <reading_table layout="questions" detail="Inputs"> %}
 | Question              | What it means                                              | Information required                                                                                                                      |
@@ -46,44 +44,36 @@ Capacity planning combines three separate questions.
 | **Product capacity**  | How many replicas and GPUs are required in production?     | Peak offered load, SLO, isolation model, growth forecast, failure reserve, and degradation policy                                         |
 {% </reading_table> %}
 
-The first question is mostly about memory and execution topology. The second requires a performance experiment.
-The third includes production demand and reliability requirements.
+Suppose the model fits on two GPUs. We’ve answered the first question. We still don’t know
+whether one replica can keep up with our developers on Monday morning.
 
-This distinction also explains why an unallocated GPU isn't immediately available as serving capacity.
-Before the platform can handle traffic, it must place a replica,
-load the model, allocate its KV cache, warm the runtime, pass readiness checks, and attach it to the request path.
-Depending on the model size and configuration, this can take *minutes*.
-If the startup time is longer than the product can handle during a busy period, reactive autoscaling won't replace warm reserve.
+And even if I have two GPUs sitting idle, it can take *minutes* to schedule a replica, load the weights,
+allocate the key–value (KV) cache, warm up the runtime, and start routing requests to it.
+If the morning rush is over by then, I’d rather keep a replica warm.
 
 ## Why user count is a weak capacity signal
 
-Two requests to the same model can have very different costs:
+Take that failing test. Here’s one way a single **run** of the agent could play out.
 
-- a short question with a short answer
-- a summarization request with tens of thousands of input tokens
-- an agent step containing tool schemas and a long conversation history
-- a request that reuses a cached prefix
-- a long-running generation that keeps KV-cache blocks active
-- a user task that triggers ten LLM calls, several tool calls, retries, and context compaction
+1. The model asks to see the test and the code it exercises. The agent reads both files.
+2. The model suggests a patch. The agent applies it and runs the test. It still fails.
+3. The agent sends the failure back to the model. The request times out.
+4. The agent retries. This time it gets a revised patch, and the test passes.
+5. The model summarizes the change for the developer.
 
-Modern inference engines such as vLLM combine requests through continuous batching.
-They schedule prompt processing (**prefill**) and token generation (**decode**) while managing a queue and KV cache.
-Prefill is usually more compute-intensive, while decode is often constrained by memory bandwidth and the number of active sequences.
-Changes in the input-length distribution can increase time to first token without changing the output throughput.
-Changes in concurrency or output length can make token streaming take longer and fill up the KV cache.
+One task, five requests to the model, including a retry. The second request contains two files.
+The last one might produce a single sentence. And while the test suite is running, the developer
+is waiting even if the GPU is idle.
 
-This is why the following two products may have the same number of users but require very different capacity:
-
-- a chat assistant used a few times per day
-- a coding agent that performs many LLM calls for every user task
-
-{% <callout kind="key_point"> %}
-Capacity depends on the workload generated by the product over time, not the number of user accounts.
-{% </callout> %}
+An engine like vLLM batches requests together. A long prompt adds work during **prefill**, when
+the model processes the input. A long answer keeps the request in **decode**, generating tokens
+and occupying [KV-cache blocks](@/vllm.md#pagedattention). A shared, cached prefix can save some
+of the prefill work on the next call.
 
 ## Start with workload classes
 
-Before collecting aggregate metrics, describe the operations the product performs:
+I’d split the traffic by what the product actually does. Even a single coding assistant might
+handle several of these workloads.
 
 {% <reading_table> %}
 | Workload class                 | Typical shape                                                         |
@@ -96,50 +86,48 @@ Before collecting aggregate metrics, describe the operations the product perform
 | Batch generation               | High throughput, less strict per-request latency                      |
 {% </reading_table> %}
 
-Do not build the workload only from successful demos. Include long tasks, tool failures, retries, user cancellations,
-large contexts, and sessions that require compaction. These cases often determine tail latency and production capacity.
-
-Model selection and capacity planning are related, but they shouldn't be combined into one step.
-External APIs can help compare model quality quickly, but their throughput and latency do not predict a self-hosted deployment.
-The final candidates should be benchmarked against the target runtime and hardware.
+If you replay only the successful demos, you’ll miss the runs where a tool failed,
+the user gave up, or the agent had to summarize its own history to fit
+the next request into the context window.
 
 ## Define SLOs before measuring capacity
 
-"Comfortable performance for 500 users" is not a measurable requirement. Define service-level objectives before testing.
+“Comfortable for 400 users” is hard to put on a Grafana dashboard.
 
-For streaming LLM applications, the main latency signals are:
+For our example, suppose we agree that at least 95% of calls must return the first token within
+two seconds. A timeout counts as a miss. We also want 95% of runs to finish successfully within
+a minute. These are two different clocks. A slow test suite could ruin the second number while
+the first one looks perfectly fine.
 
-- **time to first token (TTFT):** how long the user waits before generation begins
-- **inter-token latency (ITL):** the gaps between streamed tokens and the pauses a user can notice
-- **time per output token (TPOT):** request-level decode time normalized by the number of generated tokens
-- **end-to-end request latency:** how long the complete LLM call takes
-- **queue time:** how long the request waits before execution
-- **task or agent-run duration:** how long the user waits for the complete workflow
+For a streaming application, I’d ask where the user notices the delay.
 
-Reliability signals matter as well:
+- **Waiting for the answer to start?** Measure time to first token (TTFT) and how much of it the request spent in the queue.
+- **Reading an answer that keeps pausing?** Check inter-token latency (ITL). Average time per output token (TPOT)
+  can [hide a long pause](@/vllm-metrics.md#request-level-tpot).
+- **Waiting for the job to finish?** Measure end-to-end latency for each model call and the duration of the entire run.
 
-- error and timeout rate
-- cancellation rate
-- model availability
-- SLO attainment percentage
-- behavior during overload, rollout, and infrastructure failure
+Agree on how to count errors, retries, and cancellations before the test. Decide which targets still apply
+during a rollout or a node failure.
 
-The product team should choose target values based on user experience and business requirements.
-The platform team can then test whether a model configuration meets them.
+{% <callout kind="key_point"> %}
+For sizing, I want the highest arrival rate a warm replica can sustain while meeting the
+request-level targets. I’ll test the full run separately, tools and all.
+{% </callout> %}
 
-Raw throughput is not the right optimization target. A server may complete more requests per second while allowing
-TTFT or TPOT to become unacceptable. A better concept is **goodput**: the request rate the system can sustain while
-meeting the defined latency objectives. The [DistServe paper](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
-uses this framing for LLM serving, and current
-[vLLM benchmarking tools](https://docs.vllm.ai/en/latest/cli/bench/serve/) can report SLO-constrained goodput.
+It helps to look at **goodput** alongside throughput. How many requests per second finished successfully
+and met the latency targets? The [DistServe paper](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)
+explores this trade-off, and [vLLM Bench](https://docs.vllm.ai/en/latest/cli/bench/serve/) can report
+goodput for request-level targets. You’ll still need the application to time a complete agent run.
 
 ## Observe the application and the inference platform
 
-Proper capacity planning needs two complementary views.
+Suppose our developer waited 90 seconds for the fix. Would another GPU have helped?
 
 ### Application view
 
-For every LLM call, capture at least:
+Start with a trace of that run. I want to see which call waited on the test suite, which one
+timed out, and how much context the agent sent again on the retry. These are the fields I’d
+record for each call.
 
 {% <reading_table> %}
 | Category    | Example fields                                                              |
@@ -154,74 +142,52 @@ For every LLM call, capture at least:
 | Scenario    | Workload class, agent-loop step, compaction or normal call                  |
 {% </reading_table> %}
 
-For an agentic application, one LLM call is too small a unit. The main unit should be the **run**: one execution of a user task.
-A run should record the number of LLM calls, tool calls, retries, and compactions.
-It should also record total token usage, maximum context length, models used, duration, final status, and a quality signal.
+Group the calls by `run_id`. For the run as a whole, keep the duration, final status, models used,
+token totals, largest context, and counts of model calls, tool calls, retries, and compactions.
+Record whether the fix actually worked. A fast answer that leaves the test broken is of limited use.
 
-A tracing system like [Langfuse](https://langfuse.com/docs/observability/overview) can show LLM calls,
-retrieval, tools, and application logic as nested observations. Its data model also lets you group traces into
-[sessions](https://langfuse.com/docs/observability/data-model). Preserve the causal structure of the task regardless
-of the tracing system.
+[Langfuse](https://langfuse.com/docs/observability/overview), for example, lets you nest model calls,
+retrieval, and tool calls in a trace and group related traces into [sessions](https://langfuse.com/docs/observability/data-model).
+
+Keep IDs such as `run_id` in traces or logs. Using them as Prometheus labels would create a new
+time series for every run. Pseudonymize user and business identifiers. For sizing, you can usually
+omit the source code, prompts, tool arguments, and terminal output.
 
 ### Inference-platform view
 
-The inference layer usually exposes:
+Count incoming requests at the gateway and completions at the model server. If the gateway
+receives 30 requests a second and the engine finishes 24, where do the other six go?
+Check the queue, rejections, cancellations, and timeouts. The line for completed requests
+can stay perfectly flat all the way through an incident.
 
-- running and waiting requests
-- queue-time distribution
-- prompt and generated token throughput
-- TTFT, ITL, request-level TPOT, and end-to-end latency
-- KV-cache usage, reuse, eviction, and preemption
-- request failures and runtime errors
-- GPU memory, utilization, throttling, and hardware health
+For our 90-second run, line up the trace with the [vLLM metrics](https://docs.vllm.ai/en/latest/usage/metrics/).
+If the agent spent 70 seconds running tests, I’d leave the GPUs alone. If it spent 70 seconds
+in the scheduler queue, I’d check what else was running, how full the KV cache was, and whether
+vLLM was preempting requests.
 
-Measure offered load at the gateway and completed throughput at the model server.
-During overload, completed throughput may remain constant while the queue and incoming demand continue to grow.
-Finished requests alone can make a saturated system appear stable.
+## Replay the bursts, too {#preserve-workload-shape-not-only-averages}
 
-For example, [vLLM production metrics](https://docs.vllm.ai/en/latest/usage/metrics/) include queue depth, queue time,
-prompt and generation lengths, TTFT, inter-token latency, prefill and decode time, and KV-cache signals.
+Say our 400 developers start 120 runs a minute during the morning rush. At five model calls per
+run on average, that works out to 600 calls a minute, or 10 requests per second, once traffic settles.
 
-The application explains **what workload was created**. The inference platform explains **how the serving system
-handled it**. Without both views, it is difficult to distinguish between an overloaded model server, unexpectedly
-large contexts, excessive calls per agent run, slow tools, retries, or contention with another tenant.
+Of course, the requests don’t arrive evenly. Some runs started in the previous minute.
+Others are still waiting for a tool. Suppose the gateway trace shows 300 calls in the busiest
+ten seconds. That’s **30 requests per second** over that window. I’d test that rate and
+replay the burst to see how quickly the queue drains.
 
-Store high-cardinality identifiers in traces or logs, not Prometheus labels.
-Pseudonymize user and business identifiers.
+Keep arrival times, input and output lengths, generation settings, prefix reuse, and retries
+together in a sanitized trace. You can’t reconstruct the run above from a P95 prompt length
+and a P95 answer length. They may belong to two completely different requests.
 
-## Preserve workload shape, not only averages
+In a **closed-loop** test, each virtual user waits for a response before sending the next request.
+As the server slows down, the load generator politely sends it less work. That can hide overload.
 
-Averages can hide the cases that cause queues and SLO violations. At minimum, analyze:
+For the replica test, I’d use **open-loop** arrivals. Send requests on a schedule even if the
+previous ones are still running. [MLPerf’s server scenario](https://mlcommons.org/benchmarks/inference-datacenter/)
+uses the same principle. For the full agent test, schedule the *starts* of runs independently
+and let each run wait for its own tools and model calls.
 
-- requests per second and per minute
-- concurrent LLM calls
-- active user or agent runs
-- input and output tokens over time
-- p50, p95, and p99 input length
-- p50, p95, and p99 output length
-- p95 and p99 total context length
-- LLM calls and tokens per run
-- cache-hit and shared-prefix behavior
-- retry and cancellation rates
-- traffic by time of day
-- peak-to-average ratio
-- expected growth
-- model mix
-
-Percentiles are useful for dashboards, but independent percentiles cannot reconstruct a workload.
-Input length, output length, arrival time, scenario, and cache behavior are correlated.
-Retain sanitized request metadata or a replayable trace so the benchmark preserves these relationships.
-
-Arrival patterns matter too. A closed-loop test, in which each virtual user sends a new request only after the
-previous one completes, reduces offered load when the server slows down. It can hide overload. For online serving,
-prefer an open-loop test that sends requests according to a controlled arrival rate and burstiness. vLLM's serving
-benchmark supports request-rate, burstiness, warm-up, detailed per-request output, and timed-trace replay.
-[MLPerf's server scenario](https://mlcommons.org/benchmarks/inference-datacenter/) follows the same general principle
-by generating independent request arrivals and measuring the maximum rate that stays within a tail-latency constraint.
-
-## A defensible benchmarking process
-
-Use the following loop for a new model or a material workload change.
+## How I’d benchmark one replica {#a-defensible-benchmarking-process}
 
 ```mermaid
 flowchart LR
@@ -245,11 +211,11 @@ flowchart LR
     Production --> Telemetry
 ```
 
-<p class="mermaid-caption">Figure 1. Capacity planning is a feedback loop, not a one-time calculation.</p>
+<p class="mermaid-caption">Figure 1. Replay production traffic when the model, serving configuration, or workload changes.</p>
 
 ### 1. Pin the complete serving configuration
 
-Record:
+I want to be able to repeat the test after the next upgrade. I’d save the following with the results.
 
 - model checkpoint and revision
 - tokenizer and revision
@@ -262,17 +228,17 @@ Record:
 - scheduler, batching, and KV-cache settings
 - GPU type, count, interconnect, CPU, memory, and software stack
 
-Changing any of these can affect memory usage, TTFT, TPOT, throughput, or quality. Rebenchmark after a material change.
-
 ### 2. Use the target hardware
 
-Run a warm replica on the same hardware and topology as production. A benchmark on a different GPU,
-interconnect, runtime version, or parallelism plan can support comparisons, but not final sizing.
+Use the GPU type, interconnect, and parallelism you plan to deploy. An external API can help you
+decide whether the model writes decent patches. Its response time tells you very little about
+how fast the same model will run on your two GPUs.
 
 ### 3. Replay representative work
 
-Use real, sanitized request metadata when available. Preserve the mix of workload classes, input and output lengths,
-arrival times, generation settings, cache reuse, and retries. Send warm-up requests before collecting results.
+Warm up the replica before collecting results. Replay the mix you saw at the gateway, including
+the long prompts and the retries. Keep a separate measurement of cold-start time for the rollout
+and failure tests.
 
 Tools such as [vLLM Bench](https://docs.vllm.ai/en/latest/cli/bench/serve/) and
 [NVIDIA AIPerf](https://docs.nvidia.com/aiperf/reference/ai-perf-metrics-reference) expose the latency and throughput
@@ -280,33 +246,33 @@ metrics needed for this experiment.
 
 ### 4. Increase offered load
 
-Increase the request rate incrementally. GPU utilization is not the stopping criterion.
-Continue until the system violates one or more constraints:
+Increase the arrival rate in steps. At each step, check whether the queue settles, how many calls
+meet the latency targets, and what happens to errors, timeouts, and cancellations. If the KV cache
+fills up and preemptions rise, check what happens to the gaps between tokens.
 
-- TTFT or TPOT crosses its target
-- queue time grows without recovering
-- SLO attainment falls below the target
-- errors, timeouts, or cancellations rise
-- KV-cache pressure causes preemption or instability
+Here’s a **hypothetical** result for our two-GPU replica. Remember, at least 95% of calls
+have to return the first token within two seconds.
 
-The highest stable rate before these failures is the sustainable capacity of that replica for that workload and SLO.
+{% <reading_table> %}
+| Arrival rate     | First token within 2 seconds | Queue after a burst          |
+| ---------------- | ---------------------------- | ---------------------------- |
+| **6 requests/s** | 99%                          | Drains immediately           |
+| **8 requests/s** | 96%                          | Drains before the next burst |
+| **9 requests/s** | 91%                          | Keeps growing                |
+{% </reading_table> %}
+
+I’d use **8 requests per second** for the first estimate. That’s the highest arrival rate we
+tested that passed. At nine, we’ve missed the target even if GPU utilization is still below 100%.
 
 ### 5. Repeat and record variance
 
-Run each important point more than once. Record the benchmark duration, warm-up plan, random seed or trace,
-and complete configuration. Short tests may miss burst behavior, cache churn, thermal throttling, and long-tail requests.
-
-### 6. Validate the full deployment
-
-A single-replica result is an input to the plan. Run the test again with the planned number
-of replicas and the actual load-balancing strategy. Scaling can be non-linear due to cache affinity, routing, networking,
-distributed execution, and uneven request placement.
-
-Test failure and maintenance scenarios: replica loss, GPU node loss, rollout, rollback, and reduced capacity in another failure domain.
+Repeat the runs around the point where the queue starts growing. Save the trace or random seed,
+warm-up period, test duration, and results from each run. A short test can miss a change in cache
+reuse, thermal throttling, or the occasional very long answer.
 
 ## Turning the benchmark into a capacity plan
 
-For one stable workload mix, calculate:
+Here’s the arithmetic for a fixed mix of requests.
 
 ```text
 sustainable_load_per_replica =
@@ -322,52 +288,89 @@ planned_replicas =
     base_replicas + reserve_replicas
 ```
 
-This is shorthand, not a universal scalar formula. Request rate, concurrency, input and output lengths, cache reuse,
-and model mix must match the benchmark.
-If the product has very different workload classes, you should benchmark the production mix or establish separate
-capacity envelopes and admission rules.
+We expect 30 requests per second at peak. One warm replica handled eight.
 
-The reserve should cover the actual failure topology. Losing one pod can remove a complete multi-GPU replica.
-Losing one node can remove several replicas or an entire model shard. During a rollout, old and new versions may
-need to coexist. The required reserve depends on placement, model topology, recovery time, and the product's permitted
-degradation mode.
+- **Normal operation.** 30 ÷ 8 = 3.75. Round up to four replicas. Three would handle only 24 requests per second.
+- **One replica down.** Keep a fifth replica warm. The remaining four can still handle an estimated 32 requests per second.
+- **GPU count.** Five replicas at two GPUs each give us **10 GPUs**.
+
+That’s my first answer to the team rolling out the coding agent. It assumes the traffic still looks
+like the replay and we can spread it evenly across replicas.
+
+Now ask where those five replicas will run. Suppose we put two on one node, two on another,
+and one on a third. Lose the first node and we’re down to three replicas. We’re six requests
+per second short again.
+
+If we need to survive the loss of any one of those nodes, I’d test **six replicas on three nodes**,
+two per node. That’s **12 GPUs**. Lose a node and we still have four warm replicas.
+We haven’t added a single user.
+
+### Validate the full deployment {#6-validate-the-full-deployment}
+
+At this point we know what one replica can handle. We still don’t know what happens when we put
+six of them behind a load balancer. A router that favors cached prefixes might send half the
+traffic to the same replica.
+
+Run the full agent workflow with the production routing policy. Take a replica out, restore it,
+then repeat the test with a whole node out. Do 95% of calls still get their first token within two
+seconds? Do 95% of runs finish successfully within a minute? Check both before signing off.
+
+Try a rollout and a rollback, too. If you take one replica offline for an upgrade and then lose
+two more on another node, you’re back to three. Decide whether you need to cover both events
+at once. Budget separately for growth.
 
 ## Capacity on a shared platform
 
-A multi-tenant inference platform introduces another variable: **other workloads**.
+Say another team starts summarizing documents on our six replicas every morning.
+They need the summaries by the end of the day. Our developers would quite like
+to get their tests fixed before lunch.
 
-Products using the same replicas compete for:
-
-- scheduler and gateway queues
-- batching slots
-- KV cache
-- GPU compute and memory bandwidth
-- generated-token throughput
-
-Without per-tenant attribution, resource consumption cannot be measured reliably.
-Every project should use a stable project identity and correlation IDs from the gateway to the inference server.
-
-There are three common operating models:
+I’d first check whether both workloads still meet their targets when they run together.
+Use a stable project identity at the gateway and carry it through to the inference server
+so you can tell whose requests are waiting and whose are occupying the cache.
 
 {% <reading_table> %}
 | Model                  | Characteristics                                                                   | Suitable for                               |
 | ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------ |
 | **Shared replicas**    | Potentially highest utilization, shared queues, quotas and concurrency limits     | Small or non-critical workloads            |
-| **Dedicated replicas** | Separate serving endpoints and queues; GPU nodes may still be shared              | Important products with predictable demand |
+| **Dedicated replicas** | Separate endpoints and queues, possibly on shared GPU nodes              | Important products with predictable demand |
 | **Reserved capacity**  | Guaranteed GPU allocation or nodes, dedicated replicas, explicit failover reserve | Critical products with strict SLOs         |
 {% </reading_table> %}
 
-Maximum utilization and independent tenant SLOs conflict. Shared platforms need admission control, rate and
-concurrency limits, tenant quotas, priorities, and an overload policy. Otherwise, one product can consume the queue
-and KV cache needed by every other tenant.
+For this pair of workloads, I’d cap the number of concurrent summaries and pause the batch job
+if the interactive queue starts growing. If the client can retry, the gateway can reject excess
+requests early. Other options include limiting context or output length, reducing agent parallelism,
+or falling back to a smaller model the product team has already evaluated.
 
-Define the degradation policy explicitly. Options include rejecting excess requests with a retryable error,
-restricting maximum context or output length, reducing agent parallelism, routing to a smaller model, pausing batch
-traffic, or accepting a lower SLO for a defined workload class.
+Agree on those choices before the first busy morning. If neither team can tolerate a slowdown,
+benchmark them separately and price the isolation into the plan.
 
-## A practical sizing request
+## Common sizing mistakes
 
-Product teams can use this template when requesting capacity from the platform team.
+**“We tested with 30 users and multiplied the result.”**
+
+Was each of them waiting for the previous response? Check the arrival rate at the gateway.
+You might have measured the patience of 30 people.
+
+**“Average latency is fine.”**
+
+The developer whose test took 90 seconds would probably disagree. Check the slowest runs
+and the percentage that met the target. For a quiet service, collect enough samples before
+you draw conclusions from P99.
+
+**“We have two spare GPUs.”**
+
+Can you place the replica on them? Two free GPUs on different nodes won’t help a replica
+that needs both on the same host.
+
+So, how many GPUs for 400 developers? I’d test the coding agent on **12 GPUs** if we have to
+survive a node failure, or **10** if we only have to cover a single replica. For the chat
+assistant, I’d start over with its own trace.
+
+## Appendix: A practical sizing request {#a-practical-sizing-request}
+
+Here’s what I’d ask a product team to send me. If the product hasn’t launched yet, mark the estimates
+and say which assumptions you’d like to test first.
 
 ### 1. Product and scenarios
 
@@ -430,47 +433,6 @@ Product teams can use this template when requesting capacity from the platform t
 - retention and access rules
 - confirmation that sensitive prompts, outputs, tool arguments, source code, and documents are not recorded by
   default
-
-If important data is missing, the platform team can only give a preliminary estimate with explicit assumptions and a wide range.
-
-## Common sizing mistakes
-
-**“We will have 400 users.”**
-
-This describes the audience, not the load. Specify active-user behavior, scenario frequency, LLM calls per task, token
-distributions, concurrency, and peaks.
-
-**“The model fits on eight GPUs, so one node is enough.”**
-
-Eight GPUs might be the minimum for one replica. That does not indicate how much SLO-compliant traffic the replica can handle or whether the product can survive a node failure.
-
-**“We tested with 30 users and multiplied the result.”**
-
-LLM inference is non-linear because of batching, queueing, cache pressure, and the distribution of request lengths.
-Control the request rate and replay the workload instead.
-
-**“Average latency is fine.”**
-
-The average hides the long tail. Capacity is usually limited by p95 or p99 latency, queue time, errors, and
-SLO attainment. For a low-volume workload, use a measurement window long enough to make tail percentiles meaningful.
-
-**“The external API was fast.”**
-
-External APIs can help evaluate model quality. Their hardware, batching, routing, and load are unknown, so their
-performance does not predict a local deployment.
-
-**“GPU utilization is below 100%, so capacity is available.”**
-
-GPU utilization alone does not show queueing, KV-cache pressure, memory headroom, TTFT, TPOT, or the impact of another long request.
-
-**“Our tracing tool will tell us how many GPUs to buy.”**
-
-Application tracing explains the workload. Pair it with benchmarks and inference-server metrics to determine GPU capacity.
-
-**“We will log everything and investigate later.”**
-
-Capacity planning rarely requires storing raw prompts, responses, documents, source code, tool arguments, or terminal output.
-Excess telemetry can create security and privacy risks without improving the calculation.
 
 ## Further reading
 
