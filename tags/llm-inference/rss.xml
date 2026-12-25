@@ -23,22 +23,28 @@
         
         <p><em>One API key made 63,011 requests and ran up a $372.59 bill. We used it only for health checks.</em></p>
         
-          <p>We run LiteLLM as an internal gateway in front of two kinds of models: local vLLM deployments and paid external
-models. At the time of the incident, the proxy was running LiteLLM 1.82.x with four replicas, Redis for shared state,
-and background model health checks enabled.</p>
-<p>The relevant part of the configuration looked like this:</p>
+          <p>We run LiteLLM as an internal gateway for our local vLLM deployments and paid external models.
+At the time, we had four replicas of the proxy running LiteLLM 1.82.x. They shared state through Redis.</p>
+<p>We’d enabled background health checks. Here’s the relevant part of our config.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">general_settings</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">  background_health_checks</span><span>:</span><span class="z-7"> true</span></span>
 <span class="giallo-l"><span class="z-1">  use_shared_health_check</span><span>:</span><span class="z-7"> true</span></span>
 <span class="giallo-l"><span class="z-1">  health_check_interval</span><span>:</span><span class="z-9"> 30</span></span>
 <span class="giallo-l"><span class="z-1">  health_check_concurrency</span><span>:</span><span class="z-9"> 4</span></span></code></pre>
-<p>The problem showed up in the external provider’s usage view. Over roughly one to two weeks, a key reserved for
-LiteLLM health checks accumulated 63,011 successful requests, 9.0 million tokens, and $372.59 in spend. One
-deep-research model accounted for $295.40. Similar spend appeared in other environments, so this was not a one-off
-request or a single-model anomaly.</p>
-<h2 id="what-was-not-causing-the-spend">What was not causing the spend<a class="heading-link" href="#what-was-not-causing-the-spend" aria-label="Link to this section" title="Link to this section"></a>
+<p>We spotted the problem in the provider’s usage dashboard. In a week or two, the key we’d reserved for
+health checks had made 63,011 successful requests and used 9.0 million tokens. A single deep-research model
+accounted for $295.40 of the $372.59 bill. We saw similar charges in other environments.</p>
+<h2 id="what-was-not-causing-the-spend">Were the Kubernetes probes responsible?<a class="heading-link" href="#what-was-not-causing-the-spend" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Our Kubernetes probes were configured like this:</p>
+<p>We had two things called “health checks” running at the same time. Only one of them could run up a bill.</p>
+<div class="reading-table" data-layout="list" data-detail="">
+  <table><thead><tr><th>Mechanism</th><th>Purpose</th><th>Calls a model</th></tr></thead><tbody>
+<tr><td><code>/health/liveliness</code></td><td>Proxy liveness</td><td>No</td></tr>
+<tr><td><code>/health/readiness</code></td><td>Worker readiness and database connectivity, if configured</td><td>No</td></tr>
+<tr><td>LiteLLM model health check</td><td>Test a deployment and update model health state</td><td>Yes</td></tr>
+</tbody></table>
+</div>
+<p>Here’s what Kubernetes was calling.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">startupProbe</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">  httpGet</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">    path</span><span>:</span><span class="z-2"> /health/liveliness</span></span>
@@ -53,65 +59,50 @@ request or a single-model anomaly.</p>
 <span class="giallo-l"><span class="z-1">  httpGet</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">    path</span><span>:</span><span class="z-2"> /health/readiness</span></span>
 <span class="giallo-l"><span class="z-1">    port</span><span>:</span><span class="z-9"> 4000</span></span></code></pre>
-<p>These probes were not generating model traffic. LiteLLM documents <code>/health/liveliness</code> and <code>/health/readiness</code> as
-lightweight proxy probes that do not make LLM calls. Liveness only checks that the process is up.
-Readiness checks whether the worker can accept traffic and, when a database is configured,
-returns 503 if the database is unreachable.</p>
-<p>We also had <code>use_shared_health_check: true</code>. With Redis coordination working, LiteLLM uses a distributed lock and
-cached results so that multiple proxy pods do not all perform the same model checks independently.</p>
-<p>The paid traffic came from LiteLLM’s <strong>model</strong> health checks. In our configuration, background checks were enabled
-for both local and external deployments.</p>
-<h2 id="root-cause">Root cause<a class="heading-link" href="#root-cause" aria-label="Link to this section" title="Link to this section"></a>
+<p>Neither endpoint calls a model. <code>/health/liveliness</code> checks that the proxy process is up.
+<code>/health/readiness</code> checks whether the worker can accept traffic. If you’ve configured a database
+and the worker can’t reach it, the endpoint returns 503.</p>
+<h2 id="root-cause">What we were paying for<a class="heading-link" href="#root-cause" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>A LiteLLM model health check is a real model request, not just an HTTP connectivity check.</p>
-<p>For a deployment with <code>model_info.mode: chat</code>, LiteLLM tests the <code>/chat/completions</code> path. In LiteLLM
-v1.82.0, a non-wildcard route defaulted to one output token unless <code>health_check_max_tokens</code> was set
-explicitly. In LiteLLM 1.96.2, the default is 16, with additional model-specific and global overrides. In both
-versions, the provider processes the prompt and generated tokens, so a paid upstream can charge for the request
-according to the selected model’s pricing. The one-output-token limit in v1.82.0 did not bound other billable
-work performed by a research model, which explains how these small probes could still accumulate substantial usage.</p>
-<p>The exact request volume needs one qualification. <code>health_check_interval</code> controls how often the background loop runs,
-but with shared health checks enabled it is not necessarily the same as the upstream model-call interval.</p>
-<p>Both the incident-era and current implementations cache shared health-check results in Redis. The default shared-cache
-TTL is 300 seconds, so a background loop running every 30 seconds can reuse a cached result instead of calling every
-model on every iteration. The effective upstream request rate therefore depends on both the loop interval and whether
-shared coordination is actually working.</p>
-<p>The incident-era implementation in LiteLLM v1.82.0 had another important detail. If a pod could not acquire
-the shared Redis lock, it waited only two seconds for the lock holder to publish cached results. If no cache was
-available after that wait, the pod fell back to running the model health checks locally. Redis could therefore be
-available and the shared-health-check feature enabled, yet slow health-check cycles could still cause several proxy
-pods to issue overlapping paid probes.</p>
-<p>We did not have enough evidence to prove that this fallback path accounted for every one of the 63,011 requests,
-but it is a plausible contributor in a multi-pod deployment and makes <code>use_shared_health_check: true</code> insufficient
-as the only cost-control measure.</p>
-<p>LiteLLM has since changed this logic. In the current implementation, a pod that misses the lock polls for cached
-results for up to the lock TTL instead of falling back after a fixed two-second wait. This is one reason the article
-distinguishes the v1.82.x incident from the current configuration.</p>
-<p>Without shared caching, a 30-second model-check interval would be roughly:</p>
+<p>We’d enabled LiteLLM’s <strong>model health checks</strong> for both local and paid deployments.
+For a chat model (<code>model_info.mode: chat</code>), that meant sending a request to <code>/chat/completions</code>.</p>
+<p>In LiteLLM 1.82.0, a check on a non-wildcard route requested at most one output token
+unless you set <code>health_check_max_tokens</code> yourself.</p>
+<p>One output token sounds cheap. The provider still has to process the prompt, though. And in the case
+of a deep-research model, that limit didn’t cap all the work the provider could bill us for.</p>
+<h3 id="why-so-many-requests">Why so many requests?<a class="heading-link" href="#why-so-many-requests" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>Our config said <code>health_check_interval: 30</code>. If one pod called a deployment every 30 seconds
+without caching the result, the arithmetic would be pretty simple.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>2 checks/minute x 60 minutes x 24 hours = 2,880 checks/day</span></span>
 <span class="giallo-l"><span>2,880 x 30 days ≈ 86,400 checks/month per deployment</span></span></code></pre>
-<p>That is an upper-bound calculation for a setup that effectively executes every scheduled probe upstream. It is not the
-expected request count when shared health-check caching is working correctly.</p>
-<p><code>health_check_concurrency: 4</code> does not lower the number of model checks.
-It only bounds how many health-check requests LiteLLM runs concurrently.</p>
-<p>This is the distinction that matters:</p>
-<div class="reading-table" data-layout="list" data-detail="">
-  <table><thead><tr><th>Mechanism</th><th>Purpose</th><th>Calls a model</th></tr></thead><tbody>
-<tr><td><code>/health/liveliness</code></td><td>Proxy liveness</td><td>No</td></tr>
-<tr><td><code>/health/readiness</code></td><td>Proxy readiness and configured DB reachability</td><td>No</td></tr>
-<tr><td>LiteLLM model health check</td><td>Test a deployment and update model health state</td><td>Yes</td></tr>
-</tbody></table>
-</div>
-<div class="callout callout-key-point"><p>A LiteLLM model health check is inference traffic.
-For a paid upstream API, health-check policy is also a cost-control decision.</p>
+<p>That’s 2,880 calls a day for <strong>one deployment from one pod</strong>. We had four pods.
+Multiplying by four would be tempting. It would also ignore Redis.</p>
+<p>We’d set <code>use_shared_health_check: true</code>. The loop ran every 30 seconds, but a pod could reuse
+a result cached in Redis for up to 300 seconds by default. A trip around the loop didn’t
+necessarily mean a trip to the provider.</p>
+<p>As for <code>health_check_concurrency: 4</code>, that just limited how many checks could run at once.</p>
+<p>Here’s the interesting bit in the 1.82.0 source. When there was no cached result,
+one pod would acquire a Redis lock, run the checks, and publish the results. What about the other pods?</p>
+<p>They waited two seconds.</p>
+<p>If there was still nothing in the cache, they ran the checks themselves. So even with Redis up
+and running, a slow round of checks could leave several pods calling the same paid model.</p>
+<p>We knew which calls we’d paid for. We couldn’t tell how many of the 63,011 requests, if any,
+came from pods giving up after those two seconds.</p>
+<div class="callout callout-key-point"><p>A LiteLLM model health check is inference traffic. If you pay for inference, you pay for the check too.</p>
 </div>
 <h2 id="what-we-changed">What we changed<a class="heading-link" href="#what-we-changed" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>We still wanted proactive checks for local models. Those deployments are part of the infrastructure we operate, and
-LiteLLM can use their health state to avoid routing new requests to an unhealthy deployment. For paid external models,
-the same probe policy had a direct dollar cost and much less operational value in our setup.</p>
-<p>Current LiteLLM uses global enablement with per-deployment opt-out. The equivalent configuration in LiteLLM 1.96.2
-keeps background checks enabled:</p>
+<p>We kept the checks for the local models. If one of our vLLM deployments stops responding, we want
+LiteLLM to route around it. For the external models, we turned the checks off. In our case,
+the little we learned from them wasn’t worth the bill.</p>
+<h3 id="the-same-setup-in-litellm-1-96-2">The same setup in LiteLLM 1.96.2<a class="heading-link" href="#the-same-setup-in-litellm-1-96-2" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>Two differences from 1.82.0 are worth mentioning. In 1.96.2, a pod that can’t get the lock
+polls Redis for up to the lifetime of the lock before falling back to local checks.
+The default output limit for a non-wildcard chat route is 16 tokens, with per-model and global overrides.</p>
+<p>In 1.96.2, you can turn on background checks globally and exclude each paid deployment.
+Here’s how to configure that.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">general_settings</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">  background_health_checks</span><span>:</span><span class="z-7"> true</span></span>
 <span class="giallo-l"><span class="z-1">  use_shared_health_check</span><span>:</span><span class="z-7"> true</span></span>
@@ -123,7 +114,7 @@ keeps background checks enabled:</p>
 <span class="giallo-l"><span class="z-1">  health_check_ignore_transient_errors</span><span>:</span><span class="z-7"> true</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-1">  health_check_skip_disabled_background_models</span><span>:</span><span class="z-7"> true</span></span></code></pre>
-<p>Local deployments remain eligible for background checks by default:</p>
+<p>With that config, a local deployment gets checked automatically.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">model_list</span><span>:</span></span>
 <span class="giallo-l"><span>  -</span><span class="z-1"> model_name</span><span>:</span><span class="z-2"> internal-model</span></span>
 <span class="giallo-l"><span class="z-1">    litellm_params</span><span>:</span></span>
@@ -131,7 +122,7 @@ keeps background checks enabled:</p>
 <span class="giallo-l"><span class="z-1">      api_base</span><span>:</span><span class="z-2"> http://internal-vllm:8000/v1</span></span>
 <span class="giallo-l"><span class="z-1">    model_info</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">      mode</span><span>:</span><span class="z-2"> chat</span></span></code></pre>
-<p>For paid external deployments, we set <code>disable_background_health_check</code> in <code>model_info</code>:</p>
+<p>For each paid deployment, set <code>disable_background_health_check</code> in <code>model_info</code>.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">model_list</span><span>:</span></span>
 <span class="giallo-l"><span>  -</span><span class="z-1"> model_name</span><span>:</span><span class="z-2"> external-model</span></span>
 <span class="giallo-l"><span class="z-1">    litellm_params</span><span>:</span></span>
@@ -140,38 +131,36 @@ keeps background checks enabled:</p>
 <span class="giallo-l"><span class="z-1">    model_info</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">      mode</span><span>:</span><span class="z-2"> chat</span></span>
 <span class="giallo-l"><span class="z-1">      disable_background_health_check</span><span>:</span><span class="z-7"> true</span></span></code></pre>
-<p><code>disable_background_health_check: true</code> excludes that deployment from the background loop.
-The default is <code>false</code>, so local deployments do not need an explicit enable flag.</p>
-<p><code>health_check_skip_disabled_background_models: true</code> extends the opt-out to on-demand <code>/health</code> and shared health checks.
-Without it, a deployment excluded from the background loop can still be probed by an on-demand model health check.
-This setting is part of the current configuration and was not available in LiteLLM v1.82.0-stable.</p>
-<p>This flag only controls health-check participation; it does not disable the deployment for normal user traffic.</p>
+<p>There are two flags here, and it’s easy to miss the second one.</p>
+<ul>
+<li><code>disable_background_health_check: true</code> skips this deployment in the background loop. It defaults to <code>false</code>.</li>
+<li><code>health_check_skip_disabled_background_models: true</code> in <code>general_settings</code> also skips it in shared checks
+and on-demand <code>/health</code> checks. LiteLLM 1.82.0-stable didn’t have this setting.</li>
+</ul>
+<p>The deployment still serves regular user requests.</p>
 <h2 id="what-i-would-configure-from-the-start">What I would configure from the start<a class="heading-link" href="#what-i-would-configure-from-the-start" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>For an in-house setup that mixes self-hosted and paid models:</p>
+<p>If I were setting up a gateway for both local and paid models again, I’d do a few things from day one.</p>
 <ul>
-<li>Use <code>/health/liveliness</code> and <code>/health/readiness</code> for Kubernetes probes.</li>
-<li>Keep model health checks for deployments where proactive routing state is useful and the probe cost is acceptable.</li>
-<li>Opt paid external deployments out of background checks unless continuous active probing is a deliberate requirement.</li>
-<li>If an external provider needs synthetic monitoring, run it at a deliberate interval with an explicit cost budget.</li>
-<li>Use shared health checks for a multi-pod LiteLLM deployment, but do not rely on them as the only cost-control measure.
-Monitor Redis coordination and understand the fallback behavior of the LiteLLM version you run.</li>
-<li>Check both <code>health_check_interval</code> and <code>DEFAULT_SHARED_HEALTH_CHECK_TTL</code> when estimating probe frequency.
-They control different parts of the mechanism.</li>
-<li>Measure actual provider-side health-check traffic instead of deriving spend from the interval alone. The provider’s
-usage view was what exposed this incident.</li>
+<li>Point Kubernetes at <code>/health/liveliness</code> and <code>/health/readiness</code>.</li>
+<li>Keep model checks where I’d actually use the results to route traffic.</li>
+<li>Leave paid models out by default. If an external provider needs a regular check, set a schedule and a budget.</li>
+<li>Share results across pods and check what happens when one pod can’t get the lock.</li>
+<li>Check both <code>health_check_interval</code> and <code>DEFAULT_SHARED_HEALTH_CHECK_TTL</code>. One sets the pace of the loop.
+The other tells me how long a result can stay in the cache.</li>
 </ul>
-<p>For shared checks, LiteLLM exposes:</p>
+<p>For shared checks, I’d start with this endpoint.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>GET /health/shared-status</span></span></code></pre>
-<p>It reports Redis availability, lock state, cache age, and the pod that produced the cached result.
-This is useful for verifying that cross-pod coordination is actually working.</p>
+<p>It tells you whether Redis is available, who holds the lock, how old the cached result is,
+and which pod produced it.</p>
+<p>Then I’d go back to the provider’s usage dashboard and look at the key we use for health checks.
+That’s where we found the $372.59 in the first place.</p>
 <aside class="callout callout-note" aria-label="Ecosystem snapshot">
   <div class="callout-title">
     Ecosystem snapshot · <time datetime="2026-08-15">August 15, 2026</time>
   </div>
-  <p>The incident occurred on LiteLLM 1.82.x. The present-day behavior and configuration in this article were verified
-against LiteLLM 1.96.2 as of August 15, 2026. Health-check behavior has changed over time, so verify it against the
-version you deploy.</p>
+  <p>The incident happened on LiteLLM 1.82.x. The two-second wait comes from the 1.82.0-stable source.
+The configuration in “What we changed” was checked against 1.96.2. Check the behavior of the version you run.</p>
 </aside>
 <h2 id="sources-and-further-reading">Sources and further reading<a class="heading-link" href="#sources-and-further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
@@ -188,9 +177,9 @@ version you deploy.</p>
 <li><a rel="noopener external" target="_blank" href="https://github.com/BerriAI/litellm/blob/v1.82.0-stable/litellm/proxy/health_check_utils/shared_health_check_manager.py">LiteLLM 1.82.0 source: <code>shared_health_check_manager.py</code></a>
 <span class="further-reading-description">The incident-era shared locks, cached results, and two-second fallback to local checks.</span></li>
 <li><a rel="noopener external" target="_blank" href="https://github.com/BerriAI/litellm/blob/v1.96.2/litellm/proxy/health_check.py">LiteLLM 1.96.2 source: <code>proxy/health_check.py</code></a>
-<span class="further-reading-description">The current health-check request, token defaults, and model opt-out filtering.</span></li>
+<span class="further-reading-description">Health check requests, token limits, and deployment exclusions in 1.96.2.</span></li>
 <li><a rel="noopener external" target="_blank" href="https://github.com/BerriAI/litellm/blob/v1.96.2/litellm/proxy/health_check_utils/shared_health_check_manager.py">LiteLLM 1.96.2 source: <code>shared_health_check_manager.py</code></a>
-<span class="further-reading-description">The current lock-TTL polling and fallback behavior.</span></li>
+<span class="further-reading-description">How long a pod waits for a cached result in 1.96.2 and when it runs its own checks.</span></li>
 </ul>
 </nav>
 
@@ -1113,7 +1102,9 @@ the existing architecture has reached its limit.</p>
         <p>Updated: 2026-06-18</p>
         <p><em>A vLLM server can pass Kubernetes health checks while users experience slow or unstable responses.</em></p>
         
-          <p>Requests may wait in the scheduler, long prompts may make prefill expensive, or token streaming may become uneven.</p>
+          <p>When somebody tells me “the model is slow,” the first thing I want to know is when they had to wait.
+Did it take ten seconds to get the first word out? Or did the answer start right away and then
+keep stopping halfway through a sentence?</p>
 <aside class="callout callout-note" data-version-scope aria-label="Version scope">
   <div class="callout-title">
     Version scope
@@ -1122,12 +1113,15 @@ the existing architecture has reached its limit.</p>
 so verify the <code>/metrics</code> output of the exact version and serving configuration you run before copying queries
 or alerts into production.</p>
 </aside>
-<p>This guide focuses on the metrics needed to diagnose latency, scheduler backlog, KV-cache pressure, throughput changes,
-and workload shifts during incidents and capacity reviews. The examples use Prometheus and Grafana.</p>
-<h2 id="observability-boundary">Observability boundary<a class="heading-link" href="#observability-boundary" aria-label="Link to this section" title="Link to this section"></a>
+<p>If you’re in the middle of an incident, you can jump straight to the runbook.</p>
+<ul>
+<li><a href="https://akrisanov.com/vllm-metrics/#scenario-1-ttft-rises-and-queue-time-rises">Waiting for the first token?</a> Check how long requests spend in the queue.</li>
+<li><a href="https://akrisanov.com/vllm-metrics/#scenario-2-itl-rises-while-queue-time-remains-low">Does the stream keep pausing?</a> Check the gaps between tokens.</li>
+</ul>
+<p>The examples below use Prometheus and Grafana.</p>
+<h2 id="observability-boundary">What vLLM can tell you<a class="heading-link" href="#observability-boundary" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM metrics describe the inference server and engine. They do not describe the entire request path.</p>
-<p>A production request usually crosses several layers:</p>
+<p>The user starts waiting as soon as they hit Send. Here’s the path a typical request takes.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>Client</span></span>
 <span class="giallo-l"><span>  -&gt; API gateway or ingress</span></span>
 <span class="giallo-l"><span>  -&gt; authentication, quotas, and routing</span></span>
@@ -1135,64 +1129,69 @@ and workload shifts during incidents and capacity reviews. The examples use Prom
 <span class="giallo-l"><span>  -&gt; scheduler and model executor</span></span>
 <span class="giallo-l"><span>  -&gt; streaming response</span></span>
 <span class="giallo-l"><span>  -&gt; client</span></span></code></pre>
-<p>A user-visible latency regression can originate in any of these layers. Monitor all three groups:</p>
+<p>If the client waits ten seconds and vLLM accounts for only one of them, where did the other
+nine go? To find out, you’ll need three sets of metrics.</p>
 <ul>
-<li><strong>Gateway metrics:</strong> incoming request rate, HTTP status codes, upstream latency, retries, timeouts, and client disconnects</li>
-<li><strong>vLLM metrics:</strong> queueing, TTFT, inter-token latency, request latency, throughput, preemption, and KV-cache usage</li>
-<li><strong>GPU and host metrics:</strong> utilization, memory, power, clocks, throttling, PCIe or NVLink errors, and node health</li>
+<li><strong>Gateway.</strong> Incoming request rate, HTTP status codes, upstream latency, retries, timeouts, and client disconnects.</li>
+<li><strong>vLLM.</strong> Queue time, time to first token (TTFT), inter-token latency (ITL), request latency,
+throughput, preemptions, and <a href="https://akrisanov.com/vllm/#kv-cache-fragmentation">key–value (KV) cache</a> usage.</li>
+<li><strong>GPU and host.</strong> Utilization, memory, power, clock speeds, throttling, PCIe or NVLink errors, and node health.</li>
 </ul>
-<p>Engine metrics explain what happens inside vLLM, but do not show whether the complete service is healthy.</p>
 <h2 id="metric-names-and-prometheus-conventions">Metric names and Prometheus conventions<a class="heading-link" href="#metric-names-and-prometheus-conventions" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM exposes Prometheus metrics on the OpenAI-compatible server’s <code>/metrics</code> endpoint.</p>
-<p>Metric names use the <code>vllm:</code> prefix:</p>
+<p>The OpenAI-compatible server exposes Prometheus metrics at <code>/metrics</code>. Look for the <code>vllm:</code> prefix.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:num_requests_running</span></span>
 <span class="giallo-l"><span>vllm:time_to_first_token_seconds</span></span>
 <span class="giallo-l"><span>vllm:prompt_tokens_total</span></span></code></pre>
-<p>Standard Prometheus preserves the colon. Some OpenTelemetry pipelines, managed monitoring products, or custom ingestion
-layers may normalize metric names. Always check the names stored in your monitoring backend:</p>
+<p>Prometheus keeps the colon. Some OpenTelemetry pipelines and managed monitoring services
+rename metrics on the way in. If a query returns nothing, compare the names in your monitoring
+backend with what the server actually exposes.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">curl</span><span class="z-8"> -s</span><span class="z-2"> http://</span><span class="z-5">&lt;</span><span class="z-2">vllm-hos</span><span>t</span><span class="z-5">&gt;</span><span class="z-2">:8000/metrics</span><span class="z-5"> |</span><span class="z-1"> grep</span><span class="z-2"> &#39;^vllm:&#39;</span><span class="z-5"> |</span><span class="z-1"> head</span><span class="z-8"> -50</span></span></code></pre>
-<p>Metric type determines how to query it:</p>
+<p>How you query a metric depends on its type.</p>
 <ul>
-<li><strong>Histograms</strong> have <code>_bucket</code>, <code>_sum</code>, and <code>_count</code> series. Use <code>rate()</code> and <code>histogram_quantile()</code> to calculate latency percentiles</li>
-<li><strong>Counters</strong> are exposed with a <code>_total</code> suffix. Use <code>rate()</code> or <code>increase()</code></li>
-<li><strong>Gauges</strong> represent current state. Query them directly or aggregate them across replicas</li>
+<li><strong>Histograms.</strong> For classic histograms, look for the <code>_bucket</code>, <code>_sum</code>, and <code>_count</code> series.
+Use <code>rate()</code> on the buckets and <code>histogram_quantile()</code> to estimate latency percentiles.</li>
+<li><strong>Counters.</strong> Look for the <code>_total</code> suffix. Use <code>rate()</code> for a per-second rate or <code>increase()</code> for a count over an interval.</li>
+<li><strong>Gauges.</strong> These tell you what’s happening now. Query them directly or aggregate them across replicas.</li>
 </ul>
-<p>The examples below group by <code>model_name</code>. Add stable labels such as <code>cluster</code>, <code>namespace</code>, or <code>service</code> as needed.
-Avoid aggregating unrelated models into one percentile: a fast small model can hide a regression in a much larger one.</p>
+<p>I group the examples by <code>model_name</code>. Add labels such as <code>cluster</code>, <code>namespace</code>, or <code>service</code> if you
+need to tell deployments apart. If you lump two models together, a busy little model can easily
+hide a slowdown in a larger one.</p>
 <h2 id="user-visible-latency-metrics">User-visible latency metrics<a class="heading-link" href="#user-visible-latency-metrics" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Three latency metrics cover most user-visible problems.</p>
+<p>Start with TTFT for the empty chat window and ITL for the pauses. To compare decode speed
+across requests, look at time per output token (TPOT).</p>
 <h3 id="ttft-time-to-first-token">TTFT: time to first token<a class="heading-link" href="#ttft-time-to-first-token" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:time_to_first_token_seconds</span></span></code></pre>
-<p>TTFT measures how long vLLM takes to produce the first output token. At the serving boundary, it includes request processing,
-scheduler waiting, prefill, and the first generation step. Client-visible TTFT also includes gateway, routing, network,
-and streaming overhead.</p>
-<p>A high TTFT may indicate queueing, longer prompts, lower prefix-cache reuse, or a slow first model-execution step. It does
-not by itself show that the GPU is slow.</p>
+<p>vLLM measures how long it takes to produce the first output token. That includes processing
+the request, waiting in the scheduler queue, and running prefill to get the first token.
+The client’s clock also covers the trip through the gateway, routing, and the network.</p>
+<p>Before blaming the GPU, look at queue time. If it hasn’t changed, check whether prompts got
+longer, whether fewer tokens came from the prefix cache, and how long prefill took.</p>
 <h3 id="itl-inter-token-latency">ITL: inter-token latency<a class="heading-link" href="#itl-inter-token-latency" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:inter_token_latency_seconds</span></span></code></pre>
-<p>ITL measures the delay between streamed output tokens. This is the most direct engine-level metric for visible pauses during streaming.</p>
-<h3 id="request-level-tpot">Request-level TPOT<a class="heading-link" href="#request-level-tpot" aria-label="Link to this section" title="Link to this section"></a>
+<p>ITL measures the time between successive output tokens inside vLLM. If a stream keeps pausing,
+look at the long gaps. If ITL looks fine on the server, check whether the gateway or client is
+buffering the response.</p>
+<h3 id="request-level-tpot">TPOT: time per output token<a class="heading-link" href="#request-level-tpot" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:request_time_per_output_token_seconds</span></span></code></pre>
-<p>This metric records the average time per output token for a completed request. It is useful for comparing decode
-efficiency across requests, but it can hide individual stalls. A request may have acceptable average TPOT while still
-containing several poor ITL samples.</p>
-<p>For interactive services, monitor both ITL and request-level TPOT. Use ITL for streaming smoothness and TPOT for
-request-level decode efficiency.</p>
+<p>For each completed request, vLLM records the average time per output token during decode.
+That’s useful for comparing requests. It can also hide a perfectly miserable streaming experience.</p>
+<p>Say you get 101 tokens. The 100 gaps between them add up to five seconds. That’s 50 ms per gap
+on average. You’d get the same average if the stream froze for two seconds halfway through
+and squeezed the other 99 gaps into the remaining three seconds.</p>
+<p>That’s why I keep both histograms. TPOT gives me one average per request. ITL shows the
+distribution of the gaps.</p>
 <h3 id="supporting-latency-metrics">Supporting latency metrics<a class="heading-link" href="#supporting-latency-metrics" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <ul>
-<li>Queue time: <code>vllm:request_queue_time_seconds</code></li>
-<li>End-to-end latency inside the vLLM serving boundary: <code>vllm:e2e_request_latency_seconds</code></li>
-<li>Prefill time: <code>vllm:request_prefill_time_seconds</code></li>
-<li>Decode time: <code>vllm:request_decode_time_seconds</code></li>
+<li>Time in the scheduler queue — <code>vllm:request_queue_time_seconds</code></li>
+<li>End-to-end latency inside vLLM — <code>vllm:e2e_request_latency_seconds</code></li>
+<li>Time spent on prefill — <code>vllm:request_prefill_time_seconds</code></li>
+<li>Time spent on decode — <code>vllm:request_decode_time_seconds</code></li>
 </ul>
 <h2 id="promql-for-latency-percentiles">PromQL for latency percentiles<a class="heading-link" href="#promql-for-latency-percentiles" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
@@ -1232,24 +1231,26 @@ request-level decode efficiency.</p>
 <span class="giallo-l"><span>    rate(vllm:e2e_request_latency_seconds_bucket[5m])</span></span>
 <span class="giallo-l"><span>  )</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Percentiles need enough observations. P99 over five minutes is often noisy for low-volume models.
-Show request volume next to percentile panels, use a longer range when traffic is sparse, and remember that classic
-Prometheus histogram quantiles are estimated from configured buckets.</p>
+<p>How many observations went into that percentile? A dozen requests give you a dozen TTFT
+samples, but they might give you thousands of inter-token gaps. Show the sample count next
+to each percentile and widen the time window if there’s too little traffic. Prometheus
+estimates percentiles from the histogram buckets, so the bucket boundaries matter too.</p>
 <h2 id="interpreting-latency-signals">Interpreting latency signals<a class="heading-link" href="#interpreting-latency-signals" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>No single metric identifies the cause. Use combinations of signals:</p>
+<p>Start with the symptom and read across the row to decide what to check next.</p>
 <div class="reading-table" data-layout="signals" data-detail="">
-  <table><thead><tr><th>TTFT</th><th>Queue time</th><th>ITL</th><th>Likely direction</th></tr></thead><tbody>
-<tr><td>High</td><td>High</td><td>Stable</td><td>Offered load exceeds capacity, or large prefills occupy the scheduler</td></tr>
-<tr><td>High</td><td>Low</td><td>Stable</td><td>Prefill or the first execution step is slow; prompts may be longer or prefix-cache reuse may have fallen</td></tr>
-<tr><td>Stable</td><td>Low</td><td>High</td><td>Decode is slow or uneven; investigate concurrency, memory bandwidth, throttling, and distributed-execution overhead</td></tr>
-<tr><td>High</td><td>High</td><td>High</td><td>Severe saturation, preemption, infrastructure degradation, or an overloaded shared deployment</td></tr>
+  <table><thead><tr><th>TTFT</th><th>Queue time</th><th>ITL</th><th>What to check first</th></tr></thead><tbody>
+<tr><td>High</td><td>High</td><td>Stable</td><td>Are requests arriving faster than you can serve them? Are long prompts keeping the scheduler busy?</td></tr>
+<tr><td>High</td><td>Low</td><td>Stable</td><td>Did prompts get longer, did prefix-cache hits drop, or did the first model step slow down?</td></tr>
+<tr><td>Stable</td><td>Low</td><td>High</td><td>Check concurrency, GPU memory bandwidth, throttling, and communication between GPUs during decode.</td></tr>
+<tr><td>High</td><td>High</td><td>High</td><td>Look for saturation, frequent preemptions, a noisy neighbor on a shared deployment, or a hardware problem.</td></tr>
 </tbody></table>
 </div>
-<p>Treat this table as triage, not proof. Confirm the hypothesis with workload-shape metrics, preemption counters, prefix-cache metrics, GPU telemetry, and request traces.</p>
+<p>Check your hunch against request traces, prompt lengths, cache hits, preemptions, and GPU metrics.</p>
 <h2 id="throughput-and-offered-load">Throughput and offered load<a class="heading-link" href="#throughput-and-offered-load" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Latency tells you what users experience. Throughput tells you how much work the engine completes.</p>
+<p>How much work is coming in, and how much is vLLM getting through? I’d put the incoming
+request rate from the gateway next to these three queries.</p>
 <h3 id="prompt-tokens-per-second">Prompt tokens per second<a class="heading-link" href="#prompt-tokens-per-second" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
@@ -1263,37 +1264,31 @@ Prometheus histogram quantiles are estimated from configured buckets.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:request_success_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>The last query measures completed engine requests, not incoming demand. During overload, completion rate may flatten
-while new requests continue to arrive. Measure true offered load at the gateway or API-server boundary.</p>
-<p>Token throughput is meaningful only alongside workload shape. A drop in generated tokens per second may mean:</p>
-<ul>
-<li>lower request volume</li>
-<li>shorter outputs</li>
-<li>more prefill-heavy traffic</li>
-<li>slower decode</li>
-<li>scheduler contention</li>
-<li>a model or configuration change</li>
-</ul>
-<p>Before calling it a serving regression, compare request rate, prompt-token rate, output-length distributions, TTFT,
-ITL, queue time, and active concurrency.</p>
+<p>The last query counts requests as they finish. When the service is overloaded, that line can
+go flat while the incoming request rate keeps climbing. That’s why you need the gateway panel.</p>
+<p>A drop in generated tokens per second is just as easy to misread. Maybe you’re getting fewer requests.
+Maybe the answers got shorter. Or somebody started sending entire documents in the prompt,
+and the GPU is spending more time on prefill.</p>
+<p>If the traffic looks the same, check queue time, TTFT, ITL, and how many requests are running at
+once. Then compare the model and serving configuration with the last healthy deployment.</p>
 <h2 id="workload-shape">Workload shape<a class="heading-link" href="#workload-shape" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The same model and hardware can behave very differently when prompt and output lengths change.</p>
-<p>Useful request histograms include:</p>
+<p>I keep these histograms next to the latency and throughput panels.</p>
 <ul>
 <li><code>vllm:request_prompt_tokens</code></li>
 <li><code>vllm:request_generation_tokens</code></li>
 <li><code>vllm:request_params_max_tokens</code></li>
 <li><code>vllm:request_prefill_kv_computed_tokens</code></li>
 </ul>
-<p>Use them to detect longer prompts or outputs, measure how prefix caching changes prefill work, and distinguish traffic
-composition changes from infrastructure regressions.</p>
-<p>Keep workload-shape panels near latency and throughput panels so that workload changes are not mistaken for serving regressions.</p>
+<p>The first two tell you how many tokens went in and how many came out. The third tells you what
+limit the client asked for. A client can ask for 4,096 tokens and get a perfectly good answer in 20.</p>
+<p>Compare prompt length with <code>vllm:request_prefill_kv_computed_tokens</code>. If prompts got longer but
+most of the extra tokens came from a common cached prefix, the engine may be doing very little extra work.</p>
 <h2 id="scheduler-and-kv-cache-pressure">Scheduler and KV-cache pressure<a class="heading-link" href="#scheduler-and-kv-cache-pressure" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The current V1 engine normally handles KV-cache pressure through preemption and recomputation. When the active working
-set no longer fits cleanly, vLLM can evict request state and later recompute it. Correctness is preserved, but useful
-compute is repeated and latency increases.</p>
+<p>What happens when the KV cache fills up? In V1, vLLM can pause a request and free its cache blocks
+to make room for another request. When the first request resumes, the engine has to recompute
+the missing state. If that happens halfway through an answer, the user sees a pause.</p>
 <h3 id="scheduler-state">Scheduler state<a class="heading-link" href="#scheduler-state" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <ul>
@@ -1302,33 +1297,33 @@ compute is repeated and latency increases.</p>
 <li><code>vllm:num_requests_waiting_by_reason</code>: waiting requests partitioned by reason</li>
 <li><code>vllm:num_preemptions_total</code>: cumulative number of preemptions</li>
 </ul>
-<p>A non-zero waiting gauge is not necessarily an incident. Short queues are normal under bursty traffic and
-continuous batching. Alert on sustained queue time, a growing backlog, or queueing that violates the service objective.</p>
+<p>A few requests in the queue after a burst are normal. Look for a backlog that keeps growing
+or requests that consistently wait longer than your service objective allows.</p>
 <h3 id="kv-cache-usage">KV-cache usage<a class="heading-link" href="#kv-cache-usage" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:kv_cache_usage_perc</span></span></code></pre>
-<p>This gauge represents the fraction of allocated KV-cache capacity currently in use.</p>
-<p>High usage is not necessarily a problem. A healthy operating range depends on model architecture, context-length distribution,
-concurrency, prefix-cache reuse, speculative decoding, and cache configuration. Do not copy a universal threshold such
-as 80% or 95% without testing your own deployment.</p>
-<p>A stronger pressure signal is the combination of:</p>
+<p>Despite the <code>_perc</code> suffix, this gauge is a fraction. A value of <code>0.95</code> means 95% of the
+allocated KV cache is in use.</p>
+<p>Would I page somebody at 95%? It depends on what usually happens at 95% on that deployment.
+Context lengths, concurrency, prefix reuse, speculative decoding, and the model itself all matter.</p>
+<p>I’d be much more concerned if several things happened at once.</p>
 <ul>
-<li>KV-cache usage near its normal ceiling</li>
-<li>increasing queue time</li>
-<li>increasing preemptions</li>
-<li>worsening TTFT, ITL, or vLLM end-to-end latency</li>
+<li>KV-cache usage is near its usual ceiling.</li>
+<li>Requests spend longer in the queue.</li>
+<li>The scheduler preempts more requests.</li>
+<li>TTFT, ITL, or end-to-end latency rises.</li>
 </ul>
 <h3 id="preemption-rate">Preemption rate<a class="heading-link" href="#preemption-rate" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:num_preemptions_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>An occasional preemption during a short burst may not justify an incident. Sustained preemption above a tested baseline
-matters, especially when latency or queueing also degrades.</p>
+<p>One preemption during a burst tells you very little. Compare the rate with a load test at
+similar concurrency. Does it stay high after the burst? Did latency go up with it?</p>
 <h3 id="prefix-cache-effectiveness">Prefix-cache effectiveness<a class="heading-link" href="#prefix-cache-effectiveness" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>When automatic prefix caching is enabled, calculate the hit ratio from its counters:</p>
+<p>With automatic prefix caching enabled, you can calculate the hit ratio from two counters.
+Both count tokens. A hit on a long system prompt counts for more than a hit on a short greeting.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:prefix_cache_hits_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span>
@@ -1339,44 +1334,51 @@ matters, especially when latency or queueing also degrades.</p>
 <span class="giallo-l"><span>  ),</span></span>
 <span class="giallo-l"><span>  1</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Interpret this together with workload composition. A low ratio may be expected for diverse prompts.
-A sudden drop for a stable workload may explain increased prefill cost and TTFT.</p>
+<p>A low hit ratio is hardly surprising if every prompt is different. If the same clients are sending
+the same prompts and the ratio suddenly drops, check whether prefill time and TTFT went up.</p>
+<p>There’s a catch on quiet deployments. <code>clamp_min</code> puts a floor of one token per second
+on the denominator. Below that rate, the query can understate the hit ratio.</p>
 <h2 id="request-completion-and-failures">Request completion and failures<a class="heading-link" href="#request-completion-and-failures" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM exposes a counter of completed engine requests partitioned by the <code>finished_reason</code> label:</p>
+<p>The name <code>request_success_total</code> is a little misleading. It counts requests that finished
+in the engine. The <code>finished_reason</code> label tells you how they ended.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:request_success_total{finished_reason=&quot;...&quot;}</span></span></code></pre><h3 id="completed-requests-by-reason">Completed requests by reason<a class="heading-link" href="#completed-requests-by-reason" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name, finished_reason) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:request_success_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Despite its name, this metric is not a complete service-level success-rate metric. Requests can fail before they reach
-the engine because of authentication, quota enforcement, malformed input, routing failures, gateway timeouts,
-or connection errors. Client disconnects and cancellations may also be represented differently depending on
-the serving path and version.</p>
-<p>Use <code>request_success_total</code> as an engine-completion signal. Measure service availability and error rate at the HTTP boundary.</p>
+<p>Suppose a gateway starts rejecting requests because a client has hit its quota.
+You’ll see the 429s at the gateway. How would vLLM count a request it never saw?</p>
+<p>The same blind spot applies to authentication failures, malformed requests, and routing errors
+that happen upstream. A client can also time out or disconnect while the engine is still working.
+How cancellations show up depends on the serving path and version.</p>
+<p>Measure availability and error rates at the HTTP layer. Use <code>vllm:request_success_total</code> to see
+what happened to requests that reached the engine.</p>
 <h2 id="dashboard">Dashboard<a class="heading-link" href="#dashboard" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>An incident dashboard should show user-visible latency, queued work, memory pressure, and workload changes.</p>
-<p>Include at least:</p>
+<p>I’d put the first six panels at the top. They tell you how much traffic is coming in, whether
+requests are failing, and where users are waiting. The rest help explain why.</p>
 <ol>
 <li>Incoming request rate and HTTP error rate at the gateway or API server</li>
 <li>P95 and P99 TTFT</li>
 <li>P95 and P99 ITL</li>
 <li>P95 request-level TPOT</li>
 <li>P95 vLLM end-to-end latency</li>
-<li>P95 queue time and current waiting requests</li>
+<li>P95 queue time and the number of requests currently waiting</li>
 <li>Preemption rate and KV-cache usage</li>
-<li>Prompt and generation token throughput</li>
+<li>Prompt tokens and generated tokens per second</li>
 <li>Prompt-length and output-length distributions</li>
 <li>Prefix-cache hit ratio when prefix caching is enabled</li>
 <li>GPU utilization, memory, power, clocks, throttling, and hardware errors</li>
 </ol>
-<p>vLLM ships reference Grafana and Perses dashboards. Use them as a baseline, then add your deployment labels,
-gateway metrics, SLO panels, and links to pod-level GPU telemetry.</p>
+<p>vLLM ships <a rel="noopener external" target="_blank" href="https://github.com/vllm-project/vllm/tree/v0.23.0/examples/observability/dashboards">Grafana and Perses dashboards</a>.
+I’d start there and add deployment labels, gateway metrics, service level objectives (SLOs),
+and links to GPU metrics for individual pods.</p>
 <h2 id="alerts">Alerts<a class="heading-link" href="#alerts" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Alert thresholds should come from SLOs and representative load tests, not generic constants copied from another deployment.</p>
-<p>The following rules show alert patterns. Replace the example thresholds and selectors with values derived from your service.</p>
+<p>In the first example, P95 TTFT has to stay above three seconds for ten minutes before the alert
+fires. Those numbers are examples. Pick thresholds and durations that make sense for your SLOs
+and check them against a representative load test. Adjust the labels to match your deployment.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">groups</span><span>:</span></span>
 <span class="giallo-l"><span>  -</span><span class="z-1"> name</span><span>:</span><span class="z-2"> vllm-serving</span></span>
 <span class="giallo-l"><span class="z-1">    rules</span><span>:</span></span>
@@ -1428,13 +1430,14 @@ gateway metrics, SLO panels, and links to pod-level GPU telemetry.</p>
 <span class="giallo-l"><span class="z-1">        annotations</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">          summary</span><span>:</span><span class="z-2"> &quot;vLLM preemptions correlate with degraded TTFT&quot;</span></span>
 <span class="giallo-l"><span class="z-1">          description</span><span>:</span><span class="z-2"> &quot;Requests are being recomputed while TTFT is above the service objective.&quot;</span></span></code></pre>
-<p>The preemption expression is intentionally correlated with latency and aggregated to the same
-<code>cluster</code> and <code>model_name</code> labels as TTFT. Page on user impact, not on an isolated internal event.</p>
-<p>For availability and latency SLOs, prefer multi-window burn-rate alerts. Raw percentile alerts are included here as
-compact examples, but should not replace an SLO-based alerting strategy.</p>
+<p>In the third rule, both sides of <code>and</code> use the same labels, <code>cluster</code> and <code>model_name</code>.
+A preemption on one model shouldn’t trigger a page because a different model is slow.
+Even for the same model, the two events can coincide for unrelated reasons.</p>
+<p>For availability and latency SLOs, I’d use multi-window burn-rate alerts. The percentile rules
+above are short enough to show how the queries fit together.</p>
 <h2 id="runbook-metrics-to-diagnosis">Runbook: metrics to diagnosis<a class="heading-link" href="#runbook-metrics-to-diagnosis" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<h3 id="scenario-1-ttft-rises-and-queue-time-rises">Scenario 1: TTFT rises and queue time rises<a class="heading-link" href="#scenario-1-ttft-rises-and-queue-time-rises" aria-label="Link to this section" title="Link to this section"></a>
+<h3 id="scenario-1-ttft-rises-and-queue-time-rises">Scenario 1: TTFT and queue time rise together<a class="heading-link" href="#scenario-1-ttft-rises-and-queue-time-rises" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
@@ -1444,20 +1447,20 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 </ul>
 <p><strong>Likely causes</strong></p>
 <ul>
-<li>offered load exceeds serving capacity</li>
+<li>requests arrive faster than the deployment can serve them</li>
 <li>prompt lengths increased</li>
-<li>large prefills occupy scheduler capacity</li>
+<li>long prefills keep the scheduler busy</li>
 <li>traffic is distributed unevenly across replicas</li>
 </ul>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Compare incoming request rate and prompt-length distributions with the previous healthy period</li>
+<li>Compare the incoming request rate and prompt lengths with the last healthy period</li>
 <li>Check whether all replicas receive comparable traffic and remain healthy</li>
-<li>Confirm whether the bottleneck is prefill, decode, or queueing</li>
+<li>Compare prefill and decode times to see what’s keeping requests in the queue</li>
 <li>Apply admission control or shed non-critical load if latency is unstable</li>
-<li>Scale out only after confirming that additional replicas address the actual bottleneck</li>
+<li>Check whether another replica would shorten the queue before scaling out</li>
 </ol>
-<h3 id="scenario-2-itl-rises-while-queue-time-remains-low">Scenario 2: ITL rises while queue time remains low<a class="heading-link" href="#scenario-2-itl-rises-while-queue-time-remains-low" aria-label="Link to this section" title="Link to this section"></a>
+<h3 id="scenario-2-itl-rises-while-queue-time-remains-low">Scenario 2: ITL rises while queue time stays low<a class="heading-link" href="#scenario-2-itl-rises-while-queue-time-remains-low" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
@@ -1467,10 +1470,10 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 </ul>
 <p><strong>Likely causes</strong></p>
 <ul>
-<li>excessive active concurrency</li>
+<li>too many requests running at once</li>
 <li>GPU memory-bandwidth pressure</li>
 <li>GPU clock or power throttling</li>
-<li>distributed-execution or communication overhead</li>
+<li>time spent coordinating work across GPUs</li>
 <li>a model, kernel, or runtime change</li>
 </ul>
 <p><strong>Actions</strong></p>
@@ -1478,28 +1481,28 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 <li>Check GPU clocks, power, temperature, utilization, and hardware-error metrics</li>
 <li>Compare the model and vLLM configuration with the last healthy release</li>
 <li>Run a representative load test before changing <code>max_num_seqs</code> or <code>max_num_batched_tokens</code></li>
-<li>Remember that lower concurrency may improve ITL while reducing aggregate throughput or increasing queue time</li>
+<li>If you reduce concurrency, check that shorter gaps between tokens are worth any drop in throughput or increase in queue time</li>
 </ol>
 <h3 id="scenario-3-preemptions-increase">Scenario 3: Preemptions increase<a class="heading-link" href="#scenario-3-preemptions-increase" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
-<li><code>rate(vllm:num_preemptions_total[5m])</code> becomes elevated</li>
+<li><code>rate(vllm:num_preemptions_total[5m])</code> rises</li>
 <li>KV-cache usage is near its normal ceiling</li>
 <li>queue time, TTFT, ITL, or end-to-end latency worsens</li>
 </ul>
-<p><strong>Cause</strong></p>
-<p>The active KV-cache working set does not fit cleanly. vLLM evicts request state and recomputes it later,
-which wastes compute and increases latency.</p>
+<p><strong>Likely cause</strong></p>
+<p>The active requests need more KV-cache space than the engine has available. It keeps evicting
+blocks and recomputing the missing state.</p>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Stabilize admitted load before tuning the engine</li>
+<li>Limit incoming traffic if the queue keeps growing</li>
 <li>Check whether prompt lengths, output limits, or concurrency changed</li>
 <li>Reproduce the workload in a controlled load test</li>
-<li>Test <code>max_num_seqs</code> and <code>max_num_batched_tokens</code> as trade-offs, not one-directional fixes</li>
-<li>Increase <code>gpu_memory_utilization</code> only after validating startup and peak-load memory behavior
+<li>Vary <code>max_num_seqs</code> and <code>max_num_batched_tokens</code> one at a time and compare preemptions, latency, and throughput</li>
+<li>Before increasing <code>gpu_memory_utilization</code>, check memory usage at startup and under peak load.
 Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and model-specific allocation spikes.</li>
-<li>Add replicas or GPU capacity if the working set is legitimate and sustained</li>
+<li>Add replicas or GPU capacity if this is the level of demand you expect to sustain</li>
 </ol>
 <h3 id="scenario-4-http-errors-or-client-cancellations-rise">Scenario 4: HTTP errors or client cancellations rise<a class="heading-link" href="#scenario-4-http-errors-or-client-cancellations-rise" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
@@ -1520,10 +1523,10 @@ Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and m
 </ul>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Start at the HTTP boundary: status codes, timeout reasons, and upstream latency</li>
+<li>Check HTTP status codes, timeout reasons, and upstream latency at the gateway</li>
 <li>Correlate failures with vLLM queue time and TTFT</li>
 <li>Inspect vLLM and GPU logs for runtime or hardware errors</li>
-<li>Do not infer the service error rate from <code>request_success_total</code> alone</li>
+<li>Compare the errors the gateway returned with the requests that actually reached vLLM</li>
 </ol>
 <h2 id="further-reading">Further reading<a class="heading-link" href="#further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
@@ -1545,7 +1548,7 @@ Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and m
     </item>
     
     <item>
-      <title>Why vLLM Scales: Paging the KV-Cache for Faster LLM Inference</title>
+      <title>Why vLLM Scales: Paging the KV Cache for Faster LLM Inference</title>
       <pubDate>Tue, 27 Jan 2026 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/vllm/</link>
@@ -1555,81 +1558,90 @@ Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and m
         
         
         
-          <p><a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a> is an LLM inference engine designed to improve GPU utilization.
-Its key mechanism is <a rel="noopener external" target="_blank" href="https://arxiv.org/abs/2309.06180">PagedAttention</a>, which manages the KV-cache
-without the memory waste common in traditional LLM serving stacks. More efficient memory use supports
-larger batches and steadier latency under load.</p>
-<h2 id="kv-cache-fragmentation">KV-cache fragmentation<a class="heading-link" href="#kv-cache-fragmentation" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<p>In traditional LLM serving systems, the KV-cache (the keys and values representing token context)
-must live in a single contiguous block of GPU memory.</p>
-<p>The system does not know in advance how long the model’s answer will be.</p>
-<p>It therefore reserves memory for the maximum context length—say, 2048 or 4096 tokens—for every request.</p>
+          <p>Say you’re serving a model with <a rel="noopener external" target="_blank" href="https://vllm.ai/">vLLM</a> and you see this on your dashboard.</p>
 <ul>
-<li>Large chunks of VRAM are reserved but never used</li>
-<li>Memory becomes fragmented</li>
-<li>Up to 60–80% of KV-cache memory is effectively wasted</li>
+<li>Generated tokens/sec ↑</li>
+<li>P99 time to first token (TTFT) unchanged, or worse</li>
 </ul>
-<p>That VRAM could instead serve more requests in parallel.</p>
-<h2 id="pagedattention">PagedAttention<a class="heading-link" href="#pagedattention" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<p>PagedAttention takes inspiration from virtual memory and paging in operating systems.</p>
-<p>Instead of allocating one large contiguous region per request, it uses fixed-size blocks:</p>
-<ol>
-<li><strong>Split the KV-cache into fixed-size blocks.</strong> Each request’s KV-cache is divided into blocks, such as 16 or 32 tokens per block.</li>
-<li><strong>Store blocks non-contiguously.</strong> The blocks can reside anywhere in VRAM.</li>
-<li><strong>Map logical to physical blocks.</strong> A block table maps the logical token order to physical GPU memory blocks.</li>
-<li><strong>Allocate blocks as needed.</strong> vLLM allocates new blocks as it generates tokens instead of reserving the maximum space up front.</li>
-</ol>
-<p>This block-based allocation accounts for much of vLLM’s performance improvement.</p>
-<h2 id="effects-of-a-paged-kv-cache">Effects of a paged KV-cache<a class="heading-link" href="#effects-of-a-paged-kv-cache" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<ul>
-<li><strong>Less external fragmentation.</strong> Because blocks do not need to be contiguous, free memory can be reused instead of becoming unusable holes.</li>
-<li><strong>Limited internal fragmentation.</strong> Only the last block of a sequence may be partially empty. With reasonable block sizes, memory loss is typically below 4%.</li>
-<li><strong>Larger batch sizes.</strong> Better memory efficiency allows more concurrent requests per GPU, a main driver of performance on modern GPUs.</li>
-<li><strong>Higher throughput.</strong> In practice, this enables 2–4× throughput compared with TGI and up to about 24× compared with naïve Hugging Face serving setups.</li>
-<li><strong>Continuous batching.</strong> New requests can be added as soon as completed requests free blocks, without waiting for a full batch boundary.</li>
-<li><strong>Prefix and prompt caching.</strong> Multiple requests can point to the same physical blocks for shared prefixes, such as system prompts and long examples.</li>
-<li><strong>Copy-on-write.</strong> When generating multiple completions from the same prompt, vLLM allocates new blocks only after the outputs diverge. This can save up to about 55% of KV-cache memory.</li>
-<li><strong>Lower TTFT under load.</strong> PagedAttention does not reduce the computation required for the first token. Higher throughput can clear queues faster, reducing the queue-time component of TTFT.</li>
-<li><strong>Preemption and swapping.</strong> If VRAM runs low, individual blocks can be swapped to CPU memory instead of causing an out-of-memory error.</li>
-<li><strong>No recomputation.</strong> Unlike approaches that discard the KV-cache under pressure, PagedAttention preserves progress and resumes generation without processing the prompt again.</li>
-</ul>
-<h2 id="block-size">Block size<a class="heading-link" href="#block-size" aria-label="Link to this section" title="Link to this section"></a>
-</h2>
-<p>Block size affects:</p>
-<ul>
-<li>Internal fragmentation</li>
-<li>Metadata and indexing overhead</li>
-<li>Eviction and preemption behavior (if used)</li>
-</ul>
-<p>Smaller blocks improve memory efficiency but increase overhead.</p>
-<p>Larger blocks reduce overhead but waste more space at the end of sequences.</p>
-<p>The best value depends on the workload.</p>
+<p>How come the GPU is generating more tokens per second and you’re still staring at an empty chat window?</p>
+<p>To see how vLLM fits more requests on the same GPU, let’s follow one of them.</p>
 <h2 id="prefill-and-decode">Prefill and decode<a class="heading-link" href="#prefill-and-decode" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The two phases have different bottlenecks:</p>
 <h3 id="prefill">Prefill<a class="heading-link" href="#prefill" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<ul>
-<li>Often compute- or memory-bound</li>
-<li>Cost grows with input sequence length</li>
-</ul>
+<p>You send a prompt. Once the scheduler gets to your request, the model processes the prompt and
+produces the first output token. If you’ve pasted a couple of thousand lines of code into the chat,
+this part can take a while.</p>
+<p>Along the way, the model computes attention keys and values for the prompt tokens. Keeping them
+around saves the model from computing them all over again for the next token.
+That’s the <strong>key–value cache</strong>, or <strong>KV cache</strong>.</p>
 <h3 id="decode">Decode<a class="heading-link" href="#decode" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<ul>
-<li>Usually memory-bandwidth-bound</li>
-<li>Heavily dependent on KV-cache efficiency and batching</li>
-<li>TTFT (Time to First Token) = queue time + prefill latency</li>
-</ul>
-<p>PagedAttention mainly improves decode throughput.</p>
-<p>So if you see this pattern:</p>
-<ul>
-<li>tokens/sec ↑</li>
-<li>p99 TTFT unchanged (or worse)</li>
-</ul>
-<p>then decode improved, but queueing or prefill remains the bottleneck.</p>
+<p>The model generates the rest of the answer one token at a time. At each step it reads from the KV cache
+and adds to it. Moving all that data around often makes memory bandwidth the bottleneck.</p>
+<p>Now imagine you have a few dozen requests in flight, each with its own growing KV cache.
+How much GPU memory do you set aside for each one?</p>
+<h2 id="kv-cache-fragmentation">KV-cache fragmentation<a class="heading-link" href="#kv-cache-fragmentation" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p>You know how long the prompt is. You don’t know how long the answer will be.</p>
+<p>Suppose your serving engine needs one contiguous chunk of GPU memory per request.
+You could reserve enough space for the maximum sequence length, say 4,096 tokens.
+What if the prompt and the answer together add up to 17 tokens?</p>
+<p>Most of that memory sits idle while other requests wait. And as requests finish, you can end up
+with plenty of free memory in total and no single gap large enough for the next request.
+That’s external fragmentation.</p>
+<p>In Figure 2 of the <a rel="noopener external" target="_blank" href="https://arxiv.org/abs/2309.06180">PagedAttention paper</a>, the authors compared
+three allocation strategies for an Orca-style server. Only 20.4–38.2% of the memory set aside for the KV cache
+actually held token data. With vLLM, the figure was 96.3%.</p>
+<h2 id="pagedattention">PagedAttention<a class="heading-link" href="#pagedattention" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p>PagedAttention borrows the idea of paging from the way operating systems manage virtual memory.
+The tokens have a logical order,
+but their keys and values don’t have to sit next to each other in GPU memory.</p>
+<ol>
+<li><strong>Split the KV cache into fixed-size blocks.</strong> Say each block holds the keys and values for 16 tokens.</li>
+<li><strong>Put the blocks wherever they fit in GPU memory.</strong> Two consecutive blocks can be far apart.</li>
+<li><strong>Keep a block table.</strong> It tells the attention kernel where to find each logical block in physical memory.</li>
+<li><strong>Allocate the next block when you need it.</strong> There’s no need to guess how long the answer will be.</li>
+</ol>
+<p>Back to our 17 tokens. The first 16 fill one block. Token 17 goes into a second block.
+That leaves 15 empty slots. Token 18 can go right next to token 17.</p>
+<p>Those empty slots are internal fragmentation. Only the last block of a sequence can be partially full.</p>
+<h2 id="block-size">Block size<a class="heading-link" href="#block-size" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p>Why not use one token per block and get rid of those empty slots altogether?</p>
+<p>You’d have a lot more blocks to keep track of. Smaller blocks waste less space at the end of each
+sequence, but the block table grows and so does the indexing overhead. Larger blocks make the opposite
+trade-off. The best size depends on the workload.</p>
+<h2 id="effects-of-a-paged-kv-cache">Effects of a paged KV cache<a class="heading-link" href="#effects-of-a-paged-kv-cache" aria-label="Link to this section" title="Link to this section"></a>
+</h2>
+<p><strong>Batching.</strong> With less memory tied up in unused slots, vLLM can fit more requests in a batch.
+With continuous batching, a new request can take the place of a finished one on the next
+iteration. There’s no need to wait for the rest of the batch.</p>
+<p><strong>Sharing.</strong> Say you ask for three completions of the same prompt. All three can share the prompt
+blocks. If one sequence needs to write to a shared block, it gets a private copy. That’s copy-on-write.
+With prefix caching enabled, separate requests can also reuse full blocks from a common prefix,
+such as a long system prompt.</p>
+<p><strong>Memory pressure.</strong> You can still run out of room. In <a rel="noopener external" target="_blank" href="https://docs.vllm.ai/en/v0.23.0/configuration/optimization/">vLLM V1</a>,
+the scheduler can preempt a request, free its blocks, and recompute the missing KV cache when the
+request resumes. That extra work shows up in latency.</p>
+<h3 id="how-much-faster">How much faster?<a class="heading-link" href="#how-much-faster" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>In their <a rel="noopener external" target="_blank" href="https://vllm.ai/blog/2023-06-20-vllm">2023 benchmarks</a>, the vLLM team ran LLaMA-7B on
+an NVIDIA A10G and LLaMA-13B on a 40 GB A100. They sampled prompt and output lengths from ShareGPT.</p>
+<p>For one completion per request, vLLM delivered 2.2–2.5× the throughput of Hugging Face Text Generation
+Inference (TGI) and 14–24× that of Hugging Face Transformers. For three parallel completions, the
+figure for TGI was 3.3–3.5×. The team also reported memory savings of up to 55% from sharing
+blocks in parallel sampling and beam search.</p>
+<h3 id="back-to-the-empty-chat-window">Back to the empty chat window<a class="heading-link" href="#back-to-the-empty-chat-window" aria-label="Link to this section" title="Link to this section"></a>
+</h3>
+<p>The GPU can generate more tokens per second simply by working on more requests at once.
+Your request may still spend just as long in the queue. And once it gets to the front,
+the model still has to process the uncached part of your prompt.</p>
+<p>I’d put <a href="https://akrisanov.com/vllm-metrics/#supporting-latency-metrics">queue time and prefill time</a> next to TTFT
+on the dashboard. If the queue is growing, check how much work is coming in. If the queue is short
+but prefill is taking longer, check the prompt lengths and how much of each prompt the engine can reuse.</p>
+<p>Those extra tokens per second? They may all be going to somebody else.</p>
 
         
       ]]></description>

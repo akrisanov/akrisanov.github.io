@@ -23,7 +23,9 @@
         <p>Updated: 2026-06-18</p>
         <p><em>A vLLM server can pass Kubernetes health checks while users experience slow or unstable responses.</em></p>
         
-          <p>Requests may wait in the scheduler, long prompts may make prefill expensive, or token streaming may become uneven.</p>
+          <p>When somebody tells me “the model is slow,” the first thing I want to know is when they had to wait.
+Did it take ten seconds to get the first word out? Or did the answer start right away and then
+keep stopping halfway through a sentence?</p>
 <aside class="callout callout-note" data-version-scope aria-label="Version scope">
   <div class="callout-title">
     Version scope
@@ -32,12 +34,15 @@
 so verify the <code>/metrics</code> output of the exact version and serving configuration you run before copying queries
 or alerts into production.</p>
 </aside>
-<p>This guide focuses on the metrics needed to diagnose latency, scheduler backlog, KV-cache pressure, throughput changes,
-and workload shifts during incidents and capacity reviews. The examples use Prometheus and Grafana.</p>
-<h2 id="observability-boundary">Observability boundary<a class="heading-link" href="#observability-boundary" aria-label="Link to this section" title="Link to this section"></a>
+<p>If you’re in the middle of an incident, you can jump straight to the runbook.</p>
+<ul>
+<li><a href="https://akrisanov.com/vllm-metrics/#scenario-1-ttft-rises-and-queue-time-rises">Waiting for the first token?</a> Check how long requests spend in the queue.</li>
+<li><a href="https://akrisanov.com/vllm-metrics/#scenario-2-itl-rises-while-queue-time-remains-low">Does the stream keep pausing?</a> Check the gaps between tokens.</li>
+</ul>
+<p>The examples below use Prometheus and Grafana.</p>
+<h2 id="observability-boundary">What vLLM can tell you<a class="heading-link" href="#observability-boundary" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM metrics describe the inference server and engine. They do not describe the entire request path.</p>
-<p>A production request usually crosses several layers:</p>
+<p>The user starts waiting as soon as they hit Send. Here’s the path a typical request takes.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>Client</span></span>
 <span class="giallo-l"><span>  -&gt; API gateway or ingress</span></span>
 <span class="giallo-l"><span>  -&gt; authentication, quotas, and routing</span></span>
@@ -45,64 +50,69 @@ and workload shifts during incidents and capacity reviews. The examples use Prom
 <span class="giallo-l"><span>  -&gt; scheduler and model executor</span></span>
 <span class="giallo-l"><span>  -&gt; streaming response</span></span>
 <span class="giallo-l"><span>  -&gt; client</span></span></code></pre>
-<p>A user-visible latency regression can originate in any of these layers. Monitor all three groups:</p>
+<p>If the client waits ten seconds and vLLM accounts for only one of them, where did the other
+nine go? To find out, you’ll need three sets of metrics.</p>
 <ul>
-<li><strong>Gateway metrics:</strong> incoming request rate, HTTP status codes, upstream latency, retries, timeouts, and client disconnects</li>
-<li><strong>vLLM metrics:</strong> queueing, TTFT, inter-token latency, request latency, throughput, preemption, and KV-cache usage</li>
-<li><strong>GPU and host metrics:</strong> utilization, memory, power, clocks, throttling, PCIe or NVLink errors, and node health</li>
+<li><strong>Gateway.</strong> Incoming request rate, HTTP status codes, upstream latency, retries, timeouts, and client disconnects.</li>
+<li><strong>vLLM.</strong> Queue time, time to first token (TTFT), inter-token latency (ITL), request latency,
+throughput, preemptions, and <a href="https://akrisanov.com/vllm/#kv-cache-fragmentation">key–value (KV) cache</a> usage.</li>
+<li><strong>GPU and host.</strong> Utilization, memory, power, clock speeds, throttling, PCIe or NVLink errors, and node health.</li>
 </ul>
-<p>Engine metrics explain what happens inside vLLM, but do not show whether the complete service is healthy.</p>
 <h2 id="metric-names-and-prometheus-conventions">Metric names and Prometheus conventions<a class="heading-link" href="#metric-names-and-prometheus-conventions" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM exposes Prometheus metrics on the OpenAI-compatible server’s <code>/metrics</code> endpoint.</p>
-<p>Metric names use the <code>vllm:</code> prefix:</p>
+<p>The OpenAI-compatible server exposes Prometheus metrics at <code>/metrics</code>. Look for the <code>vllm:</code> prefix.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:num_requests_running</span></span>
 <span class="giallo-l"><span>vllm:time_to_first_token_seconds</span></span>
 <span class="giallo-l"><span>vllm:prompt_tokens_total</span></span></code></pre>
-<p>Standard Prometheus preserves the colon. Some OpenTelemetry pipelines, managed monitoring products, or custom ingestion
-layers may normalize metric names. Always check the names stored in your monitoring backend:</p>
+<p>Prometheus keeps the colon. Some OpenTelemetry pipelines and managed monitoring services
+rename metrics on the way in. If a query returns nothing, compare the names in your monitoring
+backend with what the server actually exposes.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">curl</span><span class="z-8"> -s</span><span class="z-2"> http://</span><span class="z-5">&lt;</span><span class="z-2">vllm-hos</span><span>t</span><span class="z-5">&gt;</span><span class="z-2">:8000/metrics</span><span class="z-5"> |</span><span class="z-1"> grep</span><span class="z-2"> &#39;^vllm:&#39;</span><span class="z-5"> |</span><span class="z-1"> head</span><span class="z-8"> -50</span></span></code></pre>
-<p>Metric type determines how to query it:</p>
+<p>How you query a metric depends on its type.</p>
 <ul>
-<li><strong>Histograms</strong> have <code>_bucket</code>, <code>_sum</code>, and <code>_count</code> series. Use <code>rate()</code> and <code>histogram_quantile()</code> to calculate latency percentiles</li>
-<li><strong>Counters</strong> are exposed with a <code>_total</code> suffix. Use <code>rate()</code> or <code>increase()</code></li>
-<li><strong>Gauges</strong> represent current state. Query them directly or aggregate them across replicas</li>
+<li><strong>Histograms.</strong> For classic histograms, look for the <code>_bucket</code>, <code>_sum</code>, and <code>_count</code> series.
+Use <code>rate()</code> on the buckets and <code>histogram_quantile()</code> to estimate latency percentiles.</li>
+<li><strong>Counters.</strong> Look for the <code>_total</code> suffix. Use <code>rate()</code> for a per-second rate or <code>increase()</code> for a count over an interval.</li>
+<li><strong>Gauges.</strong> These tell you what’s happening now. Query them directly or aggregate them across replicas.</li>
 </ul>
-<p>The examples below group by <code>model_name</code>. Add stable labels such as <code>cluster</code>, <code>namespace</code>, or <code>service</code> as needed.
-Avoid aggregating unrelated models into one percentile: a fast small model can hide a regression in a much larger one.</p>
+<p>I group the examples by <code>model_name</code>. Add labels such as <code>cluster</code>, <code>namespace</code>, or <code>service</code> if you
+need to tell deployments apart. If you lump two models together, a busy little model can easily
+hide a slowdown in a larger one.</p>
 <h2 id="user-visible-latency-metrics">User-visible latency metrics<a class="heading-link" href="#user-visible-latency-metrics" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Three latency metrics cover most user-visible problems.</p>
+<p>Start with TTFT for the empty chat window and ITL for the pauses. To compare decode speed
+across requests, look at time per output token (TPOT).</p>
 <h3 id="ttft-time-to-first-token">TTFT: time to first token<a class="heading-link" href="#ttft-time-to-first-token" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:time_to_first_token_seconds</span></span></code></pre>
-<p>TTFT measures how long vLLM takes to produce the first output token. At the serving boundary, it includes request processing,
-scheduler waiting, prefill, and the first generation step. Client-visible TTFT also includes gateway, routing, network,
-and streaming overhead.</p>
-<p>A high TTFT may indicate queueing, longer prompts, lower prefix-cache reuse, or a slow first model-execution step. It does
-not by itself show that the GPU is slow.</p>
+<p>vLLM measures how long it takes to produce the first output token. That includes processing
+the request, waiting in the scheduler queue, and running prefill to get the first token.
+The client’s clock also covers the trip through the gateway, routing, and the network.</p>
+<p>Before blaming the GPU, look at queue time. If it hasn’t changed, check whether prompts got
+longer, whether fewer tokens came from the prefix cache, and how long prefill took.</p>
 <h3 id="itl-inter-token-latency">ITL: inter-token latency<a class="heading-link" href="#itl-inter-token-latency" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:inter_token_latency_seconds</span></span></code></pre>
-<p>ITL measures the delay between streamed output tokens. This is the most direct engine-level metric for visible pauses during streaming.</p>
-<h3 id="request-level-tpot">Request-level TPOT<a class="heading-link" href="#request-level-tpot" aria-label="Link to this section" title="Link to this section"></a>
+<p>ITL measures the time between successive output tokens inside vLLM. If a stream keeps pausing,
+look at the long gaps. If ITL looks fine on the server, check whether the gateway or client is
+buffering the response.</p>
+<h3 id="request-level-tpot">TPOT: time per output token<a class="heading-link" href="#request-level-tpot" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:request_time_per_output_token_seconds</span></span></code></pre>
-<p>This metric records the average time per output token for a completed request. It is useful for comparing decode
-efficiency across requests, but it can hide individual stalls. A request may have acceptable average TPOT while still
-containing several poor ITL samples.</p>
-<p>For interactive services, monitor both ITL and request-level TPOT. Use ITL for streaming smoothness and TPOT for
-request-level decode efficiency.</p>
+<p>For each completed request, vLLM records the average time per output token during decode.
+That’s useful for comparing requests. It can also hide a perfectly miserable streaming experience.</p>
+<p>Say you get 101 tokens. The 100 gaps between them add up to five seconds. That’s 50 ms per gap
+on average. You’d get the same average if the stream froze for two seconds halfway through
+and squeezed the other 99 gaps into the remaining three seconds.</p>
+<p>That’s why I keep both histograms. TPOT gives me one average per request. ITL shows the
+distribution of the gaps.</p>
 <h3 id="supporting-latency-metrics">Supporting latency metrics<a class="heading-link" href="#supporting-latency-metrics" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <ul>
-<li>Queue time: <code>vllm:request_queue_time_seconds</code></li>
-<li>End-to-end latency inside the vLLM serving boundary: <code>vllm:e2e_request_latency_seconds</code></li>
-<li>Prefill time: <code>vllm:request_prefill_time_seconds</code></li>
-<li>Decode time: <code>vllm:request_decode_time_seconds</code></li>
+<li>Time in the scheduler queue — <code>vllm:request_queue_time_seconds</code></li>
+<li>End-to-end latency inside vLLM — <code>vllm:e2e_request_latency_seconds</code></li>
+<li>Time spent on prefill — <code>vllm:request_prefill_time_seconds</code></li>
+<li>Time spent on decode — <code>vllm:request_decode_time_seconds</code></li>
 </ul>
 <h2 id="promql-for-latency-percentiles">PromQL for latency percentiles<a class="heading-link" href="#promql-for-latency-percentiles" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
@@ -142,24 +152,26 @@ request-level decode efficiency.</p>
 <span class="giallo-l"><span>    rate(vllm:e2e_request_latency_seconds_bucket[5m])</span></span>
 <span class="giallo-l"><span>  )</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Percentiles need enough observations. P99 over five minutes is often noisy for low-volume models.
-Show request volume next to percentile panels, use a longer range when traffic is sparse, and remember that classic
-Prometheus histogram quantiles are estimated from configured buckets.</p>
+<p>How many observations went into that percentile? A dozen requests give you a dozen TTFT
+samples, but they might give you thousands of inter-token gaps. Show the sample count next
+to each percentile and widen the time window if there’s too little traffic. Prometheus
+estimates percentiles from the histogram buckets, so the bucket boundaries matter too.</p>
 <h2 id="interpreting-latency-signals">Interpreting latency signals<a class="heading-link" href="#interpreting-latency-signals" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>No single metric identifies the cause. Use combinations of signals:</p>
+<p>Start with the symptom and read across the row to decide what to check next.</p>
 <div class="reading-table" data-layout="signals" data-detail="">
-  <table><thead><tr><th>TTFT</th><th>Queue time</th><th>ITL</th><th>Likely direction</th></tr></thead><tbody>
-<tr><td>High</td><td>High</td><td>Stable</td><td>Offered load exceeds capacity, or large prefills occupy the scheduler</td></tr>
-<tr><td>High</td><td>Low</td><td>Stable</td><td>Prefill or the first execution step is slow; prompts may be longer or prefix-cache reuse may have fallen</td></tr>
-<tr><td>Stable</td><td>Low</td><td>High</td><td>Decode is slow or uneven; investigate concurrency, memory bandwidth, throttling, and distributed-execution overhead</td></tr>
-<tr><td>High</td><td>High</td><td>High</td><td>Severe saturation, preemption, infrastructure degradation, or an overloaded shared deployment</td></tr>
+  <table><thead><tr><th>TTFT</th><th>Queue time</th><th>ITL</th><th>What to check first</th></tr></thead><tbody>
+<tr><td>High</td><td>High</td><td>Stable</td><td>Are requests arriving faster than you can serve them? Are long prompts keeping the scheduler busy?</td></tr>
+<tr><td>High</td><td>Low</td><td>Stable</td><td>Did prompts get longer, did prefix-cache hits drop, or did the first model step slow down?</td></tr>
+<tr><td>Stable</td><td>Low</td><td>High</td><td>Check concurrency, GPU memory bandwidth, throttling, and communication between GPUs during decode.</td></tr>
+<tr><td>High</td><td>High</td><td>High</td><td>Look for saturation, frequent preemptions, a noisy neighbor on a shared deployment, or a hardware problem.</td></tr>
 </tbody></table>
 </div>
-<p>Treat this table as triage, not proof. Confirm the hypothesis with workload-shape metrics, preemption counters, prefix-cache metrics, GPU telemetry, and request traces.</p>
+<p>Check your hunch against request traces, prompt lengths, cache hits, preemptions, and GPU metrics.</p>
 <h2 id="throughput-and-offered-load">Throughput and offered load<a class="heading-link" href="#throughput-and-offered-load" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Latency tells you what users experience. Throughput tells you how much work the engine completes.</p>
+<p>How much work is coming in, and how much is vLLM getting through? I’d put the incoming
+request rate from the gateway next to these three queries.</p>
 <h3 id="prompt-tokens-per-second">Prompt tokens per second<a class="heading-link" href="#prompt-tokens-per-second" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
@@ -173,37 +185,31 @@ Prometheus histogram quantiles are estimated from configured buckets.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:request_success_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>The last query measures completed engine requests, not incoming demand. During overload, completion rate may flatten
-while new requests continue to arrive. Measure true offered load at the gateway or API-server boundary.</p>
-<p>Token throughput is meaningful only alongside workload shape. A drop in generated tokens per second may mean:</p>
-<ul>
-<li>lower request volume</li>
-<li>shorter outputs</li>
-<li>more prefill-heavy traffic</li>
-<li>slower decode</li>
-<li>scheduler contention</li>
-<li>a model or configuration change</li>
-</ul>
-<p>Before calling it a serving regression, compare request rate, prompt-token rate, output-length distributions, TTFT,
-ITL, queue time, and active concurrency.</p>
+<p>The last query counts requests as they finish. When the service is overloaded, that line can
+go flat while the incoming request rate keeps climbing. That’s why you need the gateway panel.</p>
+<p>A drop in generated tokens per second is just as easy to misread. Maybe you’re getting fewer requests.
+Maybe the answers got shorter. Or somebody started sending entire documents in the prompt,
+and the GPU is spending more time on prefill.</p>
+<p>If the traffic looks the same, check queue time, TTFT, ITL, and how many requests are running at
+once. Then compare the model and serving configuration with the last healthy deployment.</p>
 <h2 id="workload-shape">Workload shape<a class="heading-link" href="#workload-shape" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The same model and hardware can behave very differently when prompt and output lengths change.</p>
-<p>Useful request histograms include:</p>
+<p>I keep these histograms next to the latency and throughput panels.</p>
 <ul>
 <li><code>vllm:request_prompt_tokens</code></li>
 <li><code>vllm:request_generation_tokens</code></li>
 <li><code>vllm:request_params_max_tokens</code></li>
 <li><code>vllm:request_prefill_kv_computed_tokens</code></li>
 </ul>
-<p>Use them to detect longer prompts or outputs, measure how prefix caching changes prefill work, and distinguish traffic
-composition changes from infrastructure regressions.</p>
-<p>Keep workload-shape panels near latency and throughput panels so that workload changes are not mistaken for serving regressions.</p>
+<p>The first two tell you how many tokens went in and how many came out. The third tells you what
+limit the client asked for. A client can ask for 4,096 tokens and get a perfectly good answer in 20.</p>
+<p>Compare prompt length with <code>vllm:request_prefill_kv_computed_tokens</code>. If prompts got longer but
+most of the extra tokens came from a common cached prefix, the engine may be doing very little extra work.</p>
 <h2 id="scheduler-and-kv-cache-pressure">Scheduler and KV-cache pressure<a class="heading-link" href="#scheduler-and-kv-cache-pressure" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The current V1 engine normally handles KV-cache pressure through preemption and recomputation. When the active working
-set no longer fits cleanly, vLLM can evict request state and later recompute it. Correctness is preserved, but useful
-compute is repeated and latency increases.</p>
+<p>What happens when the KV cache fills up? In V1, vLLM can pause a request and free its cache blocks
+to make room for another request. When the first request resumes, the engine has to recompute
+the missing state. If that happens halfway through an answer, the user sees a pause.</p>
 <h3 id="scheduler-state">Scheduler state<a class="heading-link" href="#scheduler-state" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <ul>
@@ -212,33 +218,33 @@ compute is repeated and latency increases.</p>
 <li><code>vllm:num_requests_waiting_by_reason</code>: waiting requests partitioned by reason</li>
 <li><code>vllm:num_preemptions_total</code>: cumulative number of preemptions</li>
 </ul>
-<p>A non-zero waiting gauge is not necessarily an incident. Short queues are normal under bursty traffic and
-continuous batching. Alert on sustained queue time, a growing backlog, or queueing that violates the service objective.</p>
+<p>A few requests in the queue after a burst are normal. Look for a backlog that keeps growing
+or requests that consistently wait longer than your service objective allows.</p>
 <h3 id="kv-cache-usage">KV-cache usage<a class="heading-link" href="#kv-cache-usage" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>Metric:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:kv_cache_usage_perc</span></span></code></pre>
-<p>This gauge represents the fraction of allocated KV-cache capacity currently in use.</p>
-<p>High usage is not necessarily a problem. A healthy operating range depends on model architecture, context-length distribution,
-concurrency, prefix-cache reuse, speculative decoding, and cache configuration. Do not copy a universal threshold such
-as 80% or 95% without testing your own deployment.</p>
-<p>A stronger pressure signal is the combination of:</p>
+<p>Despite the <code>_perc</code> suffix, this gauge is a fraction. A value of <code>0.95</code> means 95% of the
+allocated KV cache is in use.</p>
+<p>Would I page somebody at 95%? It depends on what usually happens at 95% on that deployment.
+Context lengths, concurrency, prefix reuse, speculative decoding, and the model itself all matter.</p>
+<p>I’d be much more concerned if several things happened at once.</p>
 <ul>
-<li>KV-cache usage near its normal ceiling</li>
-<li>increasing queue time</li>
-<li>increasing preemptions</li>
-<li>worsening TTFT, ITL, or vLLM end-to-end latency</li>
+<li>KV-cache usage is near its usual ceiling.</li>
+<li>Requests spend longer in the queue.</li>
+<li>The scheduler preempts more requests.</li>
+<li>TTFT, ITL, or end-to-end latency rises.</li>
 </ul>
 <h3 id="preemption-rate">Preemption rate<a class="heading-link" href="#preemption-rate" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:num_preemptions_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>An occasional preemption during a short burst may not justify an incident. Sustained preemption above a tested baseline
-matters, especially when latency or queueing also degrades.</p>
+<p>One preemption during a burst tells you very little. Compare the rate with a load test at
+similar concurrency. Does it stay high after the burst? Did latency go up with it?</p>
 <h3 id="prefix-cache-effectiveness">Prefix-cache effectiveness<a class="heading-link" href="#prefix-cache-effectiveness" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
-<p>When automatic prefix caching is enabled, calculate the hit ratio from its counters:</p>
+<p>With automatic prefix caching enabled, you can calculate the hit ratio from two counters.
+Both count tokens. A hit on a long system prompt counts for more than a hit on a short greeting.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:prefix_cache_hits_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span>
@@ -249,44 +255,51 @@ matters, especially when latency or queueing also degrades.</p>
 <span class="giallo-l"><span>  ),</span></span>
 <span class="giallo-l"><span>  1</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Interpret this together with workload composition. A low ratio may be expected for diverse prompts.
-A sudden drop for a stable workload may explain increased prefill cost and TTFT.</p>
+<p>A low hit ratio is hardly surprising if every prompt is different. If the same clients are sending
+the same prompts and the ratio suddenly drops, check whether prefill time and TTFT went up.</p>
+<p>There’s a catch on quiet deployments. <code>clamp_min</code> puts a floor of one token per second
+on the denominator. Below that rate, the query can understate the hit ratio.</p>
 <h2 id="request-completion-and-failures">Request completion and failures<a class="heading-link" href="#request-completion-and-failures" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>vLLM exposes a counter of completed engine requests partitioned by the <code>finished_reason</code> label:</p>
+<p>The name <code>request_success_total</code> is a little misleading. It counts requests that finished
+in the engine. The <code>finished_reason</code> label tells you how they ended.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>vllm:request_success_total{finished_reason=&quot;...&quot;}</span></span></code></pre><h3 id="completed-requests-by-reason">Completed requests by reason<a class="heading-link" href="#completed-requests-by-reason" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>sum by (model_name, finished_reason) (</span></span>
 <span class="giallo-l"><span>  rate(vllm:request_success_total[5m])</span></span>
 <span class="giallo-l"><span>)</span></span></code></pre>
-<p>Despite its name, this metric is not a complete service-level success-rate metric. Requests can fail before they reach
-the engine because of authentication, quota enforcement, malformed input, routing failures, gateway timeouts,
-or connection errors. Client disconnects and cancellations may also be represented differently depending on
-the serving path and version.</p>
-<p>Use <code>request_success_total</code> as an engine-completion signal. Measure service availability and error rate at the HTTP boundary.</p>
+<p>Suppose a gateway starts rejecting requests because a client has hit its quota.
+You’ll see the 429s at the gateway. How would vLLM count a request it never saw?</p>
+<p>The same blind spot applies to authentication failures, malformed requests, and routing errors
+that happen upstream. A client can also time out or disconnect while the engine is still working.
+How cancellations show up depends on the serving path and version.</p>
+<p>Measure availability and error rates at the HTTP layer. Use <code>vllm:request_success_total</code> to see
+what happened to requests that reached the engine.</p>
 <h2 id="dashboard">Dashboard<a class="heading-link" href="#dashboard" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>An incident dashboard should show user-visible latency, queued work, memory pressure, and workload changes.</p>
-<p>Include at least:</p>
+<p>I’d put the first six panels at the top. They tell you how much traffic is coming in, whether
+requests are failing, and where users are waiting. The rest help explain why.</p>
 <ol>
 <li>Incoming request rate and HTTP error rate at the gateway or API server</li>
 <li>P95 and P99 TTFT</li>
 <li>P95 and P99 ITL</li>
 <li>P95 request-level TPOT</li>
 <li>P95 vLLM end-to-end latency</li>
-<li>P95 queue time and current waiting requests</li>
+<li>P95 queue time and the number of requests currently waiting</li>
 <li>Preemption rate and KV-cache usage</li>
-<li>Prompt and generation token throughput</li>
+<li>Prompt tokens and generated tokens per second</li>
 <li>Prompt-length and output-length distributions</li>
 <li>Prefix-cache hit ratio when prefix caching is enabled</li>
 <li>GPU utilization, memory, power, clocks, throttling, and hardware errors</li>
 </ol>
-<p>vLLM ships reference Grafana and Perses dashboards. Use them as a baseline, then add your deployment labels,
-gateway metrics, SLO panels, and links to pod-level GPU telemetry.</p>
+<p>vLLM ships <a rel="noopener external" target="_blank" href="https://github.com/vllm-project/vllm/tree/v0.23.0/examples/observability/dashboards">Grafana and Perses dashboards</a>.
+I’d start there and add deployment labels, gateway metrics, service level objectives (SLOs),
+and links to GPU metrics for individual pods.</p>
 <h2 id="alerts">Alerts<a class="heading-link" href="#alerts" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Alert thresholds should come from SLOs and representative load tests, not generic constants copied from another deployment.</p>
-<p>The following rules show alert patterns. Replace the example thresholds and selectors with values derived from your service.</p>
+<p>In the first example, P95 TTFT has to stay above three seconds for ten minutes before the alert
+fires. Those numbers are examples. Pick thresholds and durations that make sense for your SLOs
+and check them against a representative load test. Adjust the labels to match your deployment.</p>
 <pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-1">groups</span><span>:</span></span>
 <span class="giallo-l"><span>  -</span><span class="z-1"> name</span><span>:</span><span class="z-2"> vllm-serving</span></span>
 <span class="giallo-l"><span class="z-1">    rules</span><span>:</span></span>
@@ -338,13 +351,14 @@ gateway metrics, SLO panels, and links to pod-level GPU telemetry.</p>
 <span class="giallo-l"><span class="z-1">        annotations</span><span>:</span></span>
 <span class="giallo-l"><span class="z-1">          summary</span><span>:</span><span class="z-2"> &quot;vLLM preemptions correlate with degraded TTFT&quot;</span></span>
 <span class="giallo-l"><span class="z-1">          description</span><span>:</span><span class="z-2"> &quot;Requests are being recomputed while TTFT is above the service objective.&quot;</span></span></code></pre>
-<p>The preemption expression is intentionally correlated with latency and aggregated to the same
-<code>cluster</code> and <code>model_name</code> labels as TTFT. Page on user impact, not on an isolated internal event.</p>
-<p>For availability and latency SLOs, prefer multi-window burn-rate alerts. Raw percentile alerts are included here as
-compact examples, but should not replace an SLO-based alerting strategy.</p>
+<p>In the third rule, both sides of <code>and</code> use the same labels, <code>cluster</code> and <code>model_name</code>.
+A preemption on one model shouldn’t trigger a page because a different model is slow.
+Even for the same model, the two events can coincide for unrelated reasons.</p>
+<p>For availability and latency SLOs, I’d use multi-window burn-rate alerts. The percentile rules
+above are short enough to show how the queries fit together.</p>
 <h2 id="runbook-metrics-to-diagnosis">Runbook: metrics to diagnosis<a class="heading-link" href="#runbook-metrics-to-diagnosis" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<h3 id="scenario-1-ttft-rises-and-queue-time-rises">Scenario 1: TTFT rises and queue time rises<a class="heading-link" href="#scenario-1-ttft-rises-and-queue-time-rises" aria-label="Link to this section" title="Link to this section"></a>
+<h3 id="scenario-1-ttft-rises-and-queue-time-rises">Scenario 1: TTFT and queue time rise together<a class="heading-link" href="#scenario-1-ttft-rises-and-queue-time-rises" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
@@ -354,20 +368,20 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 </ul>
 <p><strong>Likely causes</strong></p>
 <ul>
-<li>offered load exceeds serving capacity</li>
+<li>requests arrive faster than the deployment can serve them</li>
 <li>prompt lengths increased</li>
-<li>large prefills occupy scheduler capacity</li>
+<li>long prefills keep the scheduler busy</li>
 <li>traffic is distributed unevenly across replicas</li>
 </ul>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Compare incoming request rate and prompt-length distributions with the previous healthy period</li>
+<li>Compare the incoming request rate and prompt lengths with the last healthy period</li>
 <li>Check whether all replicas receive comparable traffic and remain healthy</li>
-<li>Confirm whether the bottleneck is prefill, decode, or queueing</li>
+<li>Compare prefill and decode times to see what’s keeping requests in the queue</li>
 <li>Apply admission control or shed non-critical load if latency is unstable</li>
-<li>Scale out only after confirming that additional replicas address the actual bottleneck</li>
+<li>Check whether another replica would shorten the queue before scaling out</li>
 </ol>
-<h3 id="scenario-2-itl-rises-while-queue-time-remains-low">Scenario 2: ITL rises while queue time remains low<a class="heading-link" href="#scenario-2-itl-rises-while-queue-time-remains-low" aria-label="Link to this section" title="Link to this section"></a>
+<h3 id="scenario-2-itl-rises-while-queue-time-remains-low">Scenario 2: ITL rises while queue time stays low<a class="heading-link" href="#scenario-2-itl-rises-while-queue-time-remains-low" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
@@ -377,10 +391,10 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 </ul>
 <p><strong>Likely causes</strong></p>
 <ul>
-<li>excessive active concurrency</li>
+<li>too many requests running at once</li>
 <li>GPU memory-bandwidth pressure</li>
 <li>GPU clock or power throttling</li>
-<li>distributed-execution or communication overhead</li>
+<li>time spent coordinating work across GPUs</li>
 <li>a model, kernel, or runtime change</li>
 </ul>
 <p><strong>Actions</strong></p>
@@ -388,28 +402,28 @@ compact examples, but should not replace an SLO-based alerting strategy.</p>
 <li>Check GPU clocks, power, temperature, utilization, and hardware-error metrics</li>
 <li>Compare the model and vLLM configuration with the last healthy release</li>
 <li>Run a representative load test before changing <code>max_num_seqs</code> or <code>max_num_batched_tokens</code></li>
-<li>Remember that lower concurrency may improve ITL while reducing aggregate throughput or increasing queue time</li>
+<li>If you reduce concurrency, check that shorter gaps between tokens are worth any drop in throughput or increase in queue time</li>
 </ol>
 <h3 id="scenario-3-preemptions-increase">Scenario 3: Preemptions increase<a class="heading-link" href="#scenario-3-preemptions-increase" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
 <p><strong>Signals</strong></p>
 <ul>
-<li><code>rate(vllm:num_preemptions_total[5m])</code> becomes elevated</li>
+<li><code>rate(vllm:num_preemptions_total[5m])</code> rises</li>
 <li>KV-cache usage is near its normal ceiling</li>
 <li>queue time, TTFT, ITL, or end-to-end latency worsens</li>
 </ul>
-<p><strong>Cause</strong></p>
-<p>The active KV-cache working set does not fit cleanly. vLLM evicts request state and recomputes it later,
-which wastes compute and increases latency.</p>
+<p><strong>Likely cause</strong></p>
+<p>The active requests need more KV-cache space than the engine has available. It keeps evicting
+blocks and recomputing the missing state.</p>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Stabilize admitted load before tuning the engine</li>
+<li>Limit incoming traffic if the queue keeps growing</li>
 <li>Check whether prompt lengths, output limits, or concurrency changed</li>
 <li>Reproduce the workload in a controlled load test</li>
-<li>Test <code>max_num_seqs</code> and <code>max_num_batched_tokens</code> as trade-offs, not one-directional fixes</li>
-<li>Increase <code>gpu_memory_utilization</code> only after validating startup and peak-load memory behavior
+<li>Vary <code>max_num_seqs</code> and <code>max_num_batched_tokens</code> one at a time and compare preemptions, latency, and throughput</li>
+<li>Before increasing <code>gpu_memory_utilization</code>, check memory usage at startup and under peak load.
 Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and model-specific allocation spikes.</li>
-<li>Add replicas or GPU capacity if the working set is legitimate and sustained</li>
+<li>Add replicas or GPU capacity if this is the level of demand you expect to sustain</li>
 </ol>
 <h3 id="scenario-4-http-errors-or-client-cancellations-rise">Scenario 4: HTTP errors or client cancellations rise<a class="heading-link" href="#scenario-4-http-errors-or-client-cancellations-rise" aria-label="Link to this section" title="Link to this section"></a>
 </h3>
@@ -430,10 +444,10 @@ Leave headroom for CUDA graphs, communication buffers, runtime workspaces, and m
 </ul>
 <p><strong>Actions</strong></p>
 <ol>
-<li>Start at the HTTP boundary: status codes, timeout reasons, and upstream latency</li>
+<li>Check HTTP status codes, timeout reasons, and upstream latency at the gateway</li>
 <li>Correlate failures with vLLM queue time and TTFT</li>
 <li>Inspect vLLM and GPU logs for runtime or hardware errors</li>
-<li>Do not infer the service error rate from <code>request_success_total</code> alone</li>
+<li>Compare the errors the gateway returned with the requests that actually reached vLLM</li>
 </ol>
 <h2 id="further-reading">Further reading<a class="heading-link" href="#further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
