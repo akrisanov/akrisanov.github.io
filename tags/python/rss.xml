@@ -3,7 +3,7 @@
   <channel>
     <title>Andrey Krisanov - python</title>
     <link>https://akrisanov.com</link>
-    <description>Staff Software Engineer writing about AI infrastructure, ML systems, distributed systems, GPU infrastructure, and production LLM serving.</description>
+    <description>Andrey Krisanov writes about AI infrastructure, distributed systems, and running large language models in production.</description>
     <generator>Zola</generator>
     <language>en</language>
     <atom:link href="https://akrisanov.com/tags/python/rss.xml" rel="self" type="application/rss+xml" />
