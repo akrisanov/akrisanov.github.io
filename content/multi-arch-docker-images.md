@@ -36,9 +36,11 @@ its Linux instances. From that moment on, I could just get the package from a pr
 The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for
 my M1 chip. But other than that, no trouble so far.
 
-Today I needed to distribute a newly created API service as a Docker image with the SDK inside.
-And I haven't found an easy way to write a Dockerfile that lets me build and run the image on
-Apple silicon without Conda.
+Today I needed to ship a new API service with our SDK bundled in. That meant building two
+Docker images on my M1 Mac — one for `linux/arm64` and one for `linux/amd64`.
+
+I still haven't found an easy way to get the SDK running on Arm64 without Conda.
+Here's my `Dockerfile.arm64`.
 
 ```dockerfile
 FROM python:3.9-slim-buster AS base
@@ -111,10 +113,10 @@ EXPOSE 8000
 ENTRYPOINT ["PYTHONPATH=.", "python", "main.py"]
 ```
 
-As you can see, the manifest is quite verbose. It also adds the Conda binaries and related
-files to the release image. It is a price that must be paid.
+As you can see, the Dockerfile is quite verbose. I also get to ship the Conda binaries
+and related files with the service. That's the price I pay.
 
-Fortunately, for Linux, we don't need all of this machinery:
+Fortunately, the `linux/amd64` build doesn't need all this machinery. Here's `Dockerfile.amd64`.
 
 ```dockerfile
 FROM python:3.9-slim-buster AS base
@@ -164,10 +166,9 @@ EXPOSE 8000
 ENTRYPOINT ["PYTHONPATH=.", "python", "main.py"]
 ```
 
-The question now is how to build Docker images for both architectures on a Mac.
-This is where Docker comes in. Docker Desktop officially supports [building multi-arch images
-for Arm and x86](https://www.docker.com/blog/multi-arch-images/). Once I learned this, I was able to
-add a few targets to my Makefile to build images quickly.
+So how do I build the x86 image on my M1 Mac? It turns out Docker Desktop supports
+[building multi-arch images for Arm and x86](https://www.docker.com/blog/multi-arch-images/).
+Once I found that out, I added two targets to my Makefile.
 
 ```makefile
 build: # Build a Docker image for x86_64
@@ -176,6 +177,8 @@ build: # Build a Docker image for x86_64
 build-arm: # Build a Docker image for arm64
  docker  buildx build --platform linux/arm64 -t de-agent:arm64-latest --build-arg DE_AGENT_PYPI_TOKEN=${DE_AGENT_PYPI_TOKEN} -f Dockerfile.arm64 --no-cache .
 ```
+
+I use `make build-arm` for the Arm64 image. Here's how I build the amd64 image.
 
 ```bash
 make build
@@ -193,7 +196,7 @@ make build
   <figcaption class="media-caption">Docker image built for the amd64 architecture</figcaption>
 </figure>
 
-One could say that doing all of this locally is a lot of hassle and that a proper CI pipeline
+You could argue that this is a lot of hassle for a local build and that a proper CI pipeline
 could handle it easily. I agree — as I've mentioned, I like taking work off my shoulders and giving it
 to some machine in the cloud. But in situations where CI is not available, creating multi-arch
 images can save the day. It certainly did for me.

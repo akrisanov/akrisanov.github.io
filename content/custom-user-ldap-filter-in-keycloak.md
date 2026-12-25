@@ -14,16 +14,17 @@ static_thumbnail = "/images/social-custom-user-ldap-filter-in-keycloak.png"
 
 +++
 
-One of the ways to synchronize users from a third-party provider with Keycloak is to use a mechanism
-called User Federation. It supports both Kerberos and LDAP. With LDAP, you can pull user entries
-from your corporate directory. However, if your organization is big enough to have a complex
-structure and there are a lot of users in the directory, it can be quite a challenge to pull
-just the accounts you need, especially if they belong to different organizational units.
+I was working on authentication for a media platform's CMS. I needed to sync just the editors'
+accounts from Active Directory to Keycloak. The editors were scattered across several
+organizational units, but they all belonged to the `CMS_EDITOR` group.
 
 <!-- more -->
 
-For example, Active Directory organizes entries in a tree. You'll come across the following
-components in their distinguished names.
+Keycloak's User Federation supports both Kerberos and LDAP. I used LDAP to pull the accounts
+from our corporate directory.
+
+Active Directory organizes entries in a tree. You'll come across the following components
+in their distinguished names.
 
 - `CN` = Common Name
 - `OU` = Organizational Unit
@@ -31,35 +32,31 @@ components in their distinguished names.
 
 You can find the full list in [Microsoft's official documentation](https://docs.microsoft.com/en-us/previous-versions/windows/desktop/ldap/distinguished-names).
 
-When configuring an LDAP provider in Keycloak, you need to specify a User DN.
-This distinguished name tells Keycloak where in the directory tree to start looking for users.
-So we need to know how to construct the User DN.
+The `Users DN` field in the LDAP provider settings tells Keycloak where in the tree
+to start looking for users.
 
-The simplest thing an Active Directory administrator can do is put all the user accounts
-under one organizational unit. Let's say ours is called `Main`.
+Let's say all our user accounts are under an organizational unit called `Main`.
+Here's what I'd put in `Users DN`.
 
 ```text
 OU=Main,DC=Orgname,DC=ru
 ```
 
-Even if your organizational unit has a complex structure, it's still relatively easy for Keycloak
-to find user entries inside it — just set `Search Scope` to `Subtree` when configuring User Federation.
+Set `Search Scope` to `Subtree`, and Keycloak will look in `Main` and all the organizational
+units below it. That works fine if you want everyone under `Main`.
+
 In large organizations, though, the Active Directory structure can get quite messy.
 Sometimes administrators manage to surprise even themselves.
-How about putting users in different organizational units and then making them all members
-of the same group?
 
-This is what I encountered while working on corporate user authentication for a media platform's CMS.
-The editors all belonged to a group whose common name was `CMS_EDITOR`. So I couldn't just
-specify a User DN as in the example above and get only the editors. Fortunately, Keycloak
-lets you specify a filter for Active Directory.
-In my case, writing a filter to select all the members of the `CMS_EDITOR` group was enough to
-solve the problem.
+So how was I supposed to get just the editors? If I picked one department, I'd miss the
+editors in the others. If I searched all the departments, I'd get everybody else, too.
+
+Fortunately, I could search all the departments and use `Custom User LDAP Filter`
+to select just the members of `CMS_EDITOR`.
 
 ```text
 (&(objectCategory=Person)(sAMAccountName=*)(|(memberOf=CN=CMS_EDITOR,OU=Security,OU=Groups,OU=Central,OU=Main,DC=Orgname,DC=ru)))
 ```
 
-Moreover, the `Custom User LDAP Filter` setting in Keycloak supports logical operators like
-_OR_ (`|`), so I could add more `memberOf` expressions to find the editorial staff as well as
-CMS admins, guests, etc.
+The `|` in the filter means _OR_. If I wanted to include CMS admins and guests, too,
+I could just add a `memberOf` expression for each of those groups.
