@@ -2318,25 +2318,24 @@ configuration — assuming that the SRE team or some PaaS provider will take car
         
         
         
-          <p>Summer of 2019. I’m joining a large retail organization that is undergoing a digital transformation.
-The role I’ve been hired for is a technical leadership role. The project I’m taking over doesn’t
-even have a complete team yet, which means I’ll be wearing all sorts of hats until I hire someone
-and delegate work. You could say, I’m the only “developer” on the team. Also, the code base is
-already serving users, and the services are part of a lead generation funnel for one of the grocery
-networks. So if something goes down, the company loses potential customers and revenue. The fact
-that the project was developed by an outsourced team that has already left without handing over
-proper documentation makes things more complicated and fragile.</p>
-<p>In a few days, I try to understand how the services are run in production, write missing README
-and system design papers, and create initial tasks for maintenance. All goes well, and I manage
-to deploy some changes to the backend. It’s Friday afternoon, so I still have time to do
-a rollback if I’ve made a mistake. But nothing suspicious has been observed during the day,
+          <p>Summer of 2019. I’ve just joined a large retail company as a tech lead. The company is going
+through a digital transformation. The project I’m taking over doesn’t even have a full team yet,
+which means I’ll be wearing all sorts of hats until I hire someone to share the workload.
+You could say I’m the only “developer” on the team. And the services are already in production.
+They’re part of a lead generation funnel for one of the grocery chains. So if something
+goes down, the company loses potential customers and revenue. To complicate matters, the external
+team that built the services has already left without handing over proper documentation.</p>
+<p>Over the next few days, I try to figure out how the services run in production, write the missing
+README and system design docs, and draw up an initial list of maintenance tasks. All goes well,
+and I manage to deploy some changes to the backend. It’s Friday afternoon, so I still have time
+to roll them back if I’ve made a mistake. But I don’t see anything suspicious all day,
 and I leave the office for the weekend.</p>
-<p>The fun begins on Sunday. Because I’m in charge of the project, I’m the one who is on-call.
-I get a call from our support team telling me that the web application isn’t responding from time
-to time and that they’re getting complaints from customers.</p>
-<p>The first thing I do is open my browser to check what users are seeing. Surprisingly, a web page
+<p>The fun begins on Sunday. Since I’m in charge of the project, I’m the one on call.
+Our support team calls me. Every now and then, the web app stops responding,
+and customers are complaining.</p>
+<p>The first thing I do is open my browser to see what our users are seeing. Surprisingly, the page
 loads just fine. I hit refresh – same result. Then I turn off Wi-Fi on my iPhone and open
-Safari – 504 error. It’s a Nginx page. Now it is something.</p>
+Safari – a 504. It’s an Nginx error page. Now we’re getting somewhere.</p>
 <figure class="article-figure">
   <img
     src="/images/karusel-arch.webp"
@@ -2348,34 +2347,34 @@ Safari – 504 error. It’s a Nginx page. Now it is something.</p>
   />
   <figcaption class="media-caption">Simplified diagram of the project architecture</figcaption>
 </figure>
-<p>I open the monitoring and observe no high load. CPU usage is low, more than 50% of memory is free,
-plenty of free disk space on each of the virtual machines, no spikes in the network bandwidth.
-Looking at the Nginx logs only proves that there’s a gateway timeout error related to the backend.
-I should check the application backend logs. Nothing there, no errors at all.</p>
+<p>I open the monitoring dashboard. CPU usage is low. More than half the memory is free.
+Plenty of disk space on each VM. No spikes in network traffic.
+The Nginx logs just confirm that the backend isn’t responding in time.
+I should check the backend logs. Nothing there. No errors at all.</p>
 <p>At this point, I start to blame the network and call the network infrastructure team.
-These guys work on an organisational level and potentially can see what I can’t. After spending
-an hour investigating together, we see nothing. It’s already Sunday evening, and
-I’m almost hopeless.</p>
-<p>I decide to take a break and go for a walk. When I’m back, I try to ssh to a VM again. Suddenly,
-I notice a few seconds of delay before I can type my commands into a terminal. “It can’t be DNS”,
-I say to myself. To prove it, I ping a public domain from our network. Again, a few seconds of
-delay and the network packets are flying without a hitch.
-“If DNS was down, the infrastructure team would notice,” I continue to reason.
-Before escalating the situation further to upper management, I choose to check the DNS
-configuration on the backend virtual machines.</p>
+These guys work across the whole company and might be able to see something I can’t.
+We spend an hour investigating together and come up empty. It’s already Sunday evening,
+and I’m starting to lose hope.</p>
+<p>I decide to take a break and go for a walk. When I get back, I try to SSH into a VM again.
+This time I notice it takes a few seconds for the prompt to appear. “It can’t be DNS,”
+I say to myself. To prove it, I ping a public domain from our network. Again, a few seconds
+go by before the first reply. After that, the packets are flying without a hitch.
+“If DNS were down, the infrastructure team would notice,” I tell myself.
+Before I escalate this to senior management, I decide to check the DNS configuration
+on the backend VMs.</p>
 <p>The <code>/etc/resolv.conf</code> file contains DNS resolver configuration in the following format:</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>nameserver [ip]</span></span>
 <span class="giallo-l"><span>nameserver [ip]</span></span></code></pre>
-<p>In my developer’s mind, a Linux machine receives these records at boot time and caches them.
-This file is then queried to resolve domains. What could possibly go wrong? Well, I ask the
-infrastructure team about the IP addresses I see in <code>/etc/resolv.conf</code> and get a surprising
-answer: “The IP addresses are DNS load balancers and the first one in the list is currently down”.
-Hearing this, I begin to understand why the ssh and initial ping delays are happening.
-The first DNS load balancer is queried, but because it’s down, it doesn’t respond, and
-the resolution continues with the second IP address.</p>
-<p>I remove the first nameserver from <code>/etc/resolv.conf</code> and drop the DNS cache on each of the VMs.
-After a few seconds, the 504 error and the gateway timeout disappear. In the morning, we’ll
-discuss the incident with the infrastructure team and senior management. Fun week ahead.</p>
+<p>In my developer’s mind, a Linux machine gets these records at boot time and caches them.
+It then consults this file to resolve domain names. What could possibly go wrong? Well, I ask
+the infrastructure team about the IP addresses I see in <code>/etc/resolv.conf</code> and get a surprising
+answer. “The IP addresses are DNS load balancers, and the first one in the list is currently down.”
+Now I see why it takes so long to get an SSH prompt or that first ping reply.
+The first DNS load balancer is down, so the resolver has to wait for the query to time out
+before trying the second IP address.</p>
+<p>I remove the first nameserver from <code>/etc/resolv.conf</code> and flush the DNS cache on each VM.
+A few seconds later, the 504s disappear. In the morning, we’ll discuss the incident with
+the infrastructure team and senior management. Fun week ahead.</p>
 <figure class="article-quote">
   <blockquote>
     <p>
@@ -2694,10 +2693,10 @@ of your funds in hot wallets.</p>
         
         
         
-          <p>The story of how I spent more hours fighting with Content Security Policy configs than migrating
-a Rails application to DigitalOcean.</p>
+          <p>The story of how I spent more time fighting with Content Security Policy configs than I did
+migrating a Rails application to DigitalOcean.</p>
 <p><em>TL;DR: Check your <code>/etc/letsencrypt/options-ssl-nginx.conf</code> file</em>
-<em>and make sure you don’t have CSP or other security headers conflicting with Rails headers in there.</em></p>
+<em>and make sure none of the security headers in there, CSP included, conflict with those set by Rails.</em></p>
         
       ]]></description>
     </item>
@@ -2713,17 +2712,18 @@ a Rails application to DigitalOcean.</p>
         
         
         
-          <p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that
-the application or library depends on. You just have to define them in the Gemfile and execute a proper
-command for installing or updating your libraries. Sounds easy, right? But you, of course, know
-that this is not 100% true for big projects or for projects where the team does releases frequently.</p>
-<p>In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and
-versions are not properly set, and so on and so forth. Have you ever had a problem with running <code>bundle update</code>
-and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem
-was released? I have this issue almost every time I start working
-on an application which is already in active development or, even worse, has been abandoned for a while.</p>
-<p>In this guide, I would like to share with you some steps for preventing such issues in
-Gemfile-based applications. Most likely, Rails projects.</p>
+          <p>If you work with Ruby, you probably use Bundler every day. Bundler manages all the gems
+your application or library depends on. You just list them in the Gemfile and run the right
+command to install or update them. Sounds easy, right? But you know it’s not quite that
+simple on big projects or on teams that release often.</p>
+<p>In most cases, the Gemfile grows fast. Dependency definitions end up scattered all over the file,
+version requirements aren’t set properly, and so on and so forth. Have you ever run <code>bundle update</code>
+and gotten a message about conflicting gems? Or found your hands tied by the very same conflicts
+just when a security patch came out for one of your gems? I run into this almost every time
+I start working on an application that’s already in active development or, even worse,
+has been sitting untouched for a while.</p>
+<p>In this guide, I’d like to share a few things I do to avoid these problems on projects that
+use a Gemfile. Mostly Rails projects.</p>
         
       ]]></description>
     </item>

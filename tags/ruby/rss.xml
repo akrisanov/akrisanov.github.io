@@ -23,17 +23,18 @@
         
         
         
-          <p>If you work with Ruby, you use Bundler all the time, I believe. Bundler manages all the gems that
-the application or library depends on. You just have to define them in the Gemfile and execute a proper
-command for installing or updating your libraries. Sounds easy, right? But you, of course, know
-that this is not 100% true for big projects or for projects where the team does releases frequently.</p>
-<p>In most cases, the Gemfile grows fast, dependency definitions are scattered throughout the file, and
-versions are not properly set, and so on and so forth. Have you ever had a problem with running <code>bundle update</code>
-and getting a message about conflicting gems? Or found your hands tied for that same reason when a security patch for some gem
-was released? I have this issue almost every time I start working
-on an application which is already in active development or, even worse, has been abandoned for a while.</p>
-<p>In this guide, I would like to share with you some steps for preventing such issues in
-Gemfile-based applications. Most likely, Rails projects.</p>
+          <p>If you work with Ruby, you probably use Bundler every day. Bundler manages all the gems
+your application or library depends on. You just list them in the Gemfile and run the right
+command to install or update them. Sounds easy, right? But you know it’s not quite that
+simple on big projects or on teams that release often.</p>
+<p>In most cases, the Gemfile grows fast. Dependency definitions end up scattered all over the file,
+version requirements aren’t set properly, and so on and so forth. Have you ever run <code>bundle update</code>
+and gotten a message about conflicting gems? Or found your hands tied by the very same conflicts
+just when a security patch came out for one of your gems? I run into this almost every time
+I start working on an application that’s already in active development or, even worse,
+has been sitting untouched for a while.</p>
+<p>In this guide, I’d like to share a few things I do to avoid these problems on projects that
+use a Gemfile. Mostly Rails projects.</p>
         
       ]]></description>
     </item>

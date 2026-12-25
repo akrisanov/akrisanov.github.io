@@ -23,10 +23,10 @@
         
         
         
-          <p>The story of how I spent more hours fighting with Content Security Policy configs than migrating
-a Rails application to DigitalOcean.</p>
+          <p>The story of how I spent more time fighting with Content Security Policy configs than I did
+migrating a Rails application to DigitalOcean.</p>
 <p><em>TL;DR: Check your <code>/etc/letsencrypt/options-ssl-nginx.conf</code> file</em>
-<em>and make sure you don’t have CSP or other security headers conflicting with Rails headers in there.</em></p>
+<em>and make sure none of the security headers in there, CSP included, conflict with those set by Rails.</em></p>
         
       ]]></description>
     </item>
