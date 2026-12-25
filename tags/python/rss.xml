@@ -116,10 +116,11 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
         
         
         
-          <p><code>uv</code> provides a Cargo-like, cross-platform workflow for managing <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/projects/">Python projects</a>,
+          <p>If you’ve used Cargo, <code>uv</code> will feel familiar. It works across platforms and manages <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/projects/">Python projects</a>,
 <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/tools/">command-line tools</a>,
 <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/scripts/">single-file scripts</a>, and
 <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/install-python/">Python versions</a>.</p>
+<p>You can jump straight to the section you need in this cheat sheet.</p>
 <h2 id="installation-updates">Installation &amp; Updates<a class="heading-link" href="#installation-updates" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-6 z-i"># Install</span></span>
@@ -128,44 +129,40 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
 <span class="giallo-l"><span class="z-6 z-i"># Update</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> self update</span></span></code></pre><h2 id="managing-python-versions">Managing Python Versions<a class="heading-link" href="#managing-python-versions" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>uv can manage Python versions instead of pyenv, mise, asdf, or OS-specific installation methods:</p>
+<p>If you use pyenv, mise, asdf, or your OS package manager to install Python, uv can handle that job too.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-6 z-i"># List available versions</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> python list</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-6 z-i"># Install Python 3.13</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> python install</span><span class="z-9"> 3.13</span></span></code></pre>
-<ul>
-<li>Works across operating systems</li>
-<li>No admin rights required</li>
-<li>Independent of system Python</li>
-</ul>
+<p>This works across operating systems, doesn’t require admin rights, and leaves your system Python alone.</p>
 <p>You can also use <a rel="noopener external" target="_blank" href="https://github.com/jdx/mise">mise</a> alongside uv if you prefer a global version manager.</p>
 <h2 id="projects-dependencies">Projects &amp; Dependencies<a class="heading-link" href="#projects-dependencies" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Initialize a project and create <code>pyproject.toml</code>:</p>
+<p>To start a new project, run these commands from the parent directory. The first one creates <code>myproject/</code> and puts <code>pyproject.toml</code> inside it.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init myproject</span></span>
-<span class="giallo-l"><span class="z-6 z-i"># Or specify the Python version and project name:</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init</span><span class="z-8"> -p</span><span class="z-9"> 3.13</span><span class="z-8"> --name</span><span class="z-2"> myproject</span></span>
 <span class="giallo-l"><span class="z-1">cd</span><span class="z-2"> myproject</span></span></code></pre>
-<p>Sync dependencies:</p>
+<p>Already in an empty <code>myproject/</code> directory? If you want to use Python 3.13, run this instead.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init</span><span class="z-8"> -p</span><span class="z-9"> 3.13</span><span class="z-8"> --name</span><span class="z-2"> myproject</span></span></code></pre>
+<p>Either way, you’re now in the project directory. Sync the environment.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> sync</span></span></code></pre>
-<p>Add dependencies:</p>
+<p>Add Litestar as a project dependency and pytest as a development dependency.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> add litestar</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> add pytest</span><span class="z-8"> --dev</span></span></code></pre>
-<p>Generate a cross-platform lockfile, similar to <code>Pipfile.lock</code> or <code>poetry.lock</code>:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> lock</span></span></code></pre>
-<p>The lockfile is cross-platform, so it can be generated on Windows and used for deployment on Linux.</p>
-<h2 id="virtual-environments">Virtual Environments<a class="heading-link" href="#virtual-environments" aria-label="Link to this section" title="Link to this section"></a>
+<p>Look for <code>uv.lock</code> next to <code>pyproject.toml</code>. It serves much the same purpose as <code>Pipfile.lock</code> or <code>poetry.lock</code>. You can generate it on Windows and use it to deploy on Linux.</p>
+<p>If you’ve edited <code>pyproject.toml</code> by hand, you can update the lockfile explicitly.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> lock</span></span></code></pre><h2 id="virtual-environments">Virtual Environments<a class="heading-link" href="#virtual-environments" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-6 z-i"># Create and activate a virtual environment</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> venv</span></span>
-<span class="giallo-l"><span class="z-1">source</span><span class="z-2"> .venv/bin/activate</span></span>
-<span class="giallo-l"></span>
-<span class="giallo-l"><span class="z-6 z-i"># Or run in the environment without activating it</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run python app.py</span></span></code></pre><h2 id="scripts">Scripts<a class="heading-link" href="#scripts" aria-label="Link to this section" title="Link to this section"></a>
+<p>To create and activate a virtual environment in Bash or zsh, run these two commands.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> venv</span></span>
+<span class="giallo-l"><span class="z-1">source</span><span class="z-2"> .venv/bin/activate</span></span></code></pre>
+<p>Or skip activation and let uv run your application. Here I’m assuming the entry point is <code>app.py</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run python app.py</span></span></code></pre><h2 id="scripts">Scripts<a class="heading-link" href="#scripts" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-6 z-i"># Create a new script</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init</span><span class="z-8"> --script</span></span></code></pre><pre class="giallo z-code" ><code data-lang="python"><span class="giallo-l"><span class="z-6 z-i"># /// script</span></span>
+<p>You don’t need a whole project just to run one script. Let’s create <code>script.py</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init</span><span class="z-8"> --script</span><span class="z-2"> script.py</span><span class="z-8"> --python</span><span class="z-9"> 3.13</span></span></code></pre>
+<p>Replace the contents of <code>script.py</code> with this example. The dependency on <code>requests</code> goes right in the script.</p>
+<pre class="giallo z-code" ><code data-lang="python"><span class="giallo-l"><span class="z-6 z-i"># /// script</span></span>
 <span class="giallo-l"><span class="z-6 z-i"># requires-python = &quot;&gt;=3.13&quot;</span></span>
 <span class="giallo-l"><span class="z-6 z-i"># dependencies = [</span></span>
 <span class="giallo-l"><span class="z-6 z-i">#     &quot;requests&quot;,</span></span>
@@ -174,66 +171,63 @@ that must be on <code>PATH</code>. The exact path depends on your setup; a commo
 <span class="giallo-l"><span class="z-5">import</span><span> requests</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-1">print</span><span>(requests.get(</span><span class="z-2">&quot;https://akrisanov.com&quot;</span><span>))</span></span></code></pre>
-<p>Run a single-file script and install its declared dependencies automatically:</p>
+<p>Run the script. uv reads the metadata at the top of the file and installs <code>requests</code> for you.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run script.py</span></span></code></pre>
-<p>On Unix-like systems, add <code>#!/usr/bin/env -S uv run</code> and run <code>chmod +x script.py</code> to make the script executable.</p>
+<p>On Unix-like systems, put <code>#!/usr/bin/env -S uv run</code> on the first line and run <code>chmod +x script.py</code>. Then you can run <code>./script.py</code> directly.</p>
 <h2 id="tools">Tools<a class="heading-link" href="#tools" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Install CLI tools in environments isolated from the system Python:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install ruff</span><span class="z-6 z-i"> # replaces pipx</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install httpie</span></span>
-<span class="giallo-l"></span>
-<span class="giallo-l"><span class="z-1">uvx</span><span class="z-2"> httpie</span><span class="z-6 z-i"> # Run the tool without installing it permanently</span></span>
-<span class="giallo-l"></span>
-<span class="giallo-l"><span class="z-6 z-i"># --with [temp dependency] runs jupyter in the current project</span></span>
-<span class="giallo-l"><span class="z-6 z-i"># without adding it and its dependencies to the project</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run</span><span class="z-8"> --with</span><span class="z-2"> jupyter jupyter notebook</span></span></code></pre>
-<p><code>uv run</code> checks the lockfile and environment before each command and updates them when needed.</p>
-<p>For local CLI tool development:</p>
+<p>If you use pipx to install command-line tools, <code>uv tool install</code> does the same job. Each tool gets its own environment.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install ruff</span></span>
+<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install httpie</span></span></code></pre>
+<p>If you only need HTTPie once, skip the installation and use <code>uvx</code> instead.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uvx</span><span class="z-2"> httpie</span></span></code></pre>
+<p>You can also run Jupyter in your current project without adding it or its dependencies to <code>pyproject.toml</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run</span><span class="z-8"> --with</span><span class="z-2"> jupyter jupyter notebook</span></span></code></pre>
+<p>When you run a command in a project, <code>uv run</code> checks the lockfile and environment and updates them if needed.</p>
+<p>Developing your own CLI tool? Create a package in a new directory and install it in editable mode.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> init</span><span class="z-8"> --package</span><span class="z-2"> your_tool</span></span>
+<span class="giallo-l"><span class="z-1">cd</span><span class="z-2"> your_tool</span></span>
 <span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> tool install .</span><span class="z-8"> -e</span></span></code></pre>
 <p>See the <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/concepts/tools/">tools documentation</a>.</p>
 <h2 id="replacing-pip-tools">Replacing pip-tools<a class="heading-link" href="#replacing-pip-tools" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> pip compile</span><span class="z-6 z-i"> # replaces pip-tools compile</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> pip sync</span><span class="z-6 z-i">    # replaces pip-tools sync</span></span></code></pre><h2 id="building-and-publishing-packages">Building and Publishing Packages<a class="heading-link" href="#building-and-publishing-packages" aria-label="Link to this section" title="Link to this section"></a>
+<p>If you keep your dependencies in <code>requirements.in</code>, you can replace <code>pip-compile</code> and <code>pip-sync</code> with these two commands. The first writes <code>requirements.txt</code>. The second syncs your virtual environment with it.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> pip compile requirements.in</span><span class="z-8"> -o</span><span class="z-2"> requirements.txt</span></span>
+<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> pip sync requirements.txt</span></span></code></pre><h2 id="building-and-publishing-packages">Building and Publishing Packages<a class="heading-link" href="#building-and-publishing-packages" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-6 z-i"># Build a `.whl` package for PyPI</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> build</span></span>
-<span class="giallo-l"><span class="z-6 z-i"># Upload your Python package to PyPI</span></span>
-<span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> publish</span></span></code></pre><h2 id="pre-commit-hooks">Pre-commit Hooks<a class="heading-link" href="#pre-commit-hooks" aria-label="Link to this section" title="Link to this section"></a>
+<p>From the package directory, build the distributions and check the files in <code>dist/</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> build</span></span></code></pre>
+<p>When you’re ready to upload them to PyPI, run <code>uv publish</code>.</p>
+<h2 id="pre-commit-hooks">Pre-commit Hooks<a class="heading-link" href="#pre-commit-hooks" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run</span><span class="z-8"> --with</span><span class="z-2"> pre-commit-uv pre-commit run</span><span class="z-8"> --all-files</span></span>
-<span class="giallo-l"><span class="z-1">pre-commit-uv</span></span></code></pre><h2 id="github-actions">GitHub Actions<a class="heading-link" href="#github-actions" aria-label="Link to this section" title="Link to this section"></a>
+<p>If your project already has a pre-commit configuration, you can run the hooks on all files with <code>pre-commit-uv</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">uv</span><span class="z-2"> run</span><span class="z-8"> --with</span><span class="z-2"> pre-commit-uv pre-commit-uv run</span><span class="z-8"> --all-files</span></span></code></pre><h2 id="github-actions">GitHub Actions<a class="heading-link" href="#github-actions" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<pre class="giallo z-code" ><code data-lang="yaml"><span class="giallo-l"><span class="z-2">astral-sh/setup-uv</span><span class="z-6 z-i"> # brings UV to GitHub Actions</span></span></code></pre><h2 id="docker">Docker<a class="heading-link" href="#docker" aria-label="Link to this section" title="Link to this section"></a>
+<p>Use <a rel="noopener external" target="_blank" href="https://github.com/astral-sh/setup-uv"><code>astral-sh/setup-uv</code></a> to install uv in your workflow.</p>
+<h2 id="docker">Docker<a class="heading-link" href="#docker" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>The official Docker images include uv and Python:</p>
-<pre class="giallo z-code" ><code data-lang="docker"><span class="giallo-l"><span>ghcr.io/astral-sh/uv:latest</span></span></code></pre>
+<p>If you already have a Python image, you can copy <code>uv</code> and <code>uvx</code> from <code>ghcr.io/astral-sh/uv:latest</code>. That image contains just the binaries. The <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/guides/integration/docker/">Docker guide</a> also lists images that include Python.</p>
 <p>See also Hynek Schlawack’s <a rel="noopener external" target="_blank" href="https://hynek.me/articles/docker-uv/">Production-ready Python Docker Containers with uv</a>.</p>
 <h2 id="workspaces">Workspaces<a class="heading-link" href="#workspaces" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <p>Use a <a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/concepts/projects/workspaces/">workspace</a> to manage multiple packages together.</p>
-<p>For example, a repository can contain a FastAPI application and several libraries, each maintained as a separate Python
-package.</p>
+<p>For example, you might keep a FastAPI application and several libraries in one repository, each as a separate Python package.</p>
 <p>Each package has its own <code>pyproject.toml</code>, while the workspace uses one lockfile and a consistent set of dependencies.</p>
 <h2 id="notes-and-limitations">Notes and Limitations<a class="heading-link" href="#notes-and-limitations" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <ul>
-<li><code>uv sync</code> respects <code>.python-version</code>, but the <code>UV_PYTHON</code> environment variable takes precedence</li>
-<li>Uses <a rel="noopener external" target="_blank" href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a>, whose builds can be slightly slower
-than system builds (~1–3%) and lack CPU-specific optimizations</li>
-<li>The cache can grow large</li>
-<li>Legacy projects may fail if they depended on pip’s older, looser dependency resolution rules</li>
-<li>Faster dependency installation can reduce CI and container build times</li>
-<li>Astral maintains python-build-standalone, which provides Python builds that do not require installers</li>
+<li><code>uv sync</code> respects <code>.python-version</code>, but the <code>UV_PYTHON</code> environment variable takes precedence.</li>
+<li>For managed CPython installations, uv uses <a rel="noopener external" target="_blank" href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a>, which Astral maintains. These builds don’t need an installer. They can lack CPU-specific optimizations and run slightly slower than system builds (about 1–3%).</li>
+<li>The cache can grow quite large.</li>
+<li>Some projects rely on the more permissive dependency resolution rules in older versions of pip. You may run into conflicts when switching them to uv.</li>
+<li>Faster dependency installation can shorten CI runs and container builds.</li>
 </ul>
 <h2 id="further-reading">Further Reading<a class="heading-link" href="#further-reading" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <ul>
 <li><a rel="noopener external" target="_blank" href="https://docs.astral.sh/uv/concepts/projects/dependencies/#dependency-sources">Dependency Sources</a>
 — explains how uv resolves dependencies</li>
-<li><a rel="noopener external" target="_blank" href="https://blog.pecar.me/uv-with-django">UV with Django</a></li>
+<li><a rel="noopener external" target="_blank" href="https://blog.pecar.me/uv-with-django">uv with Django</a></li>
 <li><a rel="noopener external" target="_blank" href="https://peps.python.org/pep-0723/">PEP 723 – Inline script metadata</a></li>
 <li><a rel="noopener external" target="_blank" href="https://github.com/astral-sh/uv/issues/5903">WIP: Using uv run as a task runner</a></li>
 </ul>

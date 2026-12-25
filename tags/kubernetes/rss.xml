@@ -689,45 +689,46 @@ the existing architecture has reached its limit.</p>
         
         
         
-          <p>I wanted a local environment where I could:</p>
+          <p>I wanted to try a few things on my laptop without renting a GPU in the cloud.</p>
 <ul>
 <li>run Kubernetes</li>
 <li>schedule GPU workloads</li>
-<li>experiment with CUDA / inference / device plugins</li>
-<li>avoid renting cloud GPUs</li>
+<li>experiment with CUDA, inference, and device plugins</li>
 </ul>
-<p>I used a Lenovo Legion laptop with an RTX GPU. The working stack was:</p>
+<p>I used a Lenovo Legion laptop with an RTX GPU. This is the combination that worked for me.</p>
 <ul>
-<li>Windows 11 + NVIDIA driver (WSL-enabled)</li>
+<li>Windows 11 with an NVIDIA driver that supports WSL</li>
 <li>WSL2 (Ubuntu 24.04)</li>
 <li>K3s (containerd)</li>
 <li>NVIDIA Container Toolkit</li>
 <li>NVIDIA device plugin</li>
 </ul>
-<p>The non-obvious part was that the NVIDIA device plugin itself had to use <code>runtimeClassName: nvidia</code>.</p>
+<p>The part that wasn’t obvious to me was that the NVIDIA device plugin itself needed <code>runtimeClassName: nvidia</code>.</p>
 <h2 id="prerequisites">Prerequisites<a class="heading-link" href="#prerequisites" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>You need:</p>
+<p>Before you start, make sure you have the following installed.</p>
 <ul>
 <li>Windows 11</li>
-<li>NVIDIA GPU (RTX in my case)</li>
-<li>Latest NVIDIA driver <strong>with WSL support</strong></li>
-<li>WSL2 installed</li>
+<li>The latest NVIDIA driver <strong>with WSL support</strong> for your GPU</li>
+<li>WSL2 with Ubuntu (24.04 in my case)</li>
 </ul>
-<p>Inside WSL:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">nvidia-smi</span></span></code></pre>
-<p>Continue if this command detects the GPU.</p>
+<p>I also used Podman for a quick check before installing K3s. You’ll need it if you want to run the test in step 3.</p>
 <h2 id="step-1-don-t-install-linux-nvidia-drivers">Step 1: Don’t install Linux NVIDIA drivers<a class="heading-link" href="#step-1-don-t-install-linux-nvidia-drivers" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>WSL already provides everything via:</p>
-<pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>/usr/lib/wsl/lib/</span></span></code></pre>
-<p>If <code>nvidia-smi</code> is missing:</p>
+<aside class="callout callout-warning" aria-label="NVIDIA drivers in WSL2">
+  <div class="callout-title">
+    NVIDIA drivers in WSL2
+  </div>
+  <p>Don’t install Linux NVIDIA drivers or <code>nvidia-utils-*</code> inside WSL. They can conflict with the driver components Windows provides.</p>
+</aside>
+<p>First, check whether Ubuntu can see your GPU. Run this inside WSL.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">nvidia-smi</span></span></code></pre>
+<p>If your GPU shows up, go straight to step 2. If the shell can’t find <code>nvidia-smi</code>, add <code>/usr/lib/wsl/lib</code> to your <code>PATH</code> and try again.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">echo</span><span class="z-2"> &#39;export PATH=$PATH:/usr/lib/wsl/lib&#39;</span><span class="z-5"> &gt;&gt;</span><span class="z-2"> ~/.bashrc</span></span>
-<span class="giallo-l"><span class="z-1">source</span><span class="z-2"> ~/.bashrc</span></span></code></pre>
-<p>Do not install Linux NVIDIA drivers inside WSL:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">apt</span><span class="z-2"> install nvidia-utils-</span><span class="z-1">*</span></span></code></pre>
-<p>They can conflict with the driver components provided by Windows.</p>
-<h2 id="step-2-install-nvidia-container-toolkit">Step 2: Install NVIDIA Container Toolkit<a class="heading-link" href="#step-2-install-nvidia-container-toolkit" aria-label="Link to this section" title="Link to this section"></a>
+<span class="giallo-l"><span class="z-1">source</span><span class="z-2"> ~/.bashrc</span></span>
+<span class="giallo-l"><span class="z-1">nvidia-smi</span></span></code></pre>
+<p>Make sure <code>nvidia-smi</code> lists your GPU before you continue.</p>
+<h2 id="step-2-install-nvidia-container-toolkit">Step 2: Install the NVIDIA Container Toolkit<a class="heading-link" href="#step-2-install-nvidia-container-toolkit" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">curl</span><span class="z-8"> -fsSL</span><span class="z-2"> https://nvidia.github.io/libnvidia-container/gpgkey</span><span class="z-5"> |</span><span class="z-8"> \</span></span>
 <span class="giallo-l"><span class="z-1">  sudo</span><span class="z-2"> gpg</span><span class="z-8"> --dearmor -o</span><span class="z-2"> /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg</span></span>
@@ -737,54 +738,54 @@ the existing architecture has reached its limit.</p>
 <span class="giallo-l"><span class="z-1">  sudo</span><span class="z-2"> tee /etc/apt/sources.list.d/nvidia-container-toolkit.list</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> apt update</span></span>
-<span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> apt install</span><span class="z-8"> -y</span><span class="z-2"> nvidia-container-toolkit</span></span></code></pre><h2 id="step-3-verify-gpu-in-containers-podman">Step 3: Verify GPU in containers (Podman)<a class="heading-link" href="#step-3-verify-gpu-in-containers-podman" aria-label="Link to this section" title="Link to this section"></a>
+<span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> apt install</span><span class="z-8"> -y</span><span class="z-2"> nvidia-container-toolkit</span></span></code></pre><h2 id="step-3-verify-gpu-in-containers-podman">Step 3: Check GPU access in a Podman container<a class="heading-link" href="#step-3-verify-gpu-in-containers-podman" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Generate CDI config:</p>
+<p>Generate the CDI configuration for the GPU.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> mkdir</span><span class="z-8"> -p</span><span class="z-2"> /etc/cdi</span></span>
 <span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> nvidia-ctk cdi generate</span><span class="z-8"> --output=/etc/cdi/nvidia.yaml</span></span></code></pre>
-<p>Test:</p>
+<p>Now run <code>nvidia-smi</code> inside a container. You should see the same GPU you saw in step 1.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">podman</span><span class="z-2"> run</span><span class="z-8"> --rm --device=nvidia.com/gpu=all</span><span class="z-2"> ubuntu nvidia-smi</span></span></code></pre><h2 id="step-4-install-k3s">Step 4: Install K3s<a class="heading-link" href="#step-4-install-k3s" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>Make sure systemd is enabled:</p>
+<p>Check which process is running as PID 1 inside WSL.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">ps</span><span class="z-8"> -p</span><span class="z-9"> 1</span><span class="z-8"> -o</span><span class="z-2"> comm=</span></span></code></pre>
-<p>It should print:</p>
+<p>You should see a single word.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>systemd</span></span></code></pre>
-<p>Install K3s:</p>
+<p>Once <code>systemd</code> is running, install K3s.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">curl</span><span class="z-8"> -sfL</span><span class="z-2"> https://get.k3s.io</span><span class="z-5"> |</span><span class="z-1"> sh</span><span class="z-2"> -</span></span></code></pre>
-<p>Configure kubeconfig:</p>
+<p>Copy the K3s configuration so you can run <code>kubectl</code> as your regular user. If you already have a <code>~/.kube/config</code> file, back it up first.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">mkdir</span><span class="z-8"> -p</span><span class="z-2"> ~/.kube</span></span>
 <span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> cp /etc/rancher/k3s/k3s.yaml ~/.kube/config</span></span>
 <span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> chown</span><span class="z-1"> $USER</span><span class="z-2">:</span><span class="z-1">$USER</span><span class="z-2"> ~/.kube/config</span></span>
 <span class="giallo-l"><span class="z-3 z-b">export</span><span class="z-1"> KUBECONFIG</span><span class="z-5">=~</span><span>/.</span><span class="z-1">kube</span><span>/</span><span class="z-1">config</span></span></code></pre>
-<p>Check:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get nodes</span></span></code></pre><h2 id="step-5-enable-nvidia-runtime-in-k3s">Step 5: Enable NVIDIA runtime in K3s<a class="heading-link" href="#step-5-enable-nvidia-runtime-in-k3s" aria-label="Link to this section" title="Link to this section"></a>
+<p>Check that the node is listed as <code>Ready</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get nodes</span></span></code></pre><h2 id="step-5-enable-nvidia-runtime-in-k3s">Step 5: Enable the NVIDIA runtime in K3s<a class="heading-link" href="#step-5-enable-nvidia-runtime-in-k3s" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> nvidia-ctk runtime configure</span><span class="z-8"> --runtime=containerd</span></span>
 <span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> systemctl restart k3s</span></span></code></pre>
-<p>Verify:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> grep nvidia /var/lib/rancher/k3s/agent/etc/containerd/config.toml</span></span></code></pre><h2 id="step-6-install-nvidia-device-plugin">Step 6: Install NVIDIA device plugin<a class="heading-link" href="#step-6-install-nvidia-device-plugin" aria-label="Link to this section" title="Link to this section"></a>
+<p>Look for the NVIDIA runtime in the containerd configuration that K3s generated.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">sudo</span><span class="z-2"> grep nvidia /var/lib/rancher/k3s/agent/etc/containerd/config.toml</span></span></code></pre><h2 id="step-6-install-nvidia-device-plugin">Step 6: Install the NVIDIA device plugin<a class="heading-link" href="#step-6-install-nvidia-device-plugin" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> apply</span><span class="z-8"> -f \</span></span>
 <span class="giallo-l"><span>https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/v0.17.1/deployments/static/nvidia-device-plugin.yml</span></span></code></pre>
-<p>Check:</p>
+<p>Check the DaemonSet and its pod.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get ds</span><span class="z-8"> -n</span><span class="z-2"> kube-system</span><span class="z-5"> |</span><span class="z-1"> grep</span><span class="z-2"> nvidia</span></span>
 <span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get pods</span><span class="z-8"> -n</span><span class="z-2"> kube-system</span><span class="z-5"> |</span><span class="z-1"> grep</span><span class="z-2"> nvidia</span></span></code></pre><h2 id="step-7-run-the-device-plugin-with-the-nvidia-runtime">Step 7: Run the device plugin with the NVIDIA runtime<a class="heading-link" href="#step-7-run-the-device-plugin-with-the-nvidia-runtime" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>On my setup, the plugin started but detected no GPUs.</p>
-<p>Logs look like:</p>
+<p>On my laptop, the plugin started but couldn’t find any GPUs. Here’s what I saw in the logs.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>No devices found. Waiting indefinitely.</span></span></code></pre>
-<p>Set the DaemonSet’s runtime class to <code>nvidia</code>:</p>
+<p>The trick was to set <code>runtimeClassName</code> to <code>nvidia</code> for the plugin pod itself. I patched the DaemonSet.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> patch daemonset nvidia-device-plugin-daemonset</span><span class="z-8"> \</span></span>
 <span class="giallo-l"><span class="z-8">  -n</span><span class="z-2"> kube-system</span><span class="z-8"> \</span></span>
 <span class="giallo-l"><span class="z-8">  --type=</span><span class="z-2">&#39;merge&#39;</span><span class="z-8"> \</span></span>
 <span class="giallo-l"><span class="z-8">  -p</span><span class="z-2"> &#39;{&quot;spec&quot;:{&quot;template&quot;:{&quot;spec&quot;:{&quot;runtimeClassName&quot;:&quot;nvidia&quot;}}}}&#39;</span></span></code></pre>
-<p>Restart the plugin pod:</p>
+<p>Then I restarted the plugin pod.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> delete pod</span><span class="z-8"> -n</span><span class="z-2"> kube-system</span><span class="z-8"> -l</span><span class="z-2"> name=nvidia-device-plugin-ds</span></span></code></pre>
-<p>Verify:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get node</span><span class="z-8"> -o</span><span class="z-2"> jsonpath=&#39;{.status.capacity.nvidia\.com/gpu}&#39;</span></span></code></pre>
-<p>Expected:</p>
+<p>Once the pod is running again, check how many GPUs the node reports. I have just one node on my laptop, so I’m looking at the first item in the list.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get nodes</span><span class="z-8"> -o</span><span class="z-2"> jsonpath=&#39;{.items[0].status.capacity.nvidia\.com/gpu}&#39;</span></span></code></pre>
+<p>This is the result I’d expect on a laptop with one GPU.</p>
 <pre class="giallo z-code" ><code data-lang="plain"><span class="giallo-l"><span>1</span></span></code></pre><h2 id="step-8-run-a-gpu-workload">Step 8: Run a GPU workload<a class="heading-link" href="#step-8-run-a-gpu-workload" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
+<p>For a quick smoke test, I used NVIDIA’s CUDA <code>nbody</code> sample. The pod requests one GPU.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">cat</span><span class="z-5"> &lt;&lt;</span><span>&#39;EOF&#39;</span><span class="z-5"> |</span><span class="z-1"> kubectl</span><span class="z-2"> apply</span><span class="z-8"> -f</span><span class="z-2"> -</span></span>
 <span class="giallo-l"><span class="z-2">apiVersion: v1</span></span>
 <span class="giallo-l"><span class="z-2">kind: Pod</span></span>
@@ -801,24 +802,27 @@ the existing architecture has reached its limit.</p>
 <span class="giallo-l"><span class="z-2">      limits:</span></span>
 <span class="giallo-l"><span class="z-2">        nvidia.com/gpu: 1</span></span>
 <span class="giallo-l"><span>EOF</span></span></code></pre>
-<p>Watch:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get pod cuda-smoke-test</span><span class="z-8"> -w</span></span>
-<span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> logs cuda-smoke-test</span></span></code></pre><h2 id="limits">Limits<a class="heading-link" href="#limits" aria-label="Link to this section" title="Link to this section"></a>
+<p>Watch the pod until its status changes to <code>Completed</code>.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get pod cuda-smoke-test</span><span class="z-8"> -w</span></span></code></pre>
+<p>Press <code>Ctrl+C</code> to stop watching, then check the logs.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> logs cuda-smoke-test</span></span></code></pre>
+<p>Look for the <code>nbody</code> benchmark results. At that point, you’ve run a CUDA workload on your local Kubernetes cluster.</p>
+<h2 id="limits">Limits<a class="heading-link" href="#limits" aria-label="Link to this section" title="Link to this section"></a>
 </h2>
-<p>This setup is good for:</p>
+<p>This setup works well for a few things.</p>
 <ul>
 <li>learning Kubernetes GPU scheduling</li>
 <li>testing inference workloads</li>
 <li>experimenting with device plugins</li>
-<li>prototyping LLM infra locally</li>
+<li>prototyping LLM infrastructure locally</li>
 </ul>
-<p>It is not suitable for:</p>
+<p>I wouldn’t use it for any of the following.</p>
 <ul>
 <li>performance benchmarking</li>
 <li>multi-GPU experiments</li>
 <li>production-like environments</li>
 </ul>
-<p>Save the working DaemonSet configuration if you want to reuse it:</p>
+<p>One last thing. Save the working DaemonSet configuration if you want to reuse it.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">kubectl</span><span class="z-2"> get ds nvidia-device-plugin-daemonset</span><span class="z-8"> -n</span><span class="z-2"> kube-system</span><span class="z-8"> -o</span><span class="z-2"> yaml</span><span class="z-5"> &gt;</span><span class="z-2"> nvidia-device-plugin-wsl2.yaml</span></span></code></pre>
         
       ]]></description>
