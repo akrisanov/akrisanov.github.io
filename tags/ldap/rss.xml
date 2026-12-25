@@ -23,11 +23,9 @@
         
         
         
-          <p>One of the ways to synchronize users from a third-party provider with Keycloak is to use a mechanism
-called User Federation. It supports both Kerberos and LDAP. With LDAP, you can pull user entries
-from your corporate directory. However, if your organization is big enough to have a complex
-structure and there are a lot of users in the directory, it can be quite a challenge to pull
-just the accounts you need, especially if they belong to different organizational units.</p>
+          <p>I was working on authentication for a media platform’s CMS. I needed to sync just the editors’
+accounts from Active Directory to Keycloak. The editors were scattered across several
+organizational units, but they all belonged to the <code>CMS_EDITOR</code> group.</p>
         
       ]]></description>
     </item>

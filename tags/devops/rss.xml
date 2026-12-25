@@ -61,9 +61,10 @@ Instead of manually compiling some native libraries on my machine, I moved the w
 its Linux instances. From that moment on, I could just get the package from a private PyPI registry.
 The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for
 my M1 chip. But other than that, no trouble so far.</p>
-<p>Today I needed to distribute a newly created API service as a Docker image with the SDK inside.
-And I haven’t found an easy way to write a Dockerfile that lets me build and run the image on
-Apple silicon without Conda.</p>
+<p>Today I needed to ship a new API service with our SDK bundled in. That meant building two
+Docker images on my M1 Mac — one for <code>linux/arm64</code> and one for <code>linux/amd64</code>.</p>
+<p>I still haven’t found an easy way to get the SDK running on Arm64 without Conda.
+Here’s my <code>Dockerfile.arm64</code>.</p>
 <pre class="giallo z-code" ><code data-lang="docker"><span class="giallo-l"><span class="z-5">FROM</span><span> python:3.9-slim-buster </span><span class="z-5">AS</span><span> base</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
@@ -132,9 +133,9 @@ Apple silicon without Conda.</p>
 <span class="giallo-l"><span class="z-5">EXPOSE</span><span> 8000</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENTRYPOINT</span><span> [</span><span class="z-2">&quot;PYTHONPATH=.&quot;</span><span>, </span><span class="z-2">&quot;python&quot;</span><span>, </span><span class="z-2">&quot;main.py&quot;</span><span>]</span></span></code></pre>
-<p>As you can see, the manifest is quite verbose. It also adds the Conda binaries and related
-files to the release image. It is a price that must be paid.</p>
-<p>Fortunately, for Linux, we don’t need all of this machinery:</p>
+<p>As you can see, the Dockerfile is quite verbose. I also get to ship the Conda binaries
+and related files with the service. That’s the price I pay.</p>
+<p>Fortunately, the <code>linux/amd64</code> build doesn’t need all this machinery. Here’s <code>Dockerfile.amd64</code>.</p>
 <pre class="giallo z-code" ><code data-lang="docker"><span class="giallo-l"><span class="z-5">FROM</span><span> python:3.9-slim-buster </span><span class="z-5">AS</span><span> base</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENV</span><span> PYTHONDONTWRITEBYTECODE=1</span></span>
@@ -180,15 +181,16 @@ files to the release image. It is a price that must be paid.</p>
 <span class="giallo-l"><span class="z-5">EXPOSE</span><span> 8000</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">ENTRYPOINT</span><span> [</span><span class="z-2">&quot;PYTHONPATH=.&quot;</span><span>, </span><span class="z-2">&quot;python&quot;</span><span>, </span><span class="z-2">&quot;main.py&quot;</span><span>]</span></span></code></pre>
-<p>The question now is how to build Docker images for both architectures on a Mac.
-This is where Docker comes in. Docker Desktop officially supports <a rel="noopener external" target="_blank" href="https://www.docker.com/blog/multi-arch-images/">building multi-arch images
-for Arm and x86</a>. Once I learned this, I was able to
-add a few targets to my Makefile to build images quickly.</p>
+<p>So how do I build the x86 image on my M1 Mac? It turns out Docker Desktop supports
+<a rel="noopener external" target="_blank" href="https://www.docker.com/blog/multi-arch-images/">building multi-arch images for Arm and x86</a>.
+Once I found that out, I added two targets to my Makefile.</p>
 <pre class="giallo z-code" ><code data-lang="make"><span class="giallo-l"><span class="z-1">build</span><span>:</span><span class="z-6 z-i"> # Build a Docker image for x86_64</span></span>
 <span class="giallo-l"><span class="z-1"> docker buildx build --platform linux/amd64 -t de-agent</span><span>:amd64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class="z-5">${</span><span class="z-1">DE_AGENT_PYPI_TOKEN</span><span class="z-5">}</span><span> -f Dockerfile.amd64 --no-cache .</span></span>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-1">build-arm</span><span>:</span><span class="z-6 z-i"> # Build a Docker image for arm64</span></span>
-<span class="giallo-l"><span class="z-1"> docker  buildx build --platform linux/arm64 -t de-agent</span><span>:arm64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class="z-5">${</span><span class="z-1">DE_AGENT_PYPI_TOKEN</span><span class="z-5">}</span><span> -f Dockerfile.arm64 --no-cache .</span></span></code></pre><pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">make</span><span class="z-2"> build</span></span></code></pre><figure class="article-figure">
+<span class="giallo-l"><span class="z-1"> docker  buildx build --platform linux/arm64 -t de-agent</span><span>:arm64-latest --build-arg DE_AGENT_PYPI_TOKEN=</span><span class="z-5">${</span><span class="z-1">DE_AGENT_PYPI_TOKEN</span><span class="z-5">}</span><span> -f Dockerfile.arm64 --no-cache .</span></span></code></pre>
+<p>I use <code>make build-arm</code> for the Arm64 image. Here’s how I build the amd64 image.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">make</span><span class="z-2"> build</span></span></code></pre><figure class="article-figure">
   <img
     src="/images/docker-arm-build.webp"
     alt="Docker Desktop showing the locally built amd64 image"
@@ -199,7 +201,7 @@ add a few targets to my Makefile to build images quickly.</p>
   />
   <figcaption class="media-caption">Docker image built for the amd64 architecture</figcaption>
 </figure>
-<p>One could say that doing all of this locally is a lot of hassle and that a proper CI pipeline
+<p>You could argue that this is a lot of hassle for a local build and that a proper CI pipeline
 could handle it easily. I agree — as I’ve mentioned, I like taking work off my shoulders and giving it
 to some machine in the cloud. But in situations where CI is not available, creating multi-arch
 images can save the day. It certainly did for me.</p>
