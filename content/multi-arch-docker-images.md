@@ -16,29 +16,29 @@ static_thumbnail = "/images/social-multi-arch-docker-images.png"
 
 At work, I am involved in the development of a machine learning SDK and cloud services for
 privacy and data protection. Like almost every company in this space, we rely heavily on
-Python's scientific ecosystem. Because it's quite mature and depends on native library
-development that started years ago, getting these packages to work on new architectures
+Python's scientific ecosystem. Because it's quite mature and depends on native libraries
+that have been in development for years, getting these packages to work on new architectures
 can be tedious.
 
-I am one of the few developers on our team who has stuck with MacOS and have a Macbook Pro
-with M1 chip. There is no easy way for me to bootstrap our development environment in a matter
+I am one of the few developers on our team who have stuck with macOS. I have a MacBook Pro
+with an M1 chip. There is no easy way for me to bootstrap our development environment in a matter
 of minutes. I have to use Conda, install specific versions of Python packages, patch some native
 libraries, and even create a symlink from an OS-specific package to its generic name
-(I'm talking to you, Tensorflow). People on the `x86_64` architecture generally won't have
-this problem – almost every package we use comes with a pre-built wheel for a chosen OS.
-Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to assemble
-it from sources: `pip install -e '.'`
+(I'm talking to you, TensorFlow). People on `x86_64` generally won't have
+this problem — almost every package we use comes with a prebuilt wheel for their OS of choice.
+Moreover, to install the SDK as a dependency of, say, an HTTP API service, I had to build
+it from source with `pip install -e '.'`.
 
-A few months ago we didn't even support the Arm64 architecture at a build level. This changed when
-I introduced a Github Action pipeline to build Python wheels for Linux `x86_64`, `aarch64`, and `universal`.
+A few months ago, we didn't even support Arm64 in our builds. This changed when
+I introduced a GitHub Actions pipeline to build Python wheels for Linux `x86_64`, `aarch64`, and `universal`.
 Instead of manually compiling some native libraries on my machine, I moved the work to GitHub and
 its Linux instances. From that moment on, I could just get the package from a private PyPI registry.
 The sad truth is that I still use Conda and sometimes patch one or two transitive dependencies for
-my M1 chip. But other than that, no hard times to date.
+my M1 chip. But other than that, no trouble so far.
 
-Today I needed to distribute a newly created API service with the SDK inside as a Docker image.
-And I haven't found an easy way to define a Dockerfile that can be built and run on
-Apple Silicon without Conda:
+Today I needed to distribute a newly created API service as a Docker image with the SDK inside.
+And I haven't found an easy way to write a Dockerfile that lets me build and run the image on
+Apple silicon without Conda.
 
 ```dockerfile
 FROM python:3.9-slim-buster AS base
@@ -112,7 +112,7 @@ ENTRYPOINT ["PYTHONPATH=.", "python", "main.py"]
 ```
 
 As you can see, the manifest is quite verbose. It also adds the Conda binaries and related
-files to a release image. It is a price that must be paid.
+files to the release image. It is a price that must be paid.
 
 Fortunately, for Linux, we don't need all of this machinery:
 
@@ -166,8 +166,8 @@ ENTRYPOINT ["PYTHONPATH=.", "python", "main.py"]
 
 The question now is how to build Docker images for both architectures on a Mac.
 This is where Docker comes in. Docker Desktop officially supports [building multi-arch images
-for Arm and x86](https://www.docker.com/blog/multi-arch-images/). Learning this, I was able to
-add a few targets to my Makefile to quickly build images:
+for Arm and x86](https://www.docker.com/blog/multi-arch-images/). Once I learned this, I was able to
+add a few targets to my Makefile to build images quickly.
 
 ```makefile
 build: # Build a Docker image for x86_64
@@ -193,7 +193,7 @@ make build
   <figcaption class="media-caption">Docker image built for the amd64 architecture</figcaption>
 </figure>
 
-One can say, it's so much hassle for doing all of this locally and a proper CI can solve such
-a case easily. I agree – as I've mentioned, I like shifting work out of my shoulders and giving it
+One could say that doing all of this locally is a lot of hassle and that a proper CI pipeline
+could handle it easily. I agree — as I've mentioned, I like taking work off my shoulders and giving it
 to some machine in the cloud. But in situations where CI is not available, creating multi-arch
 images can save the day. It certainly did for me.
