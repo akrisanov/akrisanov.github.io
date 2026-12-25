@@ -2062,13 +2062,17 @@ than system builds (~1–3%) and lack CPU-specific optimizations</li>
         
         
         
-          <p>At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades.
-The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I
-became the engineering manager.</p>
-<p>I rely on linting, static analysis, and formatting tools in Python and Go projects, so I reviewed the equivalent
-tooling available for .NET. I started by scanning every NuGet package in the solution for known vulnerabilities.</p>
-<p>The .NET CLI provides this check through <code>dotnet list package --vulnerable</code>. Developers can run it locally, but an
-automated check prevents it from being missed.</p>
+          <p>Some time ago, I worked at a company that was building a SaaS product in .NET.
+The codebase was a decade old. Like many companies using Microsoft technologies,
+we’d been through a few framework upgrades. The intent was to move to modern technologies and
+refactor outdated components, but the execution was rather poor. By the time I put on my engineering
+manager’s hat, many of the NuGet packages in the solution were out of date. Some were even deprecated.</p>
+<p>In Python and Go projects, I rely heavily on linting, static analysis, and formatting tools.
+Not having these essentials would make my teams and me less productive. So the first thing I did
+was find out what modern .NET brought to the table in this area. And I started by scanning the
+NuGet packages we used across all the projects in our solution for potential vulnerabilities.</p>
+<p>It turned out that developers could simply run <code>dotnet list package --vulnerable</code> locally
+to keep an eye on security. But without automation, it’s too easy to forget to run it.</p>
         
       ]]></description>
     </item>
@@ -2108,12 +2112,14 @@ automated check prevents it from being missed.</p>
         
         
         
-          <p>I use Apple Music for most of my music collection. I also buy rare or remastered CD releases that are sometimes
-distributed as FLAC files, which Apple Music does not support. I convert them to Apple Lossless Audio Codec (ALAC)
-before importing them into my library.</p>
-<p>Install FFmpeg with Homebrew:</p>
+          <p>I’m a longtime Apple Music user. Most of my so-called music collection is on the streaming service.
+However, I occasionally buy rare or remastered releases ripped from CDs. These releases are usually
+in the FLAC format, which Apple Music doesn’t support. But I’ve found an easy workaround that
+allows me to organize and play albums on the go.</p>
+<p>The centerpiece of the workaround is FFmpeg. So if you don’t already have it installed,
+it’s worth installing now.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">brew</span><span class="z-2"> install ffmpeg</span></span></code></pre><p class="media-caption code-caption">Install FFmpeg with Homebrew</p>
-<p>Open the directory containing the FLAC files and run:</p>
+<p>When the tool is ready to use, navigate to the folder containing the FLAC files and run the following script.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-5">for</span><span class="z-1"> file</span><span class="z-5"> in</span><span class="z-2"> *.flac</span><span>;</span><span class="z-5"> do</span></span>
 <span class="giallo-l"><span class="z-1">  ffmpeg</span><span class="z-8"> -i</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot;</span><span class="z-8"> -acodec</span><span class="z-2"> alac</span><span class="z-8"> -vcodec</span><span class="z-2"> copy &quot;$(</span><span class="z-1">basename</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot; .flac).m4a&quot;</span></span>
 <span class="giallo-l"><span class="z-5">done</span></span>
@@ -2126,7 +2132,7 @@ before importing them into my library.</p>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">for</span><span class="z-1"> file</span><span class="z-5"> in</span><span class="z-2"> *.m4a</span><span>;</span><span class="z-5"> do</span></span>
 <span class="giallo-l"><span class="z-1">  mv</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot; alac/</span></span>
-<span class="giallo-l"><span class="z-5">done</span></span></code></pre><p class="media-caption code-caption">Convert FLAC files to ALAC and organize the output</p>
+<span class="giallo-l"><span class="z-5">done</span></span></code></pre><p class="media-caption code-caption">My silly one-liner for converting FLAC to ALAC, spread over a few lines</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.26.25.webp"
@@ -2138,8 +2144,8 @@ before importing them into my library.</p>
   />
   <figcaption class="media-caption">Susumu Hirasawa – Siren [Limited Edition]</figcaption>
 </figure>
-<p>The script converts each FLAC file to ALAC in an <code>.m4a</code> container. It moves the source files to <code>flac</code> and the
-converted files to <code>alac</code>:</p>
+<p>The Bash script converts the audio to Apple Lossless (ALAC) and moves the resulting <code>.m4a</code> files
+to the <code>alac</code> directory. The original files go into <code>flac</code>.</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.27.10.webp"
@@ -2151,7 +2157,7 @@ converted files to <code>alac</code>:</p>
   />
   <figcaption class="media-caption">Converted ALAC files in Finder</figcaption>
 </figure>
-<p>Drag the <code>alac</code> directory into Apple Music to import the album and upload its tracks to the cloud.</p>
+<p>Finally, you can drag the <code>alac</code> directory into Apple Music to import the album and upload its tracks to the cloud.</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.27.41.webp"
@@ -2167,9 +2173,9 @@ converted files to <code>alac</code>:</p>
   <div class="callout-title">
     Audio quality
   </div>
-  <p>The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
-a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
-releases you buy or rip.</p>
+  <p>You’re probably wondering why this album has no Lossless icon in Apple Music. Well, it turns out
+the audio quality of the FLAC files wasn’t on par with what you’d expect from a lossless recording.
+So make sure the releases you buy or rip use the right codec and sound as good as you expect.</p>
 </aside>
 
         
@@ -2177,7 +2183,7 @@ releases you buy or rip.</p>
     </item>
     
     <item>
-      <title>Generate a Python Lockfile with GitHub Actions</title>
+      <title>Generating a Lockfile for a Python Project Using GitHub Actions</title>
       <pubDate>Thu, 12 Oct 2023 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/using-github-actions-to-generate-a-lockfile-for-python-project/</link>
@@ -2187,20 +2193,22 @@ releases you buy or rip.</p>
         
         
         
-          <p>When development and deployment use different operating systems or processor architectures, generate the Python
-lockfile in the deployment environment. GitHub Actions can run this step without requiring the same environment on
-the developer’s machine.</p>
-<p>I develop on macOS with Apple silicon, while most of my projects run on Linux. Resolved dependencies can differ
-between these environments because not every package provides wheels for every platform. The Python version can
-also affect the result.</p>
-<p>For example, <code>pip-compile</code> can produce different lockfiles on macOS, Linux, and Windows:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip-compile</span><span class="z-8"> --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile a requirements lockfile</p>
+          <p>If you’re working on a project that needs to be packaged for an environment other than your own,
+the CI/CD server is your best friend. Tools like GitHub Actions can save you time and
+the hassle of building dependencies you won’t use in development.</p>
+<p>For example, many developers love Macs, especially the ones that come with Apple silicon.
+The sad truth is that we rarely deploy our code on servers with those processors and macOS.
+Most of the time, our projects run on Linux. Unfortunately, Python alone can’t guarantee a
+reproducible environment across platforms.</p>
+<p>Run the following command to get a list of all the dependencies your package will need, and
+you may get different results on macOS, Linux, Windows, and so on.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip-compile</span><span class="z-8"> --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile <code>requirements-lock.txt</code> from your dependencies</p>
         
       ]]></description>
     </item>
     
     <item>
-      <title>Synchronize Active Directory Users with a Keycloak LDAP Filter</title>
+      <title>Synchronizing Users from LDAP with Keycloak Using AD Filters</title>
       <pubDate>Sat, 23 Sep 2023 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/custom-user-ldap-filter-in-keycloak/</link>
@@ -2210,9 +2218,11 @@ also affect the result.</p>
         
         
         
-          <p>Keycloak User Federation can synchronize users from an external directory through LDAP or Kerberos. In a large
-Active Directory structure, the users required by one Keycloak realm may be spread across several organizational
-units. A custom LDAP filter can select only those accounts.</p>
+          <p>One of the ways to synchronize users from a third-party provider with Keycloak is to use a mechanism
+called User Federation. It supports both Kerberos and LDAP. With LDAP, you can pull user entries
+from your corporate directory. However, if your organization is big enough to have a complex
+structure and there are a lot of users in the directory, it can be quite a challenge to pull
+just the accounts you need, especially if they belong to different organizational units.</p>
         
       ]]></description>
     </item>
@@ -2228,15 +2238,16 @@ units. A custom LDAP filter can select only those accounts.</p>
         
         
         
-          <p>Over the past few years, I have interviewed dozens of software engineers who could not explain how the services they
-developed ran in production. Infrastructure or platform teams often manage deployment, but that division of
-responsibility does not remove the need to understand a service’s runtime behavior.</p>
+          <p>Over the past few years, I’ve interviewed dozens of software engineers who didn’t know how
+their own services ran in production. The reason for that is a growing tendency in
+software engineering to put our faith in the infrastructure team, the magic of the cloud, Docker,
+Kubernetes, and whatnot.</p>
         
       ]]></description>
     </item>
     
     <item>
-      <title>Choosing Apache Kafka for a New Project</title>
+      <title>Choosing Apache Kafka for a New Project: A Questionnaire</title>
       <pubDate>Tue, 29 Aug 2023 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/choosing-kafka/</link>
@@ -2246,49 +2257,51 @@ responsibility does not remove the need to understand a service’s runtime beha
         
         
         
-          <p>Apache Kafka is often proposed whenever a project needs to process events, messages, or data streams.
-The choice is not always deliberate. A conventional message broker such as ActiveMQ may be enough,
-but Kafka’s popularity can influence the decision.</p>
-<p>If Kafka has been selected deliberately or mandated by the infrastructure team, settle the following
-points before configuring the brokers and writing producers and consumers.</p>
+          <p>In modern projects where there’s a need to process events — a set of messages or a stream of
+data — developers often propose Apache Kafka as the infrastructure solution. This isn’t always a
+well-considered choice. Even when a classic broker like ActiveMQ would do, marketing sometimes prevails.</p>
+<p>But let’s assume that you’ve deliberately chosen Kafka, or that the infrastructure team has
+left you no alternative. Before setting up the broker parameters and writing producers and consumers,
+what questions should you ask yourself? To ensure a smooth start, I’ve prepared the following
+checklist.</p>
 <ol>
 <li>
-<p><strong>Estimate producer data volume.</strong> Confirm that the network can handle the load across the system,
-especially on critical paths. Evaluate
-<a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-message-compression/">message compression</a> where appropriate.</p>
+<p>The amount of data the producers are going to generate →
+Will <strong>the network</strong> have enough bandwidth for the entire system and its critical components?
+Can you make use of <a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-message-compression/">message compression</a>?</p>
 </li>
 <li>
-<p><strong>Define the <a rel="noopener external" target="_blank" href="https://strimzi.io/blog/2021/12/17/kafka-segment-retention/">data retention policy</a>.</strong>
-Set the retention period from the product’s business and data-protection requirements, then account
-for the storage cost.</p>
+<p><strong><a rel="noopener external" target="_blank" href="https://strimzi.io/blog/2021/12/17/kafka-segment-retention/">Data retention policy</a></strong> →
+How long do you need to keep the data? Consider the business and data protection requirements of
+the product you’re developing, as well as the cost of storing the data.</p>
 </li>
 <li>
-<p><strong>Choose producer <a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-producer-acks-deep-dive/">acknowledgement settings</a>.</strong>
-Balance latency against reliability and durability under replication.</p>
+<p><strong>Message sending guarantees (<a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-producer-acks-deep-dive/">acks</a>)</strong> →
+Find the right balance between latency and durability when replicating messages.</p>
 </li>
 <li>
-<p><strong>Define delivery guarantees.</strong> Establish how the product handles message loss and duplicate messages.
-Decide whether it needs
-<a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/idempotent-kafka-producer/">idempotent producers</a> or
-<a rel="noopener external" target="_blank" href="https://www.confluent.io/blog/transactions-apache-kafka/">transactions</a>.</p>
+<p><strong>Message delivery guarantees</strong> → How critical is message loss or duplication to your business?
+Are <a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/idempotent-kafka-producer/">idempotency</a>
+and <a rel="noopener external" target="_blank" href="https://www.confluent.io/blog/transactions-apache-kafka/">transactions</a> needed?</p>
 </li>
 <li>
-<p><strong>Choose a <a rel="noopener external" target="_blank" href="https://redpanda.com/guides/kafka-tutorial/kafka-partition-strategy">partitioning strategy</a>.</strong>
-Verify that Kafka’s default partitioner matches the required ordering and load distribution.</p>
+<p><strong>What <a rel="noopener external" target="_blank" href="https://redpanda.com/guides/kafka-tutorial/kafka-partition-strategy">partitioning strategy</a> will producers use?</strong> →
+Is the default partitioner appropriate?</p>
 </li>
 <li>
-<p><strong>Choose the topic cleanup policy.</strong> Keep the complete message log when every record matters. If only
-the latest value for each key matters, consider
-<a rel="noopener external" target="_blank" href="https://docs.confluent.io/kafka/design/log_compaction.html">log-compacted topics</a>.</p>
+<p>For a particular topic, is it important to store the entire message log, or is the latest value
+for each key enough? → Consider using
+<strong><a rel="noopener external" target="_blank" href="https://docs.confluent.io/kafka/design/log_compaction.html">compacted topics</a></strong>.</p>
 </li>
 <li>
-<p><strong>Plan <a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-consumer-groups-and-consumer-offsets/">consumer groups</a>.</strong>
-Define how consumers will scale, what throughput they need, and how they will behave during
-<a rel="noopener external" target="_blank" href="https://www.verica.io/blog/understanding-kafkas-consumer-group-rebalancing/">group rebalancing</a>.</p>
+<p><strong>Do the topics you’ve created require a <a rel="noopener external" target="_blank" href="https://www.conduktor.io/kafka/kafka-consumer-groups-and-consumer-offsets/">consumer group</a>?</strong> →
+How do you plan to scale your consumers and increase their throughput? What happens when the
+group is <a rel="noopener external" target="_blank" href="https://www.verica.io/blog/understanding-kafkas-consumer-group-rebalancing/">rebalanced</a>?</p>
 </li>
 </ol>
-<p>This checklist covers application-facing decisions. Encryption, authentication, authorization, and
-cluster configuration still need explicit ownership, even when an SRE team or a PaaS manages them.</p>
+<p>That’s it. The checklist is by no means exhaustive and only covers the essentials.
+It leaves out a lot of things, such as data encryption, authentication, authorization, and cluster
+configuration — assuming that the SRE team or some PaaS provider will take care of all that for you.</p>
 
         
       ]]></description>

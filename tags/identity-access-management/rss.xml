@@ -13,7 +13,7 @@
 
     
     <item>
-      <title>Synchronize Active Directory Users with a Keycloak LDAP Filter</title>
+      <title>Synchronizing Users from LDAP with Keycloak Using AD Filters</title>
       <pubDate>Sat, 23 Sep 2023 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/custom-user-ldap-filter-in-keycloak/</link>
@@ -23,9 +23,11 @@
         
         
         
-          <p>Keycloak User Federation can synchronize users from an external directory through LDAP or Kerberos. In a large
-Active Directory structure, the users required by one Keycloak realm may be spread across several organizational
-units. A custom LDAP filter can select only those accounts.</p>
+          <p>One of the ways to synchronize users from a third-party provider with Keycloak is to use a mechanism
+called User Federation. It supports both Kerberos and LDAP. With LDAP, you can pull user entries
+from your corporate directory. However, if your organization is big enough to have a complex
+structure and there are a lot of users in the directory, it can be quite a challenge to pull
+just the accounts you need, especially if they belong to different organizational units.</p>
         
       ]]></description>
     </item>

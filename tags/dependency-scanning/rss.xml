@@ -23,13 +23,17 @@
         
         
         
-          <p>At a previous company, I worked on a decade-old .NET SaaS codebase that had been through several framework upgrades.
-The upgrades were incomplete, and many NuGet packages in the solution were outdated or deprecated by the time I
-became the engineering manager.</p>
-<p>I rely on linting, static analysis, and formatting tools in Python and Go projects, so I reviewed the equivalent
-tooling available for .NET. I started by scanning every NuGet package in the solution for known vulnerabilities.</p>
-<p>The .NET CLI provides this check through <code>dotnet list package --vulnerable</code>. Developers can run it locally, but an
-automated check prevents it from being missed.</p>
+          <p>Some time ago, I worked at a company that was building a SaaS product in .NET.
+The codebase was a decade old. Like many companies using Microsoft technologies,
+we’d been through a few framework upgrades. The intent was to move to modern technologies and
+refactor outdated components, but the execution was rather poor. By the time I put on my engineering
+manager’s hat, many of the NuGet packages in the solution were out of date. Some were even deprecated.</p>
+<p>In Python and Go projects, I rely heavily on linting, static analysis, and formatting tools.
+Not having these essentials would make my teams and me less productive. So the first thing I did
+was find out what modern .NET brought to the table in this area. And I started by scanning the
+NuGet packages we used across all the projects in our solution for potential vulnerabilities.</p>
+<p>It turned out that developers could simply run <code>dotnet list package --vulnerable</code> locally
+to keep an eye on security. But without automation, it’s too easy to forget to run it.</p>
         
       ]]></description>
     </item>

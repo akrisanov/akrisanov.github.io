@@ -23,12 +23,14 @@
         
         
         
-          <p>I use Apple Music for most of my music collection. I also buy rare or remastered CD releases that are sometimes
-distributed as FLAC files, which Apple Music does not support. I convert them to Apple Lossless Audio Codec (ALAC)
-before importing them into my library.</p>
-<p>Install FFmpeg with Homebrew:</p>
+          <p>I’m a longtime Apple Music user. Most of my so-called music collection is on the streaming service.
+However, I occasionally buy rare or remastered releases ripped from CDs. These releases are usually
+in the FLAC format, which Apple Music doesn’t support. But I’ve found an easy workaround that
+allows me to organize and play albums on the go.</p>
+<p>The centerpiece of the workaround is FFmpeg. So if you don’t already have it installed,
+it’s worth installing now.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">brew</span><span class="z-2"> install ffmpeg</span></span></code></pre><p class="media-caption code-caption">Install FFmpeg with Homebrew</p>
-<p>Open the directory containing the FLAC files and run:</p>
+<p>When the tool is ready to use, navigate to the folder containing the FLAC files and run the following script.</p>
 <pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-5">for</span><span class="z-1"> file</span><span class="z-5"> in</span><span class="z-2"> *.flac</span><span>;</span><span class="z-5"> do</span></span>
 <span class="giallo-l"><span class="z-1">  ffmpeg</span><span class="z-8"> -i</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot;</span><span class="z-8"> -acodec</span><span class="z-2"> alac</span><span class="z-8"> -vcodec</span><span class="z-2"> copy &quot;$(</span><span class="z-1">basename</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot; .flac).m4a&quot;</span></span>
 <span class="giallo-l"><span class="z-5">done</span></span>
@@ -41,7 +43,7 @@ before importing them into my library.</p>
 <span class="giallo-l"></span>
 <span class="giallo-l"><span class="z-5">for</span><span class="z-1"> file</span><span class="z-5"> in</span><span class="z-2"> *.m4a</span><span>;</span><span class="z-5"> do</span></span>
 <span class="giallo-l"><span class="z-1">  mv</span><span class="z-2"> &quot;</span><span class="z-1">$file</span><span class="z-2">&quot; alac/</span></span>
-<span class="giallo-l"><span class="z-5">done</span></span></code></pre><p class="media-caption code-caption">Convert FLAC files to ALAC and organize the output</p>
+<span class="giallo-l"><span class="z-5">done</span></span></code></pre><p class="media-caption code-caption">My silly one-liner for converting FLAC to ALAC, spread over a few lines</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.26.25.webp"
@@ -53,8 +55,8 @@ before importing them into my library.</p>
   />
   <figcaption class="media-caption">Susumu Hirasawa – Siren [Limited Edition]</figcaption>
 </figure>
-<p>The script converts each FLAC file to ALAC in an <code>.m4a</code> container. It moves the source files to <code>flac</code> and the
-converted files to <code>alac</code>:</p>
+<p>The Bash script converts the audio to Apple Lossless (ALAC) and moves the resulting <code>.m4a</code> files
+to the <code>alac</code> directory. The original files go into <code>flac</code>.</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.27.10.webp"
@@ -66,7 +68,7 @@ converted files to <code>alac</code>:</p>
   />
   <figcaption class="media-caption">Converted ALAC files in Finder</figcaption>
 </figure>
-<p>Drag the <code>alac</code> directory into Apple Music to import the album and upload its tracks to the cloud.</p>
+<p>Finally, you can drag the <code>alac</code> directory into Apple Music to import the album and upload its tracks to the cloud.</p>
 <figure class="article-figure">
   <img
     src="/images/Screenshot-2023-10-22-at-18.27.41.webp"
@@ -82,9 +84,9 @@ converted files to <code>alac</code>:</p>
   <div class="callout-title">
     Audio quality
   </div>
-  <p>The album shown above has no Lossless badge in Apple Music. Its FLAC files appeared to have been created from
-a lossy source. Converting a file to ALAC does not improve its source quality. Check the codec and quality of
-releases you buy or rip.</p>
+  <p>You’re probably wondering why this album has no Lossless icon in Apple Music. Well, it turns out
+the audio quality of the FLAC files wasn’t on par with what you’d expect from a lossless recording.
+So make sure the releases you buy or rip use the right codec and sound as good as you expect.</p>
 </aside>
 
         

@@ -13,7 +13,7 @@
 
     
     <item>
-      <title>Generate a Python Lockfile with GitHub Actions</title>
+      <title>Generating a Lockfile for a Python Project Using GitHub Actions</title>
       <pubDate>Thu, 12 Oct 2023 00:00:00 +0000</pubDate>
       <dc:creator>Andrey Krisanov</dc:creator>
       <link>https://akrisanov.com/using-github-actions-to-generate-a-lockfile-for-python-project/</link>
@@ -23,14 +23,16 @@
         
         
         
-          <p>When development and deployment use different operating systems or processor architectures, generate the Python
-lockfile in the deployment environment. GitHub Actions can run this step without requiring the same environment on
-the developer’s machine.</p>
-<p>I develop on macOS with Apple silicon, while most of my projects run on Linux. Resolved dependencies can differ
-between these environments because not every package provides wheels for every platform. The Python version can
-also affect the result.</p>
-<p>For example, <code>pip-compile</code> can produce different lockfiles on macOS, Linux, and Windows:</p>
-<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip-compile</span><span class="z-8"> --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile a requirements lockfile</p>
+          <p>If you’re working on a project that needs to be packaged for an environment other than your own,
+the CI/CD server is your best friend. Tools like GitHub Actions can save you time and
+the hassle of building dependencies you won’t use in development.</p>
+<p>For example, many developers love Macs, especially the ones that come with Apple silicon.
+The sad truth is that we rarely deploy our code on servers with those processors and macOS.
+Most of the time, our projects run on Linux. Unfortunately, Python alone can’t guarantee a
+reproducible environment across platforms.</p>
+<p>Run the following command to get a list of all the dependencies your package will need, and
+you may get different results on macOS, Linux, Windows, and so on.</p>
+<pre class="giallo z-code" ><code data-lang="shellscript"><span class="giallo-l"><span class="z-1">pip-compile</span><span class="z-8"> --allow-unsafe --generate-hashes --no-emit-index-url --output-file=requirements-lock.txt</span></span></code></pre><p class="media-caption code-caption">Using pip-tools to compile <code>requirements-lock.txt</code> from your dependencies</p>
         
       ]]></description>
     </item>
