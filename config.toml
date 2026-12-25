@@ -1,7 +1,7 @@
 base_url = "https://akrisanov.com"
 title = "Andrey Krisanov"
 
-description = "Staff Software Engineer writing about AI infrastructure, ML systems, distributed systems, GPU infrastructure, and production LLM serving."
+description = "Andrey Krisanov writes about AI infrastructure, distributed systems, and running large language models in production."
 
 default_language = "en"
 author = "Andrey Krisanov"
@@ -30,6 +30,7 @@ theme = "solarized-light"
 blog_subtitle = "Notes on software and AI infrastructure"
 home_title = "Andrey Krisanov — AI Infrastructure & ML Systems"
 author_url = "https://akrisanov.com/about/"
+author_job_title = "Engineering Manager, AI Platform"
 github_url = "https://github.com/akrisanov"
 linkedin_url = "https://www.linkedin.com/in/akrisanov/"
 x_url = "https://x.com/_akrisanov"

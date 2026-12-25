@@ -91,7 +91,7 @@
             "name": {{ config.author | json_encode | safe }},
             "url": {{ config.extra.author_url | json_encode | safe }},
             "image": {{ config.extra.default_social_image | json_encode | safe }},
-            "jobTitle": "Staff Software Engineer",
+            "jobTitle": {{ config.extra.author_job_title | json_encode | safe }},
             "sameAs": [
               {{ config.extra.github_url | json_encode | safe }},
               {{ config.extra.linkedin_url | json_encode | safe }},

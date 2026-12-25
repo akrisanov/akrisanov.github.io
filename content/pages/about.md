@@ -1,30 +1,52 @@
 +++
 title = "About"
-description = "About Andrey Krisanov, a Staff Software Engineer building AI infrastructure, ML systems, and distributed systems."
+description = "I’m Andrey Krisanov, an engineering manager at Detmir Tech. A little about my life in Moscow, the work I do, and what I write about here."
 template = "static_page.html"
 path = "about"
 date = 2024-01-01
-updated = 2026-09-01
+updated = 2026-12-25
 
 [extra]
-lead = "Hi, I'm Andrey Krisanov, a Staff Software Engineer at Severstal."
-seo_title = "About Andrey Krisanov — AI Infrastructure & ML Systems"
+lead = "Hi, I'm Andrey Krisanov."
+seo_title = "About Andrey Krisanov"
 static_thumbnail = "/images/social-pages-about.png"
 
 +++
 
-I build AI infrastructure, ML systems, and distributed systems. A large part of my current work is production LLM serving.
+I live in Moscow with my wife and son. I'm an engineering manager at
+[Detmir Tech](https://dmtech.team/), where I lead the team that builds and runs our AI platform.
 
-My main technical interests are distributed systems, GPU infrastructure, Kubernetes, Go, developer tooling, and running reliable software in production. On this site, I write about the systems I build, problems I investigate, and things I learn along the way.
+I grew up in a small village near where Russia, Belarus, and Ukraine meet.
+Whenever I read Nikolai Gogol's *Evenings on a Farm Near Dikanka*, I'm back there.
 
-## Outside work
+I enjoy long walks and traveling whenever I get the chance. I also have a soft spot for old PC games.
+A friend first showed me *Max Payne* in computer class at school. I didn't even
+have a PC of my own at the time.
 
-I live in Moscow with my wife and son. We're preparing for a major move and the next chapter of our lives.
+You'll find both Gogol and *Max Payne* on [my shelf](@/pages/shelf.md), along with
+some of my favorite movies and TV shows. Pick a cover to read my notes.
 
-I read, take long walks, spend time with my family, travel when I can, and try to stay in shape.
+## Work and writing
+
+I've been combining engineering and management since 2012. As CTO of Payler, I grew
+the engineering team to about 30 people and wrote the core of our payment gateway in .NET.
+
+At Detmir Tech, I hire engineers, set the technical direction for the platform, and
+write code alongside the team. We build the infrastructure other teams use to run
+large language models and AI agents in production.
+
+Some of the things I write about here come up at work. For instance, I get asked
+[how many GPUs we need](@/planning-llm-inference-capacity.md) quite a bit.
+
+Other times I just want to listen to Susumu Hirasawa's *Siren* in Apple Music.
+I have the album in FLAC, Apple Music won't play it, and before I know it
+I'm [writing about FFmpeg](@/convert-flac-to-apple-lossless-with-ffmpeg.md).
 
 ## Elsewhere
 
-You can find my code on [GitHub](https://github.com/akrisanov), follow my shorter notes on [X](https://x.com/_akrisanov), or reach me directly on [Telegram](https://t.me/akrisanov).
+I occasionally give [talks](@/pages/talks.md) in Russian. My code is on
+[GitHub](https://github.com/akrisanov) and my work history is on
+[LinkedIn](https://www.linkedin.com/in/akrisanov/).
 
-For more about my professional experience, see my [LinkedIn profile](https://www.linkedin.com/in/akrisanov/) or download my [résumé](/files/andrey-krisanov-resume.pdf).
+I post shorter notes on [X](https://x.com/_akrisanov). If you'd like to get in touch,
+you can reach me on [Telegram](https://t.me/akrisanov).
